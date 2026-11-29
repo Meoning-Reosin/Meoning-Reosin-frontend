@@ -12,6 +12,7 @@ import CameraPage from './pages/CameraPage.jsx'
 import Capture from './pages/Capture.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
 import CourseDetail from './pages/CourseDetail.jsx'
+import Conversations from './pages/Conversations.jsx'
 import Courses from './pages/Courses.jsx'
 import Credits from './pages/Credits.jsx'
 import Events from './pages/Events.jsx'
@@ -20,6 +21,7 @@ import Home from './pages/Home.jsx'
 import Itineraries from './pages/Itineraries.jsx'
 import ItineraryDetail from './pages/ItineraryDetail.jsx'
 import ItineraryRoute from './pages/ItineraryRoute.jsx'
+import Invite from './pages/Invite.jsx'
 import Journey from './pages/Journey.jsx'
 import Language from './pages/Language.jsx'
 import LocationConsent from './pages/LocationConsent.jsx'
@@ -41,6 +43,7 @@ import Relation from './pages/Relation.jsx'
 import Search from './pages/Search.jsx'
 import Settings from './pages/Settings.jsx'
 import Signup from './pages/Signup.jsx'
+import WalkChatPage from './pages/WalkChatPage.jsx'
 
 /** 첫 진입을 마친 뒤에만 홈을 보여 준다. */
 function EntryGate({ children }) {
@@ -104,6 +107,11 @@ export default function App() {
         <Route path="/itineraries/:itineraryId" element={<ItineraryDetail />} />
         <Route path="/itineraries/:itineraryId/route" element={<ItineraryRoute />} />
         <Route path="/itineraries/:itineraryId/journey" element={<Journey />} />
+
+        {/* S19-I 초대 미리보기·참여, S19-C 대화 목록, S19-D 일정 대화 (초대 링크 공유 S19-E 는 일정 상세) */}
+        <Route path="/invites/:token" element={<Invite />} />
+        <Route path="/conversations" element={<Conversations />} />
+        <Route path="/itineraries/:itineraryId/chat" element={<WalkChatPage />} />
 
         {COMING_SOON.map(([path, title, branch]) => (
           <Route key={path} path={path} element={<ComingSoon title={title} branch={branch} />} />

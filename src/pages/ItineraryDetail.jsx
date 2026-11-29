@@ -1,12 +1,14 @@
 /**
  * S19-A 일정 상세. 주소: /itineraries/3
- *   제목 + '지도에서 보기'(S19-B) → 예상 시간 요약 → 이름 변경 · 일정 삭제 · 공개/비공개(S19-P)
+ *   제목 + '지도에서 보기'(S19-B) → 예상 시간 요약 → 함께하는 사람
+ *   → 일정 대화(펼치기) · 이름 변경 · 초대 링크 공유(S19-E) · 일정 삭제 · 공개/비공개(S19-P) / 참여자는 '일정에서 나가기'
  *   → 장소 순서(↑↓ 순서 바꾸기, 삭제) → 장소 더 찾기 · 여행 시작하기(S19-J)
  * 백엔드: GET/PATCH/DELETE /itineraries/{id}, PATCH/DELETE /itineraries/{id}/items/{itemId},
- *         PUT/DELETE /itineraries/{id}/publication (공개하면 전체 공개 코스 /community 에 올라간다)
- * TODO(invite 브랜치): 일정 대화, 초대 링크 공유
+ *         PUT/DELETE /itineraries/{id}/publication (공개하면 전체 공개 코스 /community 에 올라간다),
+ *         POST /itineraries/{id}/invites, GET /itineraries/{id}/members, DELETE /itineraries/{id}/members/me
+ * 권한 (Q-36): 참여자도 장소 담기·순서·빼기·방문 체크·대화를 한다. 이름 변경·삭제·공개·초대는 만든 사람만.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   deleteItinerary,
@@ -15,12 +17,16 @@ import {
   updateItinerary,
   updateItineraryItem,
 } from '../api/itineraries.js'
+import { createInvite, leaveItinerary, listMembers } from '../api/invites.js'
 import { publishItinerary, unpublishItinerary } from '../api/publicCourses.js'
+import { useAuth } from '../auth/AuthContext.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import RouteStops from '../components/RouteStops.jsx'
 import RouteSummary from '../components/RouteSummary.jsx'
+import ShareDialog from '../components/ShareDialog.jsx'
+import WalkChat from '../components/WalkChat.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
 import useTextPrompt from '../lib/useTextPrompt.jsx'
@@ -29,9 +35,26 @@ import useItinerary from '../lib/useItinerary.js'
 function Plan({ itineraryId }) {
   const { t } = useLanguage()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { detail, error, loading, setDetail } = useItinerary(itineraryId)
   const [busy, setBusy] = useState(false)
   const [askText, textDialog] = useTextPrompt()
+  const [chatOpen, setChatOpen] = useState(false)
+  const [invite, setInvite] = useState(null) // {url, expires_at} 초대 링크 공유 창
+  const [members, setMembers] = useState([])
+  const memberCount = detail?.member_count
+
+  // 함께하는 사람 이름 (사람 수가 바뀌면 다시 받는다)
+  useEffect(() => {
+    if (!memberCount) return
+    let cancelled = false
+    listMembers(itineraryId)
+      .then((data) => !cancelled && setMembers(data.items))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [itineraryId, memberCount])
 
   if (loading) return <p className="small">{t('불러오는 중…', 'Loading…')}</p>
   if (error)
@@ -105,7 +128,24 @@ function Plan({ itineraryId }) {
       notify(t('전체 공개 코스에 올렸어요.', 'Added to public walks.'))
     })
 
+  const shareInvite = () =>
+    run(async () => {
+      const created = await createInvite(itineraryId)
+      setInvite({ url: created.url || `${window.location.origin}${created.path}`, expires_at: created.expires_at })
+    })
+
+  const leave = () =>
+    run(async () => {
+      if (!window.confirm(t('이 일정에서 나갈까요? 다시 들어오려면 초대 링크가 필요해요.', 'Leave this walk? You’ll need a new invite to rejoin.')))
+        return
+      await leaveItinerary(itineraryId)
+      notify(t('일정에서 나왔어요.', 'You left the walk.'))
+      navigate('/itineraries', { replace: true })
+    })
+
   const hasItems = detail.items.length > 0
+  const isOwner = detail.my_role === 'owner'
+  const others = members.filter((m) => m.user_id !== user?.id) // 나를 뺀 함께하는 사람
 
   return (
     <>
@@ -123,28 +163,51 @@ function Plan({ itineraryId }) {
         {detail.item_count}
         {t('곳', ' stops')} · {t(`${detail.visited_count}곳 방문`, `${detail.visited_count} visited`)}
       </p>
+      <p className="small">
+        {!isOwner && `${t('초대받아 참여한 일정', 'Joined by invitation')} · `}
+        {detail.member_count > 1
+          ? `${t('동행자', 'With')} · ${others.map((m) => m.nickname).join(', ')}`
+          : t('나의 일정', 'Personal walk')}
+      </p>
 
       <div className="row sw-plan-buttons">
-        <button className="chip" disabled={busy} onClick={rename}>
-          {t('이름 변경', 'Rename')}
+        <button className="chip" aria-expanded={chatOpen} onClick={() => setChatOpen((open) => !open)}>
+          {t('일정 대화', 'Discussion')}
         </button>
-        <button className="chip" disabled={busy} onClick={remove}>
-          {t('일정 삭제', 'Delete walk')}
-        </button>
-        <button
-          className="chip walk-visibility"
-          aria-pressed={detail.is_public}
-          disabled={busy || (!hasItems && !detail.is_public)}
-          onClick={togglePublic}
-          title={
-            detail.is_public
-              ? t('공개 중. 누르면 비공개로 전환해요.', 'Public. Press to make private.')
-              : t('비공개. 누르면 전체 공개 코스에 올려요.', 'Private. Press to publish.')
-          }
-        >
-          {detail.is_public ? t('비공개', 'Make private') : t('공개', 'Publish')}
-        </button>
+        {isOwner ? (
+          <>
+            <button className="chip" disabled={busy} onClick={rename}>
+              {t('이름 변경', 'Rename')}
+            </button>
+            <button className="chip" disabled={busy} onClick={shareInvite}>
+              {t('초대 링크 공유', 'Share invite')}
+            </button>
+            <button className="chip" disabled={busy} onClick={remove}>
+              {t('일정 삭제', 'Delete walk')}
+            </button>
+          </>
+        ) : (
+          <button className="chip" disabled={busy} onClick={leave}>
+            {t('일정에서 나가기', 'Leave walk')}
+          </button>
+        )}
+        {isOwner && (
+          <button
+            className="chip walk-visibility"
+            aria-pressed={detail.is_public}
+            disabled={busy || (!hasItems && !detail.is_public)}
+            onClick={togglePublic}
+            title={
+              detail.is_public
+                ? t('공개 중. 누르면 비공개로 전환해요.', 'Public. Press to make private.')
+                : t('비공개. 누르면 전체 공개 코스에 올려요.', 'Private. Press to publish.')
+            }
+          >
+            {detail.is_public ? t('비공개', 'Make private') : t('공개', 'Publish')}
+          </button>
+        )}
       </div>
+      {chatOpen && <WalkChat key={itineraryId} itineraryId={itineraryId} />}
       {detail.is_public && (
         <p className="small">
           {t('전체 공개 중인 일정이에요. ', 'This walk is public. ')}
@@ -188,6 +251,19 @@ function Plan({ itineraryId }) {
         </button>
       )}
       {textDialog}
+      {invite && (
+        <ShareDialog
+          title={detail.title}
+          url={invite.url}
+          heading={t('초대 링크 공유', 'Share invite')}
+          note={t(
+            `링크를 받은 사람은 로그인 후 이 일정에 함께할 수 있어요. ${invite.expires_at.slice(0, 10)}까지 쓸 수 있어요.`,
+            `Anyone with this link can join after signing in. Valid until ${invite.expires_at.slice(0, 10)}.`,
+          )}
+          copied={t('초대 링크를 복사했어요.', 'Invite link copied.')}
+          onClose={() => setInvite(null)}
+        />
+      )}
     </>
   )
 }

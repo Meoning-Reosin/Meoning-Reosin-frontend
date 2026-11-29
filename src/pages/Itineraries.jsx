@@ -59,10 +59,19 @@ function WalkList() {
       {!state.error && !state.items.length && (
         <p>{t('아직 일정이 없어요. 새 일정을 만들거나 코스를 담아 보세요.', 'No walks yet. Create one or save a curated walk.')}</p>
       )}
+      <div className="sw-title">
+        <span className="small">{t('내가 만든 일정과 초대받은 일정', 'Walks you created or joined')}</span>
+        <button onClick={() => navigate('/conversations')}>{t('대화 목록', 'Conversations')}</button>
+      </div>
       {state.items.map((walk) => (
         <button key={walk.itinerary_id} className="sw-plan-item" onClick={() => navigate(`/itineraries/${walk.itinerary_id}`)}>
           <h2>{walk.title}</h2>
           {walk.travel_date && <p className="small">{walk.travel_date}</p>}
+          <p className="small">
+            {walk.my_role === 'member' && `${t('참여 중', 'Joined')} · `}
+            {walk.member_count > 1 ? t(`함께 ${walk.member_count}명`, `${walk.member_count} people`) : t('나의 일정', 'Personal walk')}
+            {walk.is_public && ` · ${t('공개 중', 'Public')}`}
+          </p>
           <p className="small">
             {walk.item_count}
             {t('곳', ' stops')} ›
