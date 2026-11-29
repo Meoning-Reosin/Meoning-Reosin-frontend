@@ -1,41 +1,52 @@
 /**
- * S14 관련 역사 장소 추천. 주소: /places/3/related
- *   기준 장소 카드 → 카테고리 칩(겹치는 카테고리로 거르기) → 관련 장소 카드들
- * 카드의 '역사적 연관성'을 누르면 S15(/places/3/related/5)로 간다.
+ * S14 다음 장소 추천. 주소: /places/3/related
+ *   기준 장소 카드 → 카테고리 칩 · 남은 시간 → 추천 장소 카드들
+ * 데이터: GET /places/{id}/recommendations (API 18)
+ *   - 칩: 기준 장소의 카테고리. 시대·건물·종교 칩은 연관도 순, 지역 칩은 가까운 순 (백엔드가 정렬)
+ *   - 남은 시간: 도보 + 관람 시간이 그 안에 드는 장소만
+ * 카드에서 바로 ♥ 찜, 일정 담기 (11/27 프로토타입 피드백). 연관성 문구를 누르면 S15(/places/3/related/5).
  */
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getPlace } from '../api/places.js'
+import { getRecommendations } from '../api/recommendations.js'
+import { useAuth } from '../auth/AuthContext.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
+import Icon from '../components/icons.jsx'
+import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { findRelatedPlaces } from '../lib/related.js'
+import useBookmark from '../lib/useBookmark.js'
+
+const TIME_OPTIONS = [30, 60, 90, 120, 180] // 남은 여행 시간(분). '' = 상관없음
 
 export default function RelatedPlaces() {
   const { lang, t } = useLanguage()
-  const navigate = useNavigate()
+  const { user } = useAuth()
   const { placeId } = useParams()
-  const [state, setState] = useState({ key: null, origin: null, related: [], error: null })
-  const [filter, setFilter] = useState('all') // 'all' 또는 category_id
-  const key = `${placeId}|${lang}`
+  const [filter, setFilter] = useState(null) // null = 전체, 아니면 category_id
+  const [minutes, setMinutes] = useState('')
+  const [picking, setPicking] = useState(null) // 일정에 담을 place_id
+  const [state, setState] = useState({ key: null, data: null, error: null })
+  // user?.id: 로그인·로그아웃하면 찜 여부를 다시 받는다.
+  const key = `${placeId}|${lang}|${filter}|${minutes}|${user?.id}`
 
   useEffect(() => {
     let cancelled = false
-    getPlace(placeId)
-      .then(async (origin) => {
-        const related = await findRelatedPlaces(origin)
-        if (!cancelled) setState({ key, origin, related, error: null })
-      })
-      .catch((error) => !cancelled && setState({ key, origin: null, related: [], error }))
+    getRecommendations(placeId, { category_id: filter, remaining_minutes: minutes || undefined })
+      .then((data) => !cancelled && setState({ key, data, error: null }))
+      .catch((error) => !cancelled && setState({ key, data: null, error }))
     return () => {
       cancelled = true
     }
-  }, [placeId, lang, key])
+  }, [placeId, filter, minutes, key])
 
   const ready = state.key === key
-  const { origin, related, error } = ready ? state : { origin: null, related: [], error: null }
-  const shown = filter === 'all' ? related : related.filter((entry) => entry.shared.some((c) => c.category_id === filter))
+  // 칩을 바꿔 다시 받는 동안에도 이전 화면(기준 장소·칩)은 그대로 둔다.
+  const data = state.data
+  const error = ready ? state.error : null
+  const base = data?.base_place
+  const here = `/places/${placeId}/related`
 
   return (
     <>
@@ -43,24 +54,24 @@ export default function RelatedPlaces() {
       <div className="pad bottomspace">
         <div className="eyebrow">ONE STORY TO THE NEXT</div>
         {error && <p>{t('정보를 불러오지 못했어요.', 'Could not load the information.')}</p>}
-        {!ready && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
+        {!data && !error && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
 
-        {origin && (
+        {base && (
           <>
             <h1>
-              {t(`${origin.name}에서`, 'Stories beyond')}
+              {t(`${base.name}에서`, 'Stories beyond')}
               <br />
-              {t('이어지는 이야기', origin.name_en)}
+              {t('이어지는 이야기', base.name_en)}
             </h1>
-            <p>{t('같은 시대, 같은 지역, 같은 역사로 이어지는 장소를 만나보세요.', 'Explore places connected by history.')}</p>
+            <p>{t('같은 시대, 같은 건물, 같은 역사로 이어지는 장소를 만나보세요.', 'Explore places connected by history.')}</p>
 
             <div className="origin-card">
-              <Photo src={origin.images[0]?.url} label={t(origin.name, origin.name_en)} />
+              <Photo src={base.thumbnail_url} label={t(base.name, base.name_en)} />
               <div>
                 <span className="eyebrow">{t('기준 장소', 'Reference place')}</span>
-                <h3>{t(origin.name, origin.name_en)}</h3>
+                <h3>{t(base.name, base.name_en)}</h3>
                 <div className="plain-tags">
-                  {origin.categories.map((c) => (
+                  {data.filters.map((c) => (
                     <span key={c.category_id}>#{c.name}</span>
                   ))}
                 </div>
@@ -68,63 +79,108 @@ export default function RelatedPlaces() {
             </div>
 
             <div className="chips relation-filters">
-              <button className={`chip ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>
+              <button className={`chip ${filter === null ? 'active' : ''}`} onClick={() => setFilter(null)}>
                 {t('전체', 'All')}
               </button>
-              {origin.categories.map((c) => (
+              {data.filters.map((c) => (
                 <button
                   key={c.category_id}
                   className={`chip ${filter === c.category_id ? 'active' : ''}`}
+                  aria-pressed={filter === c.category_id}
                   onClick={() => setFilter(c.category_id)}
                 >
                   {c.name}
                 </button>
               ))}
             </div>
+            <label className="row small">
+              {t('남은 여행 시간', 'Remaining time')}
+              <select className="chip" value={minutes} onChange={(e) => setMinutes(e.target.value)}>
+                <option value="">{t('상관없음', 'Any')}</option>
+                {TIME_OPTIONS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                    {t('분', ' min')}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="covernote">
-              {t(
-                '카테고리 기반 예시 추천 · 이동·운영·혼잡·연관도 실시간 미연동',
-                'Sample category-based recommendation; no live transport, hours, crowds or scores.',
-              )}
+              {data.basis === 'distance'
+                ? t('지역 칩은 가까운 순으로 보여 줘요.', 'Area chips are sorted by distance.')
+                : t('카테고리 기반 추천 · 혼잡도 미연동', 'Category-based recommendation · crowds not connected yet')}
             </div>
 
-            {shown.map(({ place, shared }) => (
-              <article key={place.place_id} className="rec">
-                <Photo src={place.thumbnail_url} label={t(place.name, place.name_en)} className="wide" />
-                <div className="pad">
-                  <div className="eyebrow">{place.area}</div>
-                  <h2>{t(place.name, place.name_en)}</h2>
-                  <div className="plain-tags">
-                    {shared.map((c) => (
-                      <span key={c.category_id}>#{c.name}</span>
-                    ))}
-                  </div>
-                  <button
-                    style={{ padding: '14px 0', textAlign: 'left', width: '100%' }}
-                    onClick={() => navigate(`/places/${origin.place_id}/related/${place.place_id}`)}
-                  >
-                    <div className="relation-caption">{t('기준 장소와의 역사적 연관성', 'Historical connection')}</div>
-                    <div className="quote">
-                      {t(
-                        `${shared.map((c) => c.name).join(' · ')}(으)로 이어져요.`,
-                        `Connected by ${shared.map((c) => c.name).join(' · ')}.`,
-                      )}
-                      　›
-                    </div>
-                  </button>
-                  <div className="row">
-                    <button className="outline inline" onClick={() => navigate(`/places/${place.place_id}`)}>
-                      {t('자세히 보기', 'Details')}
-                    </button>
-                  </div>
-                </div>
-              </article>
+            {data.items.map((item) => (
+              <RecommendationCard key={item.place_id} item={item} baseId={base.place_id} next={here} onPick={setPicking} />
             ))}
-            {!shown.length && <p>{t('조건에 맞는 장소가 없습니다. 다른 카테고리를 골라 주세요.', 'No matches. Try another category.')}</p>}
+            {!data.items.length && (
+              <p>{t('조건에 맞는 장소가 없습니다. 칩이나 남은 시간을 바꿔 주세요.', 'No matches. Try another chip or time.')}</p>
+            )}
           </>
         )}
       </div>
+      {picking && <ItineraryPicker placeId={picking} onClose={() => setPicking(null)} />}
       <BottomNav />
     </>
+  )
+}
+
+function RecommendationCard({ item, baseId, next, onPick }) {
+  const { t } = useLanguage()
+  const navigate = useNavigate()
+  const { requireLogin } = useAuth()
+  const bookmark = useBookmark(item, { next })
+  const name = t(item.name, item.name_en)
+
+  return (
+    <article className="rec">
+      <Photo src={item.thumbnail_url} label={name} className="wide" />
+      <div className="pad">
+        <div className="row">
+          <div className="eyebrow">{item.area}</div>
+          <button
+            className="icon"
+            aria-label={bookmark.saved ? t('찜 해제', 'Remove from saves') : t('찜하기', 'Save place')}
+            aria-pressed={bookmark.saved}
+            disabled={bookmark.busy}
+            onClick={bookmark.toggle}
+            style={{ color: bookmark.saved ? '#9b604d' : 'inherit' }}
+          >
+            {bookmark.saved ? '♥' : <Icon name="heart" />}
+          </button>
+        </div>
+        <h2 style={{ marginTop: 0 }}>{name}</h2>
+        <div className="small">
+          {t(`도보 ${item.walk_minutes}분`, `${item.walk_minutes} min walk`)} ·{' '}
+          {t(`관람 ${item.expected_visit_minutes}분`, `${item.expected_visit_minutes} min visit`)} ·{' '}
+          {item.is_open_now ? t('지금 관람 가능', 'Open now') : t('지금은 닫힘', 'Closed now')} · {t('찜', 'Saves')}{' '}
+          {bookmark.count}
+          {!item.within_radius && ` · ${t('조금 먼 곳', 'A bit farther')}`}
+        </div>
+        {item.matched_categories.length > 0 && (
+          <div className="plain-tags">
+            {item.matched_categories.map((c) => (
+              <span key={c}>#{c}</span>
+            ))}
+          </div>
+        )}
+        <button
+          style={{ padding: '14px 0', textAlign: 'left', width: '100%' }}
+          onClick={() => navigate(`/places/${baseId}/related/${item.place_id}`)}
+        >
+          <div className="relation-caption">{t('기준 장소와의 역사적 연관성', 'Historical connection')}</div>
+          <div className="quote">{item.relation_summary}　›</div>
+        </button>
+        <div className="row">
+          <button className="outline inline" onClick={() => navigate(`/places/${item.place_id}`)}>
+            {t('자세히 보기', 'Details')}
+          </button>
+          <button className="primary inline" onClick={() => requireLogin(next) && onPick(item.place_id)}>
+            {t('일정에 담기', 'Add to walk')}
+          </button>
+        </div>
+      </div>
+    </article>
   )
 }
