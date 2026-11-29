@@ -20,7 +20,7 @@ export default function usePhotoPicker() {
     notify(
       reason === 'size'
         ? t(`이미지 용량은 ${MAX_IMAGE_MB}MB 이하여야 해요.`, `Image must be ${MAX_IMAGE_MB}MB or smaller.`)
-        : t('이미지 파일을 선택해 주세요.', 'Choose an image file.'),
+        : t('이미지 파일을 선택해 주세요.', 'Please choose an image.'),
     )
   }
 

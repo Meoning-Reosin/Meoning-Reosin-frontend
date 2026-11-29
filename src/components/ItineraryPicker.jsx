@@ -88,7 +88,7 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
     <>
       <dialog ref={ref} className="walk-dialog" aria-labelledby="walkPickerTitle" onClose={onClose}>
         <div className="sw-title">
-          <h2 id="walkPickerTitle">{t('어느 일정에 담을까요?', 'Save to which walk?')}</h2>
+          <h2 id="walkPickerTitle">{t('어느 일정에 담을까요?', 'Add to which walk?')}</h2>
           <button onClick={onClose} aria-label={t('닫기', 'Close')}>
             {t('닫기', 'Close')}
           </button>
@@ -110,7 +110,7 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
           >
             <span>{walk.title}</span>
             <span className="small">
-              {walk.contains_place ? t('담김 ✓', 'Added ✓') : `${walk.item_count}${t('곳', ' stops')}`}
+              {walk.contains_place ? t('담김 ✓', 'Added') : `${walk.item_count}${t('곳', ' stops')}`}
             </span>
           </button>
         ))}

@@ -2,7 +2,7 @@
  * S19-A 일정 상세. 주소: /itineraries/3
  *   제목 + '지도에서 보기'(S19-B) → 예상 시간 요약 → 함께하는 사람
  *   → 일정 대화(펼치기) · 이름 변경 · 초대 링크 공유(S19-E) · 일정 삭제 · 공개/비공개(S19-P) / 참여자는 '일정에서 나가기'
- *   → 장소 순서(↑↓ 순서 바꾸기, 삭제) → 장소 더 찾기 · 여행 시작하기(S19-J)
+ *   → 여행 날짜(만든 사람, PATCH travel_date) → 장소 순서(↑↓ 순서 바꾸기, 메모, 삭제) → 장소 더 찾기 · 여행 시작하기(S19-J)
  * 백엔드: GET/PATCH/DELETE /itineraries/{id}, PATCH/DELETE /itineraries/{id}/items/{itemId},
  *         PUT/DELETE /itineraries/{id}/publication (공개하면 전체 공개 코스 /community 에 올라간다),
  *         POST /itineraries/{id}/invites, GET /itineraries/{id}/members, DELETE /itineraries/{id}/members/me
@@ -101,6 +101,26 @@ function Plan({ itineraryId }) {
   const move = (item, delta) =>
     run(async () => setDetail(await updateItineraryItem(itineraryId, item.item_id, { visit_order: item.visit_order + delta })))
 
+  const changeDate = (value) =>
+    run(async () => {
+      setDetail(await updateItinerary(itineraryId, { travel_date: value || null }))
+      notify(value ? t('여행 날짜를 정했어요.', 'Trip date saved.') : t('여행 날짜를 지웠어요.', 'Trip date cleared.'))
+    })
+
+  const editMemo = (item) =>
+    run(async () => {
+      const memo = await askText({
+        title: t('메모', 'Note'),
+        label: t(`${item.place.name} 메모 (200자까지, 비우면 삭제)`, `Note for ${item.place.name_en} (up to 200 characters, leave empty to delete)`),
+        value: item.memo || '',
+        min: 0,
+        max: 200,
+        confirmText: t('저장', 'Save'),
+      })
+      if (memo === null || memo === (item.memo || '')) return
+      setDetail(await updateItineraryItem(itineraryId, item.item_id, { memo: memo || null }))
+    })
+
   const removeItem = (item) =>
     run(async () => {
       await removeItineraryItem(itineraryId, item.item_id)
@@ -172,7 +192,7 @@ function Plan({ itineraryId }) {
 
       <div className="row sw-plan-buttons">
         <button className="chip" aria-expanded={chatOpen} onClick={() => setChatOpen((open) => !open)}>
-          {t('일정 대화', 'Discussion')}
+          {t('일정 대화', 'Chat')}
         </button>
         {isOwner ? (
           <>
@@ -199,8 +219,8 @@ function Plan({ itineraryId }) {
             onClick={togglePublic}
             title={
               detail.is_public
-                ? t('공개 중. 누르면 비공개로 전환해요.', 'Public. Press to make private.')
-                : t('비공개. 누르면 전체 공개 코스에 올려요.', 'Private. Press to publish.')
+                ? t('공개 중. 누르면 비공개로 전환해요.', 'Public — tap to make private.')
+                : t('비공개. 누르면 전체 공개 코스에 올려요.', 'Private — tap to share it publicly.')
             }
           >
             {detail.is_public ? t('비공개', 'Make private') : t('공개', 'Publish')}
@@ -208,6 +228,24 @@ function Plan({ itineraryId }) {
         )}
       </div>
       {chatOpen && <WalkChat key={itineraryId} itineraryId={itineraryId} />}
+      <label className="row small sw-trip-date">
+        <span>{t('여행 날짜', 'Trip date')}</span>
+        <span className="row" style={{ gap: 6 }}>
+          <input
+            type="date"
+            className="chip"
+            value={detail.travel_date || ''}
+            disabled={busy || !isOwner}
+            onChange={(event) => changeDate(event.target.value)}
+            aria-label={t('여행 날짜', 'Trip date')}
+          />
+          {isOwner && detail.travel_date && (
+            <button type="button" className="chip" disabled={busy} onClick={() => changeDate('')}>
+              {t('지우기', 'Clear')}
+            </button>
+          )}
+        </span>
+      </label>
       {detail.is_public && (
         <p className="small">
           {t('전체 공개 중인 일정이에요. ', 'This walk is public. ')}
@@ -231,6 +269,9 @@ function Plan({ itineraryId }) {
                 onClick={() => move(item, 1)}
               >
                 ↓
+              </button>
+              <button className="small" disabled={busy} onClick={() => editMemo(item)}>
+                {item.memo ? t('메모 수정', 'Edit note') : t('메모', 'Add note')}
               </button>
               <button className="small" disabled={busy} onClick={() => removeItem(item)}>
                 {t('삭제', 'Remove')}

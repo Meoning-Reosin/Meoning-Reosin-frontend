@@ -34,7 +34,7 @@ export default function PublicCourseDetail() {
     setCopying(true)
     try {
       const result = await copyCourse(course.course_id)
-      notify(t('내 일정으로 복사했어요.', 'Copied to your walks.'))
+      notify(t('내 일정으로 복사했어요.', 'Added to your walks.'))
       navigate(`/itineraries/${result.itinerary_id}`)
     } catch (err) {
       notify(err.message)
@@ -98,7 +98,7 @@ export default function PublicCourseDetail() {
               <p className="small" style={{ marginTop: 10 }}>
                 {course.is_mine
                   ? t('일정을 고치면 공개 코스에도 바로 반영돼요.', 'Changes to your walk show up here right away.')
-                  : t('따라 걷기를 누르면 이 코스가 내 새 일정으로 복사돼요.', 'Copying adds this walk to your own walks.')}
+                  : t('따라 걷기를 누르면 이 코스가 내 새 일정으로 복사돼요.', 'Copy this walk to add it to your walks.')}
               </p>
             </div>
           </>

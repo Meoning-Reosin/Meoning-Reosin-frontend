@@ -80,10 +80,10 @@ export default function WalkChat({ itineraryId, tall = false }) {
   const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
   return (
-    <section className="sw-chatbox" aria-label={t('일정 대화', 'Walk discussion')}>
+    <section className="sw-chatbox" aria-label={t('일정 대화', 'Walk chat')}>
       <div className="chatlog" ref={logRef} style={tall ? { maxHeight: '55dvh' } : undefined} aria-live="polite">
         {!loaded && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
-        {loaded && !messages.length && <p>{t('이 일정에 첫 메시지를 남겨보세요.', 'Leave the first message for this walk.')}</p>}
+        {loaded && !messages.length && <p>{t('이 일정에 첫 메시지를 남겨보세요.', 'Start the conversation for this walk.')}</p>}
         {messages.map((m) => (
           <div key={m.message_id} className={`bubble ${m.is_mine ? 'mine' : ''}`}>
             {!m.is_mine && <small>{m.sender.nickname}</small>}
@@ -98,7 +98,7 @@ export default function WalkChat({ itineraryId, tall = false }) {
           maxLength={500}
           onChange={(event) => setText(event.target.value)}
           aria-label={t('일정 메시지', 'Walk message')}
-          placeholder={t('일정에 대해 이야기해요', 'Leave a message')}
+          placeholder={t('일정에 대해 이야기해요', 'Message your group')}
         />
         <button className="chip" type="submit" disabled={sending || !text.trim()}>
           {t('보내기', 'Send')}

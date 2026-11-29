@@ -89,7 +89,7 @@ export default function Account() {
         {user ? (
           <>
             <section className="account-section">
-              <h2>{t('로그인 정보', 'Sign-in information')}</h2>
+              <h2>{t('로그인 정보', 'Account details')}</h2>
               <div className="listbutton">
                 <span>{t('닉네임', 'Nickname')}</span>
                 <strong>{user.nickname}</strong>

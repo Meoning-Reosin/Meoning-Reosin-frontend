@@ -29,7 +29,7 @@ export default function Capture() {
 
   function agree() {
     if (!access) {
-      notify(t('촬영·사진 선택 안내에 동의해 주세요.', 'Please accept the photo access notice.'))
+      notify(t('촬영·사진 선택 안내에 동의해 주세요.', 'Please agree to the photo access notice to continue.'))
       return
     }
     agreePhotoAccess(training)
@@ -58,7 +58,7 @@ export default function Capture() {
                 {t('사진 촬영', 'Take a photo')}
               </button>
               <button className="outline" onClick={pickFromGallery}>
-                {t('갤러리 사진 선택', 'Choose from gallery')}
+                {t('갤러리 사진 선택', 'Choose from library')}
               </button>
             </div>
             <p className="small">

@@ -35,8 +35,8 @@ export default function Login() {
     <>
       <Header />
       <main className="pad bottomspace">
-        <h1>{t('로그인 · 회원가입', 'Sign in or join')}</h1>
-        <p>{t('일정 저장과 프로필 편집은 로그인 후 이용할 수 있어요.', 'Sign in to save plans and edit your profile.')}</p>
+        <h1>{t('로그인 · 회원가입', 'Sign in or sign up')}</h1>
+        <p>{t('일정 저장과 프로필 편집은 로그인 후 이용할 수 있어요.', 'Sign in to save walks and edit your profile.')}</p>
         <section className="auth-panel">
           <p>Google</p>
           <button className="primary" onClick={continueWithGoogle}>

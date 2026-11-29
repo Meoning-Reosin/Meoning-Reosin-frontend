@@ -6,7 +6,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
-export default function ComingSoon({ title, branch }) {
+export default function ComingSoon({ title }) {
   const { t } = useLanguage()
 
   return (
@@ -15,7 +15,7 @@ export default function ComingSoon({ title, branch }) {
       <main className="pad bottomspace">
         <div className="eyebrow">COMING SOON</div>
         <h1>{t(...title)}</h1>
-        <p>{t(`이 화면은 ${branch} 브랜치에서 옮길 예정이에요.`, `This screen will be built on the ${branch} branch.`)}</p>
+        <p>{t(`준비 중인 화면이에요.`, `This screen is coming soon.`)}</p>
       </main>
       <BottomNav />
     </>

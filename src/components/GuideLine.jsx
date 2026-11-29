@@ -46,7 +46,7 @@ export default function GuideLine({ audioUrl, text }) {
 
   function speak() {
     if (!('speechSynthesis' in window)) {
-      notify(t('이 브라우저는 음성 합성을 지원하지 않아요.', 'Speech synthesis unavailable.'))
+      notify(t('이 브라우저는 음성 합성을 지원하지 않아요.', 'Voice playback isn’t available on this device.'))
       return
     }
     if (playing) {
@@ -90,7 +90,7 @@ export default function GuideLine({ audioUrl, text }) {
   return (
     <div
       className="guide-line"
-      aria-label={audioUrl ? t('오디 공식 음성', 'Official Odii narration') : t('기기 음성으로 장소 소개 듣기', 'Listen to the overview with device narration')}
+      aria-label={audioUrl ? t('오디 공식 음성', 'Official Odii narration') : t('기기 음성으로 장소 소개 듣기', 'Listen with your device’s voice')}
     >
       {audioUrl && (
         <audio

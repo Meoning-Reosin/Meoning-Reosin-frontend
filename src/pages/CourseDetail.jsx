@@ -56,16 +56,16 @@ export default function CourseDetail() {
               <p>{course.description}</p>
               <div className="small">
                 {course.places.length}
-                {t('개의 장소', ' places')} · {t('약', 'about')} {course.total_minutes}
-                {t('분 도보 여행', ' min walking journey')}
+                {t('개의 장소', ' stops')} · {t('약', 'about')} {course.total_minutes}
+                {t('분 도보 여행', ' min in total')}
               </div>
               <button className="primary" onClick={() => requireLogin(`/courses/${courseId}`) && setPicking(true)}>
-                {t('이 코스 일정에 담기', 'Save this journey')}
+                {t('이 코스 일정에 담기', 'Add this course to a walk')}
               </button>
             </div>
             <section className="section">
               <div className="eyebrow">THE JOURNEY</div>
-              <h2>{t('이야기의 순서', 'Your chapters')}</h2>
+              <h2>{t('이야기의 순서', 'Stops in order')}</h2>
               <div className="timeline">
                 {course.places.map((place) => (
                   <div key={place.place_id} className="item">

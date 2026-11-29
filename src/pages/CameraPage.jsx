@@ -70,7 +70,7 @@ export default function CameraPage() {
   const message = {
     starting: t('카메라를 켜는 중이에요…', 'Starting the camera…'),
     live: t('구조물이 화면 안에 들어오도록 촬영', 'Keep the landmark inside the frame'),
-    unavailable: t('카메라는 HTTPS 또는 localhost 환경에서 사용할 수 있어요.', 'Camera requires HTTPS or localhost.'),
+    unavailable: t('카메라는 HTTPS 또는 localhost 환경에서 사용할 수 있어요.', 'The camera only works over a secure (HTTPS) connection.'),
     denied: t(
       '카메라 접근이 허용되지 않았거나 사용할 수 없습니다. 갤러리를 이용하거나 브라우저 설정을 확인하세요.',
       'Camera unavailable or permission denied. Use the gallery or check browser settings.',
@@ -88,9 +88,9 @@ export default function CameraPage() {
       </div>
       <div className="pad center">
         <div className="row">
-          <button onClick={pickFromGallery}>{t('갤러리', 'Gallery')}</button>
+          <button onClick={pickFromGallery}>{t('갤러리', 'Library')}</button>
           <button aria-label={t('사진 촬영', 'Take photo')} className="shutter" onClick={shoot}></button>
-          <button onClick={start}>{t('카메라 연결', 'Connect camera')}</button>
+          <button onClick={start}>{t('카메라 연결', 'Turn on camera')}</button>
         </div>
         <p className="small">
           {t(
