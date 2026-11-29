@@ -5,6 +5,7 @@
  * - 로그인은 쿠키(wcc_access, wcc_refresh)로 하므로 credentials: 'include' 로 쿠키를 함께 보낸다.
  * - 화면 언어를 Accept-Language 헤더로 보낸다 (백엔드가 ko/en 으로 답한다).
  * - 401(로그인 만료)이면 /auth/refresh 로 토큰을 한 번 새로 받고 다시 시도한다.
+ *   여러 요청이 동시에 401을 받아도 갱신은 한 번만 하고, 모두 그 결과를 함께 기다린다 (refreshOnce).
  * - 실패하면 백엔드 오류 형식 {"detail": {"code", "message"}} 을 ApiError 로 던진다.
  */
 
@@ -62,6 +63,30 @@ async function toError(response) {
   return new ApiError(response.status, code, message)
 }
 
+// 진행 중인 토큰 갱신. 끝나면 null로 돌아간다.
+let refreshing = null
+
+/**
+ * 토큰을 새로 받는다. 이미 갱신 중이면 새로 부르지 않고 그 결과를 같이 기다린다.
+ *
+ * 왜 필요한가: 백엔드는 리프레시 토큰을 한 번 쓰면 폐기하고 새 토큰을 준다.
+ * 화면이 요청 여러 개를 동시에 보내 모두 401을 받았을 때 각자 갱신하면,
+ * 두 번째 갱신은 이미 폐기된 토큰으로 시도해 실패하고, 백엔드가 그 실패 응답에서 로그인 쿠키를 지운다.
+ * 그러면 첫 번째 갱신이 성공했는데도 로그아웃된다.
+ * @returns {Promise<boolean>} 새 토큰을 받았는지
+ */
+function refreshOnce() {
+  if (!refreshing) {
+    refreshing = send('/auth/refresh', { method: 'POST' })
+      .then((response) => response.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshing = null
+      })
+  }
+  return refreshing
+}
+
 /**
  * 백엔드를 부른다. 성공하면 JSON(204면 null)을 돌려준다.
  * @param {string} path  예: '/places'
@@ -72,8 +97,7 @@ export async function request(path, options = {}) {
 
   const canRefresh = options.retry !== false && !path.startsWith('/auth/')
   if (response.status === 401 && canRefresh) {
-    const refreshed = await send('/auth/refresh', { method: 'POST' })
-    if (refreshed.ok) response = await send(path, options)
+    if (await refreshOnce()) response = await send(path, options)
   }
 
   if (!response.ok) throw await toError(response)
