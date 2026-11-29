@@ -32,6 +32,9 @@ import PlaceDetail from './pages/PlaceDetail.jsx'
 import Places from './pages/Places.jsx'
 import PrivacyConsent from './pages/PrivacyConsent.jsx'
 import Profile from './pages/Profile.jsx'
+import PublicCourseDetail from './pages/PublicCourseDetail.jsx'
+import PublicCourseRoute from './pages/PublicCourseRoute.jsx'
+import PublicCourses from './pages/PublicCourses.jsx'
 import RecognitionFailed from './pages/RecognitionFailed.jsx'
 import RelatedPlaces from './pages/RelatedPlaces.jsx'
 import Relation from './pages/Relation.jsx'
@@ -45,11 +48,8 @@ function EntryGate({ children }) {
   return <Navigate to={introPlayed() ? '/language' : '/opening'} replace />
 }
 
-// 아직 옮기지 않은 화면: [주소, 제목 [한, 영], 옮길 브랜치]
-const COMING_SOON = [
-  ['/favorites/walks', ['내가 찜한 공개 코스', 'Public walks I saved'], 'public-course'],
-  ['/community', ['전체 공개 코스', 'Community walks'], 'public-course'],
-]
+// 아직 옮기지 않은 화면: [주소, 제목 [한, 영], 옮길 브랜치]. 다음 브랜치(invite, chat)에서 필요하면 여기에 넣는다.
+const COMING_SOON = []
 
 export default function App() {
   return (
@@ -92,6 +92,12 @@ export default function App() {
 
         {/* S21 내 찜 목록 (장소 상세의 ♥ 버튼은 PlaceDetail) */}
         <Route path="/favorites" element={<Favorites />} />
+
+        {/* S22 전체 공개 코스, S22-A 공개 코스 상세(+ 동선 지도), S21-A 내가 찜한 공개 코스 */}
+        <Route path="/community" element={<PublicCourses />} />
+        <Route path="/community/:courseId" element={<PublicCourseDetail />} />
+        <Route path="/community/:courseId/route" element={<PublicCourseRoute />} />
+        <Route path="/favorites/walks" element={<PublicCourses saved />} />
 
         {/* S19 내 여행 일정, S19-A 일정 상세, S19-B 동선 지도, S19-J 여행 진행·방문 체크 */}
         <Route path="/itineraries" element={<Itineraries />} />

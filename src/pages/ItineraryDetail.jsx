@@ -1,9 +1,10 @@
 /**
  * S19-A 일정 상세. 주소: /itineraries/3
- *   제목 + '지도에서 보기'(S19-B) → 예상 시간 요약 → 이름 변경 · 일정 삭제 → 장소 순서(↑↓ 순서 바꾸기, 삭제)
- *   → 장소 더 찾기 · 여행 시작하기(S19-J)
- * 백엔드: GET/PATCH/DELETE /itineraries/{id}, PATCH/DELETE /itineraries/{id}/items/{itemId}
- * TODO(public-course 브랜치): 공개/비공개(S19-P) / TODO(invite 브랜치): 일정 대화, 초대 링크 공유
+ *   제목 + '지도에서 보기'(S19-B) → 예상 시간 요약 → 이름 변경 · 일정 삭제 · 공개/비공개(S19-P)
+ *   → 장소 순서(↑↓ 순서 바꾸기, 삭제) → 장소 더 찾기 · 여행 시작하기(S19-J)
+ * 백엔드: GET/PATCH/DELETE /itineraries/{id}, PATCH/DELETE /itineraries/{id}/items/{itemId},
+ *         PUT/DELETE /itineraries/{id}/publication (공개하면 전체 공개 코스 /community 에 올라간다)
+ * TODO(invite 브랜치): 일정 대화, 초대 링크 공유
  */
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -14,6 +15,7 @@ import {
   updateItinerary,
   updateItineraryItem,
 } from '../api/itineraries.js'
+import { publishItinerary, unpublishItinerary } from '../api/publicCourses.js'
 import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import LoginGate from '../components/LoginGate.jsx'
@@ -75,6 +77,26 @@ function Plan({ itineraryId }) {
       setDetail(await getItinerary(itineraryId))
     })
 
+  const togglePublic = () =>
+    run(async () => {
+      if (detail.is_public) {
+        await unpublishItinerary(itineraryId)
+        setDetail({ ...detail, is_public: false })
+        notify(t('비공개로 바꿨어요.', 'The walk is now private.'))
+        return
+      }
+      const ok = window.confirm(
+        t(
+          '전체 공개 코스에 올릴까요? 일정 이름, 장소 순서, 닉네임이 모두에게 보여요. 메모와 방문 체크는 보이지 않아요.',
+          'Publish to public walks? The title, stops and your nickname will be visible to everyone. Notes and check-ins stay private.',
+        ),
+      )
+      if (!ok) return
+      await publishItinerary(itineraryId)
+      setDetail({ ...detail, is_public: true })
+      notify(t('전체 공개 코스에 올렸어요.', 'Added to public walks.'))
+    })
+
   const hasItems = detail.items.length > 0
 
   return (
@@ -101,7 +123,28 @@ function Plan({ itineraryId }) {
         <button className="chip" disabled={busy} onClick={remove}>
           {t('일정 삭제', 'Delete walk')}
         </button>
+        <button
+          className="chip walk-visibility"
+          aria-pressed={detail.is_public}
+          disabled={busy || (!hasItems && !detail.is_public)}
+          onClick={togglePublic}
+          title={
+            detail.is_public
+              ? t('공개 중. 누르면 비공개로 전환해요.', 'Public. Press to make private.')
+              : t('비공개. 누르면 전체 공개 코스에 올려요.', 'Private. Press to publish.')
+          }
+        >
+          {detail.is_public ? t('비공개', 'Make private') : t('공개', 'Publish')}
+        </button>
       </div>
+      {detail.is_public && (
+        <p className="small">
+          {t('전체 공개 중인 일정이에요. ', 'This walk is public. ')}
+          <button className="linkbtn inline" style={{ minHeight: 0, padding: 0 }} onClick={() => navigate(`/community/${itineraryId}`)}>
+            {t('공개 코스로 보기', 'View public page')}
+          </button>
+        </p>
+      )}
 
       {hasItems ? (
         <RouteStops

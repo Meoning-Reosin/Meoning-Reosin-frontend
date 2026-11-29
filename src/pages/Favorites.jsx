@@ -2,7 +2,7 @@
  * S21 내 찜 목록. 주소: /favorites
  * - 로그인 안 했으면 '로그인하고 내 찜 보기' 버튼 (누르면 로그인 안내 창 S17-P)
  * - 로그인했으면 GET /bookmarks (최근에 찜한 것부터). 줄 오른쪽 ♥ 로 바로 해제할 수 있다.
- * - 아래 '내가 찜한 공개 코스'(S21-A)는 공개 코스 기능(public-course 브랜치)에서 만든다.
+ * - 아래 '내가 찜한 공개 코스'(S21-A, /favorites/walks)로 이어진다.
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
