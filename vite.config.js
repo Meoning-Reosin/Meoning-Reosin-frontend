@@ -11,8 +11,9 @@ export default defineConfig({
     port: 5173,
     // 개발 중에는 /api 로 시작하는 요청을 백엔드(FastAPI, 8000번)로 넘긴다.
     // 브라우저는 주소가 하나(5173)라고 느끼므로 CORS 설정 없이 쿠키 로그인이 된다.
+    // ws: true 는 일정 대화 실시간 연결(WebSocket, /api/v1/itineraries/{id}/messages/ws)도 함께 넘기게 한다.
     proxy: {
-      '/api': 'http://127.0.0.1:8000',
+      '/api': { target: 'http://127.0.0.1:8000', ws: true },
     },
   },
 })
