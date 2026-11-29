@@ -74,8 +74,8 @@ export default function Relation() {
             )}
             <div className="notice" style={{ marginTop: 14 }}>
               {data.is_fallback
-                ? t('두 장소를 잇는 설명을 찾지 못해 해설 대본의 첫 문장을 보여 드려요.', 'No linking story was found, so this is the first line of the narration.')
-                : t('카테고리와 장소 소개로 만든 설명이에요. AI 설명(RAG)은 준비 중이에요.', 'Generated from categories and introductions. AI (RAG) explanations are coming.')}
+                ? t('두 장소를 잇는 설명을 찾지 못해 해설 대본의 첫 문장을 보여 드려요.', 'We couldn’t find a direct link, so here’s the opening of the audio guide.')
+                : t('카테고리와 장소 소개로 만든 설명이에요. AI 설명(RAG)은 준비 중이에요.', 'Based on shared categories and place descriptions. AI-written explanations are coming soon.')}
             </div>
             <button className="outline" onClick={() => navigate(`/places?focus=${data.to_place.place_id}`)}>
               {t('지도에서 보기', 'View on map')}

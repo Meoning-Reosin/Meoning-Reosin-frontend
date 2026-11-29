@@ -69,7 +69,7 @@ export default function RelatedPlaces() {
             <div className="origin-card">
               <Photo src={base.thumbnail_url} label={t(base.name, base.name_en)} />
               <div>
-                <span className="eyebrow">{t('기준 장소', 'Reference place')}</span>
+                <span className="eyebrow">{t('기준 장소', 'Starting place')}</span>
                 <h3>{t(base.name, base.name_en)}</h3>
                 <div className="plain-tags">
                   {data.filters.map((c) => (
@@ -108,15 +108,15 @@ export default function RelatedPlaces() {
             </label>
             <div className="covernote">
               {data.basis === 'distance'
-                ? t('지역 칩은 가까운 순으로 보여 줘요.', 'Area chips are sorted by distance.')
-                : t('카테고리 기반 추천 · 혼잡도는 서울시 실시간 도시데이터(지역 단위)', 'Category-based recommendation · crowd levels from Seoul real-time city data (by area)')}
+                ? t('지역 칩은 가까운 순으로 보여 줘요.', 'Neighborhood filters are sorted by distance.')
+                : t('카테고리 기반 추천 · 혼잡도는 서울시 실시간 도시데이터(지역 단위)', 'Based on shared categories · Crowd levels from Seoul real-time city data (by area)')}
             </div>
 
             {data.items.map((item) => (
               <RecommendationCard key={item.place_id} item={item} baseId={base.place_id} next={here} onPick={setPicking} />
             ))}
             {!data.items.length && (
-              <p>{t('조건에 맞는 장소가 없습니다. 칩이나 남은 시간을 바꿔 주세요.', 'No matches. Try another chip or time.')}</p>
+              <p>{t('조건에 맞는 장소가 없습니다. 칩이나 남은 시간을 바꿔 주세요.', 'No matches. Try another filter or time.')}</p>
             )}
           </>
         )}

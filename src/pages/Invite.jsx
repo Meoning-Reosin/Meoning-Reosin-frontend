@@ -91,15 +91,15 @@ export default function Invite() {
             </section>
             {data.my_role ? (
               <button className="primary" onClick={() => navigate(`/itineraries/${data.itinerary_id}`)}>
-                {t('이미 함께하는 일정이에요 · 일정 보기', 'You’re already in · View walk')}
+                {t('이미 함께하는 일정이에요 · 일정 보기', 'You’re in this walk — view it')}
               </button>
             ) : data.is_full ? (
               <p>{t(`함께할 수 있는 인원(${data.max_members}명)이 다 찼어요.`, `This walk is full (${data.max_members} people).`)}</p>
             ) : (
               <>
-                {!user && <p>{t('로그인하거나 가입하면 이 일정에 참여할 수 있어요.', 'Sign in or join to participate.')}</p>}
+                {!user && <p>{t('로그인하거나 가입하면 이 일정에 참여할 수 있어요.', 'Sign in or sign up to join this walk.')}</p>}
                 <button className="primary" disabled={joining} onClick={join}>
-                  {user ? t('일정에 참여하기', 'Join the walk') : t('로그인·가입하고 참여', 'Sign in or join to participate')}
+                  {user ? t('일정에 참여하기', 'Join the walk') : t('로그인·가입하고 참여', 'Sign in to join')}
                 </button>
               </>
             )}

@@ -12,7 +12,7 @@ import { recognize } from '../api/recognitions.js'
 import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { getCapturedPhoto } from '../lib/capture.js'
+import { getCapturedPhoto, setRecognitionResult } from '../lib/capture.js'
 import notify from '../lib/notify.js'
 import useCurrentPosition from '../lib/useCurrentPosition.js'
 
@@ -29,6 +29,7 @@ export default function PhotoReview() {
     setScanning(true)
     try {
       const result = await recognize(photo.file, coords ?? {})
+      setRecognitionResult(result)
       if (result.status === 'matched' && result.place_id) navigate(`/places/${result.place_id}`, { replace: true })
       else navigate('/capture/failed', { replace: true })
     } catch (error) {
@@ -50,7 +51,7 @@ export default function PhotoReview() {
         <Header title="DISCOVERING" />
         <div className="pad center">
           {image}
-          <h1>{t('이야기를 찾는 중…', 'Finding a story…')}</h1>
+          <h1>{t('이야기를 찾는 중…', 'Identifying the place…')}</h1>
           <p>{t('사진 속 장소를 찾고 있어요.', 'Looking for the place in your photo.')}</p>
         </div>
       </>
@@ -63,9 +64,9 @@ export default function PhotoReview() {
       <main className="pad bottomspace">
         <h1>{t('사진 미리보기', 'Review photo')}</h1>
         {image}
-        <p>{t('이 사진으로 장소를 찾아볼까요?', 'Find the place in this photo?')}</p>
+        <p>{t('이 사진으로 장소를 찾아볼까요?', 'Identify the place in this photo?')}</p>
         <button className="primary" onClick={findPlace}>
-          {t('이 사진으로 장소 찾기', 'Find this place')}
+          {t('이 사진으로 장소 찾기', 'Identify this place')}
         </button>
         <button className="outline" onClick={() => navigate('/capture')}>
           {t('다시 선택', 'Choose another photo')}

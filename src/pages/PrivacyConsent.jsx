@@ -27,7 +27,7 @@ export default function PrivacyConsent() {
         <div className="geo-symbol">
           <Icon name="shield" />
         </div>
-        <h1>{t('개인정보 수집·이용 동의', 'Consent to collect and use personal data')}</h1>
+        <h1>{t('개인정보 수집·이용 동의', 'Personal data collection and use')}</h1>
         <p>
           {t(
             '일정과 프로필 기능에서 어떤 정보를 사용하는지 확인해 주세요.',

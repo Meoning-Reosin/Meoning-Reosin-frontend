@@ -21,6 +21,11 @@ export function setCapturedPhoto(file, source) {
 
 export const getCapturedPhoto = () => photo
 
+// --- 마지막 인식 결과 (인식 실패 화면 S11 이 후보를 보여 줄 때 씀, 메모리만) ---
+let lastResult = null // { recognition_id, candidates: [{place_id, name, name_en, thumbnail_url, confidence}] }
+export const setRecognitionResult = (result) => (lastResult = result)
+export const getRecognitionResult = () => lastResult
+
 // --- 사진 접근 동의 ---
 export const photoAccessAgreed = () => local.get('photo_access', false)
 export const photoTrainingAgreed = () => local.get('photo_training', false)

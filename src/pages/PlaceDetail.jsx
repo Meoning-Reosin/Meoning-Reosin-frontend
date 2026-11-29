@@ -76,7 +76,7 @@ function OperatingInfo({ info }) {
     [t('휴무일', 'Closed'), info.closed_days],
     [t('관람료', 'Admission'), info.admission_fee],
     [t('예약', 'Reservation'), info.reservation],
-    [t('예상 관람 시간', 'Expected visit'), `${info.expected_visit_minutes}${t('분', ' min')}`],
+    [t('예상 관람 시간', 'Typical visit'), `${info.expected_visit_minutes}${t('분', ' min')}`],
   ].filter(([, value]) => value)
 
   return (
@@ -136,7 +136,7 @@ function Crowd({ crowd }) {
         </p>
       </div>
       <a className="crowd-source" href={CROWD_SOURCE} target="_blank" rel="noopener noreferrer">
-        {t('서울시 실시간 도시데이터에서 보기', 'Open Seoul’s real-time data')}
+        {t('서울시 실시간 도시데이터에서 보기', 'View Seoul real-time city data')}
       </a>
     </>
   )
@@ -151,7 +151,7 @@ function Script({ script }) {
         {script.content}
       </p>
       {script.source === 'sample' && (
-        <p className="small">{t('오디 대본을 받아 오기 전 임시 대본이에요.', 'Temporary transcript until the Odii script is loaded.')}</p>
+        <p className="small">{t('오디 대본을 받아 오기 전 임시 대본이에요.', 'Sample transcript — the Odii guide isn’t available yet.')}</p>
       )}
       <a className="odii-link" href={ODII_HOME} target="_blank" rel="noopener noreferrer">
         {t('한국관광공사 오디 · 출처', 'Korea Tourism Organization · Odii')}
@@ -255,8 +255,8 @@ export default function PlaceDetail() {
               </button>
               <button
                 className="icon bookmark"
-                aria-label={t('내 일정에 추가', 'Add to itinerary')}
-                title={t('내 일정에 추가', 'Add to itinerary')}
+                aria-label={t('내 일정에 추가', 'Add to walk')}
+                title={t('내 일정에 추가', 'Add to walk')}
                 onClick={() => requireLogin(`/places/${place.place_id}`) && setPicking(true)}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">

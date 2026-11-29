@@ -46,7 +46,7 @@ export default function LocationConsent() {
           {t('항상 허용', 'Always allow')}
         </button>
         <button className="outline" onClick={() => choose('once')}>
-          {t('이번만 허용', 'Allow this time')}
+          {t('이번만 허용', 'Allow once')}
         </button>
         <button className="outline" onClick={() => choose('denied')}>
           {t('거부', 'Deny')}

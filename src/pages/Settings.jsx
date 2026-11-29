@@ -109,10 +109,10 @@ export default function Settings() {
         <h1>{t('서비스 설정', 'Settings')}</h1>
 
         <h2>{t('알림 설정', 'Notifications')}</h2>
-        <Toggle label={t('일정 대화 알림', 'Walk discussion alerts')} checked={notices.walk} onChange={(v) => setNotice('walk', v)} />
+        <Toggle label={t('일정 대화 알림', 'Walk chat alerts')} checked={notices.walk} onChange={(v) => setNotice('walk', v)} />
         <Toggle label={t('서울 행사 소식', 'Seoul event updates')} checked={notices.event} onChange={(v) => setNotice('event', v)} />
         <p className="small">
-          {t('이 기기에 설정을 저장해요. 푸시 알림은 연동 준비 중이에요.', 'Preferences are saved on this device. Push notifications are pending.')}
+          {t('이 기기에 설정을 저장해요. 푸시 알림은 연동 준비 중이에요.', 'Saved on this device. Push notifications are coming soon.')}
         </p>
 
         <h2>{t('해치봇', 'Haechi')}</h2>

@@ -90,7 +90,7 @@ export default function PlaceMap({ places, selectedId, coords, onSelect }) {
         <div className="map-fallback">
           <p>
             {tilesFailed
-              ? t('지도 배경을 연결할 수 없어요.', 'The basemap is unavailable.')
+              ? t('지도 배경을 연결할 수 없어요.', 'The map couldn’t be loaded.')
               : t('지도를 불러오는 중이에요.', 'Loading the map.')}
           </p>
           <a href={externalLink} target="_blank" rel="noopener noreferrer">

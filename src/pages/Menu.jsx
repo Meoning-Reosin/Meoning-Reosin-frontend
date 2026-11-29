@@ -47,10 +47,10 @@ export default function Menu() {
       'Explore Seoul',
       [
         { label: t('서울 축제', 'Seoul events'), onClick: go('/events') },
-        { label: t('이용자 추천 코스', 'Community walks'), onClick: go('/community') },
+        { label: t('이용자 추천 코스', 'Public walks'), onClick: go('/community') },
       ],
     ],
-    ['Settings', [{ label: t('서비스 설정', 'Service settings'), onClick: go('/settings') }]],
+    ['Settings', [{ label: t('서비스 설정', 'Settings'), onClick: go('/settings') }]],
   ]
 
   return (

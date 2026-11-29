@@ -19,3 +19,13 @@ export const deleteAccount = () => request('/users/me', { method: 'DELETE' })
 export const getConsents = () => request('/users/me/consents')
 
 export const updateConsents = (body) => request('/users/me/consents', { method: 'PATCH', body })
+
+/** 41. 프로필 사진 바꾸기 (jpeg/png/webp, 5MB). 바뀐 내 정보를 돌려준다. */
+export function uploadProfileImage(file) {
+  const form = new FormData()
+  form.append('image', file)
+  return request('/users/me/profile-image', { method: 'PUT', body: form })
+}
+
+/** 42. 프로필 사진 지우기 (기본 해치 이미지로). 바뀐 내 정보를 돌려준다. */
+export const deleteProfileImage = () => request('/users/me/profile-image', { method: 'DELETE' })

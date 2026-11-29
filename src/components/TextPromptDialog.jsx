@@ -2,7 +2,7 @@
  * 글자 한 줄을 입력받는 창 (브라우저 기본 prompt 창 대신). 직접 쓰지 않고 lib/useTextPrompt.jsx 로 띄운다.
  *
  * - 처음 값이 선택된 채로 열려서 바로 고쳐 쓸 수 있다.
- * - 앞뒤 띄어쓰기를 지운 길이가 min~max 가 아니면 창 안에 안내를 보여 주고 닫지 않는다.
+ * - 앞뒤 띄어쓰기를 지운 길이가 min~max 가 아니면 창 안에 안내를 보여 주고 닫지 않는다. min=0 이면 빈칸도 됨(지우기).
  * - 취소·Esc 는 null, 확인은 다듬은 글자를 onDone 으로 넘긴다.
  */
 import { useEffect, useRef, useState } from 'react'
@@ -26,9 +26,11 @@ export default function TextPromptDialog({ title, label, value = '', min = 1, ma
     const trimmed = text.trim()
     if (trimmed.length < min || trimmed.length > max) {
       setError(
-        min > 1
-          ? t(`${min}~${max}자로 입력해 주세요.`, `Use ${min}–${max} characters.`)
-          : t(`1~${max}자로 입력해 주세요.`, `Use 1–${max} characters.`),
+        min === 0
+          ? t(`${max}자까지 입력할 수 있어요.`, `Up to ${max} characters.`)
+          : min > 1
+            ? t(`${min}~${max}자로 입력해 주세요.`, `Use ${min}–${max} characters.`)
+            : t(`1~${max}자로 입력해 주세요.`, `Use 1–${max} characters.`),
       )
       inputRef.current?.focus()
       return

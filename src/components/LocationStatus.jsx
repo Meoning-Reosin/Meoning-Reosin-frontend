@@ -7,7 +7,7 @@ export default function LocationStatus({ status }) {
     denied: t('위치 접근을 허용하지 않았어요.', 'Location access was declined.'),
     pending: t('현재 위치를 확인하고 있어요…', 'Finding your location…'),
     good: t('✓ 현재 위치를 확인했어요.', '✓ Location found.'),
-    idle: t('현재 위치를 아직 확인하지 않았어요.', 'Location hasn’t been checked.'),
+    idle: t('현재 위치를 아직 확인하지 않았어요.', 'Location not checked yet.'),
   }[status]
   const tone = status === 'denied' ? 'bad' : status === 'good' ? 'good' : ''
   return (
