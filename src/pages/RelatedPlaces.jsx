@@ -16,6 +16,7 @@ import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { crowdLabel } from '../lib/crowd.js'
 import useBookmark from '../lib/useBookmark.js'
 
 const TIME_OPTIONS = [30, 60, 90, 120, 180] // 남은 여행 시간(분). '' = 상관없음
@@ -108,7 +109,7 @@ export default function RelatedPlaces() {
             <div className="covernote">
               {data.basis === 'distance'
                 ? t('지역 칩은 가까운 순으로 보여 줘요.', 'Area chips are sorted by distance.')
-                : t('카테고리 기반 추천 · 혼잡도 미연동', 'Category-based recommendation · crowds not connected yet')}
+                : t('카테고리 기반 추천 · 혼잡도는 서울시 실시간 도시데이터(지역 단위)', 'Category-based recommendation · crowd levels from Seoul real-time city data (by area)')}
             </div>
 
             {data.items.map((item) => (
@@ -154,7 +155,8 @@ function RecommendationCard({ item, baseId, next, onPick }) {
         <div className="small">
           {t(`도보 ${item.walk_minutes}분`, `${item.walk_minutes} min walk`)} ·{' '}
           {t(`관람 ${item.expected_visit_minutes}분`, `${item.expected_visit_minutes} min visit`)} ·{' '}
-          {item.is_open_now ? t('지금 관람 가능', 'Open now') : t('지금은 닫힘', 'Closed now')} · {t('찜', 'Saves')}{' '}
+          {item.is_open_now ? t('지금 관람 가능', 'Open now') : t('지금은 닫힘', 'Closed now')}
+          {item.congestion && ` · ${t('혼잡', 'Crowd')} ${crowdLabel(item.congestion, t)}`} · {t('찜', 'Saves')}{' '}
           {bookmark.count}
           {!item.within_radius && ` · ${t('조금 먼 곳', 'A bit farther')}`}
         </div>

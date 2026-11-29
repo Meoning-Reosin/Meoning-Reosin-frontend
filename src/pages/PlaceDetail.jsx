@@ -3,14 +3,16 @@
  *   사진 → 해설 재생 줄 → 이름·지역·카테고리 → 탭 4개 → '관련 이야기 계속보기'(S14)
  *   탭: 0 장소 소개(S12-1) · 1 운영 정보(S12-2) · 2 혼잡도(S12-3) · 3 해설 대본(S12-4)
  *
- * 백엔드: GET /places/{id}, /places/{id}/operating-info, /places/{id}/script
- * 혼잡도는 서울시 실시간 도시데이터 연동 전이라 '준비 중'으로 둔다.
+ * 백엔드: GET /places/{id}, /places/{id}/operating-info, /places/{id}/congestion, /places/{id}/script
+ * - 운영 정보: TourAPI 값이 오면 출처·기준 시각을 함께, 아니면 '임시 정보' 안내
+ * - 혼잡도: 서울시 실시간 도시데이터 (지역 단위). 못 받으면 '지금은 받아 오지 못했어요'
+ * - 해설: 오디 대본·음원이 오면 재생 줄이 오디 음원을 틀고, 아니면 기기 음성으로 소개를 읽는다
  * 찜(♥): 로그인 안 했으면 로그인 안내 창. 로그인 상태가 바뀌면 상세를 다시 받아 찜 여부를 맞춘다.
  * 일정에 담기(책갈피 버튼): 로그인 안 했으면 로그인 안내 창, 했으면 '어느 일정에 담을까요?' 창.
  */
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { getOperatingInfo, getPlace, getScript } from '../api/places.js'
+import { getCongestion, getOperatingInfo, getPlace, getScript } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 import GuideLine from '../components/GuideLine.jsx'
@@ -85,23 +87,53 @@ function OperatingInfo({ info }) {
           <span className="small">{value}</span>
         </div>
       ))}
-      {info.source_url ? (
+      <p className="small">
+        {info.source
+          ? `${t('출처', 'Source')}: ${info.source}${info.updated_at ? ` · ${formatDate(info.updated_at)} ${t('기준', '')}` : ''}`
+          : t('임시 정보예요. 방문 전 공식 안내를 확인해 주세요.', 'Sample information. Check official sources before visiting.')}
+      </p>
+      {info.source_url && (
         <a className="outline" target="_blank" rel="noopener noreferrer" href={info.source_url}>
-          {info.source || t('공식 안내', 'Official information')} ↗
+          {t('공식 안내', 'Official information')} ↗
         </a>
-      ) : (
-        <p className="small">{t('임시 정보예요. 방문 전 공식 안내를 확인해 주세요.', 'Sample information. Check official sources before visiting.')}</p>
       )}
     </>
   )
 }
 
-function Crowd() {
+const CROWD_LABELS = {
+  relaxed: ['여유', 'Not busy'],
+  normal: ['보통', 'Moderate'],
+  slightly_crowded: ['약간 붐빔', 'A bit busy'],
+  crowded: ['붐빔', 'Busy'],
+}
+
+function Crowd({ crowd }) {
   const { t } = useLanguage()
+  const label = crowd.level_code && CROWD_LABELS[crowd.level_code]
   return (
     <>
-      <div className="crowd-report" aria-live="polite">
-        <p>{t('실시간 혼잡도는 연결 준비 중이에요.', 'Live crowd data is pending integration.')}</p>
+      <div className="crowd-report" aria-live="polite" data-level={crowd.level || undefined}>
+        {label ? (
+          <>
+            <h3>
+              {t('지금', 'Now')} <span className="crowd-level">{t(...label)}</span>
+            </h3>
+            {crowd.message && <p>{crowd.message}</p>}
+            <p className="small">
+              {t(`${crowd.area_name} 지역 기준`, `Area: ${crowd.area_name}`)}
+              {crowd.updated_at && ` · ${formatTime(crowd.updated_at)} ${t('측정', '')}`}
+            </p>
+          </>
+        ) : (
+          <p>{t('지금은 혼잡도를 받아 오지 못했어요. 잠시 뒤 다시 확인해 주세요.', 'Crowd data is unavailable right now. Please check again later.')}</p>
+        )}
+        <p className="small">
+          {t(
+            '서울시 데이터는 장소가 아니라 주변 지역 단위예요.',
+            'Seoul’s data covers the surrounding area, not just this place.',
+          )}
+        </p>
       </div>
       <a className="crowd-source" href={CROWD_SOURCE} target="_blank" rel="noopener noreferrer">
         {t('서울시 실시간 도시데이터에서 보기', 'Open Seoul’s real-time data')}
@@ -114,12 +146,28 @@ function Script({ script }) {
   const { t } = useLanguage()
   return (
     <>
-      <p className="quote">{script.content}</p>
+      {script.title && <h3>{script.title}</h3>}
+      <p className="quote" style={{ whiteSpace: 'pre-line' }}>
+        {script.content}
+      </p>
+      {script.source === 'sample' && (
+        <p className="small">{t('오디 대본을 받아 오기 전 임시 대본이에요.', 'Temporary transcript until the Odii script is loaded.')}</p>
+      )}
       <a className="odii-link" href={ODII_HOME} target="_blank" rel="noopener noreferrer">
         {t('한국관광공사 오디 · 출처', 'Korea Tourism Organization · Odii')}
       </a>
     </>
   )
+}
+
+/** '2026-11-29T17:25:00' → '17:25' (서울시 기준 시각은 한국 시간이라 시간대 없이 옴) */
+function formatTime(iso) {
+  return iso.slice(11, 16)
+}
+
+/** ISO 시각 → '2026.11.29' */
+function formatDate(iso) {
+  return iso.slice(0, 10).replaceAll('-', '.')
 }
 
 export default function PlaceDetail() {
@@ -136,7 +184,9 @@ export default function PlaceDetail() {
   const detail = useLazy(() => getPlace(placeId), true, [placeId, lang, user?.id ?? 'guest'])
   const bookmark = useBookmark(detail.data)
   const operating = useLazy(() => getOperatingInfo(placeId), tab === 1, [placeId, lang])
-  const script = useLazy(() => getScript(placeId), tab === 3, [placeId, lang])
+  // 해설 대본은 소개 탭의 재생 줄(오디 음원)에도 쓰므로 0번 탭에서도 받는다.
+  const script = useLazy(() => getScript(placeId), tab === 0 || tab === 3, [placeId, lang])
+  const crowd = useLazy(() => getCongestion(placeId), tab === 2, [placeId, lang])
 
   const tabs = [t('장소 소개', 'Overview'), t('운영 정보', 'Visiting'), t('혼잡도', 'Crowd level'), t('해설 대본', 'Transcript')]
   const place = detail.data
@@ -175,7 +225,7 @@ export default function PlaceDetail() {
   let panel
   if (tab === 0) panel = <Overview place={place} />
   else if (tab === 1) panel = operating.error ? <p>{failed}</p> : operating.data ? <OperatingInfo info={operating.data} /> : loading
-  else if (tab === 2) panel = <Crowd />
+  else if (tab === 2) panel = crowd.error ? <p>{failed}</p> : crowd.data ? <Crowd crowd={crowd.data} /> : loading
   else panel = script.error ? <p>{failed}</p> : script.data ? <Script script={script.data} /> : loading
 
   return (
@@ -183,7 +233,7 @@ export default function PlaceDetail() {
       <Header />
       <div className="bottomspace">
         <Photo src={image?.url} label={name} className="wide" />
-        <GuideLine audioUrl={place.audio?.url} text={place.introduction.summary} />
+        <GuideLine audioUrl={place.audio?.url || script.data?.audio_url} text={place.introduction.summary} />
 
         <div className="pad detail-summary">
           <div className="eyebrow">{place.area}</div>

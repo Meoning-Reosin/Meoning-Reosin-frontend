@@ -12,6 +12,7 @@ import Header from '../components/Header.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { crowdLabel } from '../lib/crowd.js'
 
 export default function Relation() {
   const { lang, t } = useLanguage()
@@ -64,6 +65,7 @@ export default function Relation() {
             <p className="small">
               {t(`걸어서 약 ${data.visit_info.walk_minutes}분`, `About ${data.visit_info.walk_minutes} min walk`)} ·{' '}
               {data.visit_info.is_open_now ? t('지금 관람 가능', 'Open now') : t('지금은 닫힘', 'Closed now')}
+              {data.visit_info.congestion && ` · ${t('혼잡', 'Crowd')} ${crowdLabel(data.visit_info.congestion, t)}`}
             </p>
             {data.references.length > 0 && (
               <div className="small">
