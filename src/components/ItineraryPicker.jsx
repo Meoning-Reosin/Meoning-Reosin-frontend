@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom'
 import { addCourseToItinerary, addPlaceToItinerary, createItinerary, listItineraries } from '../api/itineraries.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
+import useTextPrompt from '../lib/useTextPrompt.jsx'
 
 export default function ItineraryPicker({ placeId, course, onClose }) {
   const { t } = useLanguage()
@@ -22,6 +23,7 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
   const ref = useRef(null)
   const [state, setState] = useState({ loaded: false, items: [], error: null })
   const [busy, setBusy] = useState(false)
+  const [askText, textDialog] = useTextPrompt()
 
   useEffect(() => {
     if (!ref.current.open) ref.current.showModal()
@@ -59,11 +61,22 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
   }
 
   async function createAndAdd() {
-    const title = window.prompt(t('새 일정 이름', 'New walk name'), t('서울 산책', 'Seoul walk'))?.trim()
-    if (!title) return
+    const title = await askText({
+      title: t('새 일정 만들기', 'New walk'),
+      label: t('일정 이름', 'Walk name'),
+      value: t('서울 산책', 'Seoul walk'),
+      max: 50,
+      confirmText: t('만들고 담기', 'Create and add'),
+    })
+    if (title === null) return
     setBusy(true)
     try {
-      const created = await createItinerary({ title: title.slice(0, 50) })
+      const created = await createItinerary({ title })
+      // 담기가 실패해도 새 일정이 목록에 보이게 먼저 넣어 둔다 (다시 눌러 담을 수 있게)
+      setState((prev) => ({
+        ...prev,
+        items: [{ itinerary_id: created.itinerary_id, title: created.title, item_count: 0, contains_place: false }, ...prev.items],
+      }))
       await addTo(created.itinerary_id)
     } catch (error) {
       setBusy(false)
@@ -72,44 +85,47 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
   }
 
   return createPortal(
-    <dialog ref={ref} className="walk-dialog" aria-labelledby="walkPickerTitle" onClose={onClose}>
-      <div className="sw-title">
-        <h2 id="walkPickerTitle">{t('어느 일정에 담을까요?', 'Save to which walk?')}</h2>
-        <button onClick={onClose} aria-label={t('닫기', 'Close')}>
-          {t('닫기', 'Close')}
-        </button>
-      </div>
+    <>
+      <dialog ref={ref} className="walk-dialog" aria-labelledby="walkPickerTitle" onClose={onClose}>
+        <div className="sw-title">
+          <h2 id="walkPickerTitle">{t('어느 일정에 담을까요?', 'Save to which walk?')}</h2>
+          <button onClick={onClose} aria-label={t('닫기', 'Close')}>
+            {t('닫기', 'Close')}
+          </button>
+        </div>
 
-      {!state.loaded && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
-      {state.error && <p>{t('일정을 불러오지 못했어요.', 'Could not load your walks.')}</p>}
-      {state.loaded && !state.error && !state.items.length && (
-        <p className="small">{t('아직 일정이 없어요. 새로 만들어 담아 보세요.', 'No walks yet. Create one below.')}</p>
-      )}
+        {!state.loaded && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
+        {state.error && <p>{t('일정을 불러오지 못했어요.', 'Could not load your walks.')}</p>}
+        {state.loaded && !state.error && !state.items.length && (
+          <p className="small">{t('아직 일정이 없어요. 새로 만들어 담아 보세요.', 'No walks yet. Create one below.')}</p>
+        )}
 
-      {state.items.map((walk) => (
-        <button
-          key={walk.itinerary_id}
-          className="listbutton"
-          disabled={busy || walk.contains_place === true}
-          aria-pressed={walk.contains_place === true}
-          onClick={() => addTo(walk.itinerary_id)}
-        >
-          <span>{walk.title}</span>
-          <span className="small">
-            {walk.contains_place ? t('담김 ✓', 'Added ✓') : `${walk.item_count}${t('곳', ' stops')}`}
-          </span>
-        </button>
-      ))}
+        {state.items.map((walk) => (
+          <button
+            key={walk.itinerary_id}
+            className="listbutton"
+            disabled={busy || walk.contains_place === true}
+            aria-pressed={walk.contains_place === true}
+            onClick={() => addTo(walk.itinerary_id)}
+          >
+            <span>{walk.title}</span>
+            <span className="small">
+              {walk.contains_place ? t('담김 ✓', 'Added ✓') : `${walk.item_count}${t('곳', ' stops')}`}
+            </span>
+          </button>
+        ))}
 
-      {course && (
-        <button className="primary" disabled={busy} onClick={() => addTo(undefined)}>
-          {t('코스 이름으로 새 일정 만들기', 'New walk named after this course')}
+        {course && (
+          <button className="primary" disabled={busy} onClick={() => addTo(undefined)}>
+            {t('코스 이름으로 새 일정 만들기', 'New walk named after this course')}
+          </button>
+        )}
+        <button className="outline" disabled={busy} onClick={createAndAdd}>
+          {t('새 일정 만들기', 'Create a walk')}
         </button>
-      )}
-      <button className="outline" disabled={busy} onClick={createAndAdd}>
-        {t('새 일정 만들기', 'Create a walk')}
-      </button>
-    </dialog>,
+      </dialog>
+      {textDialog}
+    </>,
     document.body,
   )
 }

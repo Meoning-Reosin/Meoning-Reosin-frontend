@@ -14,12 +14,14 @@ import Header from '../components/Header.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
+import useTextPrompt from '../lib/useTextPrompt.jsx'
 
 function WalkList() {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const { user } = useAuth()
   const [state, setState] = useState({ key: null, items: [], error: null })
+  const [askText, textDialog] = useTextPrompt()
   const key = String(user.id)
 
   useEffect(() => {
@@ -33,10 +35,16 @@ function WalkList() {
   }, [key])
 
   async function newWalk() {
-    const title = window.prompt(t('새 일정 이름', 'New walk name'), t('서울 산책', 'Seoul walk'))?.trim()
-    if (!title) return
+    const title = await askText({
+      title: t('새 일정 만들기', 'New walk'),
+      label: t('일정 이름', 'Walk name'),
+      value: t('서울 산책', 'Seoul walk'),
+      max: 50,
+      confirmText: t('만들기', 'Create'),
+    })
+    if (title === null) return
     try {
-      const created = await createItinerary({ title: title.slice(0, 50) })
+      const created = await createItinerary({ title })
       navigate(`/itineraries/${created.itinerary_id}`)
     } catch (error) {
       notify(error.message)
@@ -64,6 +72,7 @@ function WalkList() {
       <button className="outline" onClick={newWalk}>
         {t('새 일정 만들기', 'New walk')}
       </button>
+      {textDialog}
     </>
   )
 }

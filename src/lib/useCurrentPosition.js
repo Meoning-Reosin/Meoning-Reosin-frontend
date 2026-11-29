@@ -24,6 +24,11 @@ function initialState() {
   }
 }
 
+/** 받아 둔 좌표를 버린다. 설정에서 위치 이용을 끄면 부른다. */
+export function clearPositionCache() {
+  cache = null
+}
+
 export default function useCurrentPosition() {
   const [state, setState] = useState(initialState)
 
