@@ -1,13 +1,14 @@
 /**
- * S12-S 장소 공유 창: 링크 복사, (휴대폰이면) 카카오톡 등 기기 공유 메뉴.
- *   <ShareDialog title="광화문" url="https://…/places/2" onClose={...} />
+ * 링크 공유 창: 링크 복사, (휴대폰이면) 카카오톡 등 기기 공유 메뉴.
+ *   <ShareDialog title="광화문" url="https://…/places/2" onClose={...} />           S12-S 장소 공유 (기본 문구)
+ *   <ShareDialog title="정동 산책" url="…/invites/abc" heading="초대 링크 공유" note="7일 동안…" copied="초대 링크를 복사했어요." />
  */
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
 
-export default function ShareDialog({ title, url, onClose }) {
+export default function ShareDialog({ title, url, onClose, heading, note, copied }) {
   const { t } = useLanguage()
   const dialogRef = useRef(null)
   const inputRef = useRef(null)
@@ -28,7 +29,7 @@ export default function ShareDialog({ title, url, onClose }) {
       return
     }
     onClose()
-    notify(t('장소 링크를 복사했어요.', 'Place link copied.'))
+    notify(copied || t('장소 링크를 복사했어요.', 'Place link copied.'))
   }
 
   function nativeShare() {
@@ -40,9 +41,10 @@ export default function ShareDialog({ title, url, onClose }) {
 
   return createPortal(
     <dialog ref={dialogRef} className="walk-dialog sw-share-dialog" aria-labelledby="sharePlaceTitle" onClose={onClose}>
-      <h2 id="sharePlaceTitle">{t('장소 공유', 'Share place')}</h2>
+      <h2 id="sharePlaceTitle">{heading || t('장소 공유', 'Share place')}</h2>
       <p>{title}</p>
-      <input ref={inputRef} type="text" readOnly value={url} aria-label={t('장소 공유 링크', 'Place link')} />
+      {note && <p className="small">{note}</p>}
+      <input ref={inputRef} type="text" readOnly value={url} aria-label={heading || t('장소 공유 링크', 'Place link')} />
       <button type="button" className="primary" onClick={copy}>
         {t('링크 복사', 'Copy link')}
       </button>
