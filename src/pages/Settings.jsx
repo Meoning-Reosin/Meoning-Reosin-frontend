@@ -7,7 +7,7 @@
  *   - 위치를 끄면 위치 동의 선택을 '거부'로 바꾸고 받아 둔 좌표를 버린다 → 다시 켤 때까지 위치를 묻지 않는다.
  *   - 카메라를 켜려면 사진 접근 동의 화면(S09-A)을 거친다. 끄면 학습 활용도 함께 끈다.
  * - 언어, 온보딩 다시 보기, 사진 동의 다시 설정, 내 계정 관리, 콘텐츠 출처
- * TODO(bot 브랜치): 해치봇 표시 설정
+ * - 해치봇 표시: 화면 구석의 해치 버튼을 보일지 (이 기기에 저장)
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -17,6 +17,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import MenuRow from '../components/MenuRow.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { haechiVisible, setHaechiVisible } from '../lib/haechi.js'
 import { photoAccessAgreed, photoTrainingAgreed, setPhotoTraining, withdrawPhotoAccess } from '../lib/capture.js'
 import { locationAllowed, replayCoach, setLocationChoice } from '../lib/entryFlow.js'
 import notify from '../lib/notify.js'
@@ -48,6 +49,7 @@ export default function Settings() {
     event: local.get('notice_event', true),
   }))
   const [consents, setConsents] = useState(deviceConsents)
+  const [haechiOn, setHaechiOn] = useState(haechiVisible)
 
   // 로그인했으면 계정에 저장된 값이 기기와 다를 때 기기 값으로 맞춘다 (앱이 실제로 쓰는 값은 기기 값).
   useEffect(() => {
@@ -112,6 +114,16 @@ export default function Settings() {
         <p className="small">
           {t('이 기기에 설정을 저장해요. 푸시 알림은 연동 준비 중이에요.', 'Preferences are saved on this device. Push notifications are pending.')}
         </p>
+
+        <h2>{t('해치봇', 'Haechi')}</h2>
+        <Toggle
+          label={t('해치봇 표시', 'Show Haechi')}
+          checked={haechiOn}
+          onChange={(v) => {
+            setHaechiVisible(v)
+            setHaechiOn(v)
+          }}
+        />
 
         <h2>{t('선택 동의', 'Optional consents')}</h2>
         <Toggle label={t('위치 정보 이용', 'Use my location')} checked={consents.location} onChange={(v) => setConsent('location', v)} />

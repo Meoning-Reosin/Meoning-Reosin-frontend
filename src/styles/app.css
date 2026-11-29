@@ -583,3 +583,10 @@ html[lang=en] .map-place .place-entry .place-name{font-family:Georgia,'Noto Seri
 .public-card-actions .sw-save,.sw-public-votes .chip{display:inline-flex;align-items:center;gap:4px}
 .public-card-actions .sw-save svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.55}
 .public-card-actions .sw-save[aria-pressed=true] svg,.sw-public-votes [aria-pressed=true] svg{fill:currentColor}
+
+/* 해치 답 아래 장소 카드 (React로 옮기며 추가) */
+.haechi-places{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.haechi-places .item{padding:4px 0;gap:9px;border-bottom:0;width:100%;text-align:left}
+.haechi-places .item .photo{width:44px;aspect-ratio:1/1;border-radius:6px}
+.haechi-places .item .text{flex:1;font-size:13px;line-height:1.4}
+.bubble.mine .haechi-places,.bubble.mine .haechi-panel-reply{color:inherit}
