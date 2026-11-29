@@ -20,10 +20,10 @@ import Icon from '../components/icons.jsx'
 import LocationStatus from '../components/LocationStatus.jsx'
 import OnboardingCoach from '../components/OnboardingCoach.jsx'
 import Photo from '../components/Photo.jsx'
-import { currentEvents } from '../data/events.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { coachPending, finishCoach } from '../lib/entryFlow.js'
 import useCurrentPosition from '../lib/useCurrentPosition.js'
+import useEvents from '../lib/useEvents.js'
 
 const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth')
 
@@ -79,7 +79,7 @@ function Banners() {
   const navigate = useNavigate()
   const trackRef = useRef(null)
   const [index, setIndex] = useState(0)
-  const events = currentEvents()
+  const { events } = useEvents()
   const total = events.length ? events.length + 1 : 2
 
   function onScroll() {
@@ -116,7 +116,7 @@ function Banners() {
         </section>
 
         {events.map((event) => (
-          <button key={event.ko} className="sw-slide" onClick={() => navigate('/events')}>
+          <button key={event.key} className="sw-slide" onClick={() => navigate('/events')}>
             <Photo src={event.image} label={t('서울 풍경', 'A view of Seoul')} />
             <div className="sw-slide-copy">
               <p>{t('서울 행사 소식', 'Seoul events')}</p>
