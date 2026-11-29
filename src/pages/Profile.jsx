@@ -17,6 +17,7 @@ import Icon from '../components/icons.jsx'
 import MenuRow from '../components/MenuRow.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
+import useTextPrompt from '../lib/useTextPrompt.jsx'
 
 const HAECHI = '/assets/haechi.png'
 
@@ -25,6 +26,7 @@ export default function Profile() {
   const navigate = useNavigate()
   const { user, setUser } = useAuth()
   const [counts, setCounts] = useState({ walks: '', places: '' })
+  const [askText, textDialog] = useTextPrompt()
 
   // 로그인했으면 일정·찜 개수를 받아 온다.
   useEffect(() => {
@@ -39,13 +41,15 @@ export default function Profile() {
   }, [user])
 
   async function editNickname() {
-    const value = window.prompt(t('닉네임 (2~20자)', 'Nickname (2–20 characters)'), user.nickname)
-    if (value === null) return
-    const nickname = value.trim()
-    if (nickname.length < 2 || nickname.length > 20) {
-      notify(t('닉네임은 2~20자로 입력해 주세요.', 'Use 2–20 characters for your nickname.'))
-      return
-    }
+    const nickname = await askText({
+      title: t('닉네임 바꾸기', 'Change nickname'),
+      label: t('닉네임 (2~20자)', 'Nickname (2–20 characters)'),
+      value: user.nickname,
+      min: 2,
+      max: 20,
+      confirmText: t('저장', 'Save'),
+    })
+    if (nickname === null || nickname === user.nickname) return
     try {
       setUser(await updateMe({ nickname }))
       notify(t('닉네임을 바꿨어요.', 'Nickname updated.'))
@@ -95,6 +99,7 @@ export default function Profile() {
           <MenuRow label={t('설정', 'Settings')} onClick={() => navigate('/settings')} />
         </div>
       </main>
+      {textDialog}
       <BottomNav />
     </>
   )

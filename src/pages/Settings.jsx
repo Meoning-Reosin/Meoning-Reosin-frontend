@@ -1,7 +1,11 @@
 /**
  * S20 서비스 설정. 주소: /settings
  * - 알림 설정: 이 기기에만 저장 (푸시 알림은 연동 전)
- * - 선택 동의(로그인했을 때만): 위치 · 카메라·사진 · 사진 학습 → PATCH /users/me/consents (API 43)
+ * - 선택 동의: 위치 · 카메라·사진 · 사진 학습
+ *   스위치는 이 기기에서 실제로 쓰는 값(기기 저장값)을 보여 주고, 바꾸면 기기 값을 바꾼다.
+ *   로그인했으면 계정(PATCH /users/me/consents, API 43)에도 같은 값을 저장한다.
+ *   - 위치를 끄면 위치 동의 선택을 '거부'로 바꾸고 받아 둔 좌표를 버린다 → 다시 켤 때까지 위치를 묻지 않는다.
+ *   - 카메라를 켜려면 사진 접근 동의 화면(S09-A)을 거친다. 끄면 학습 활용도 함께 끈다.
  * - 언어, 온보딩 다시 보기, 사진 동의 다시 설정, 내 계정 관리, 콘텐츠 출처
  * TODO(bot 브랜치): 해치봇 표시 설정
  */
@@ -13,9 +17,18 @@ import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import MenuRow from '../components/MenuRow.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { replayCoach } from '../lib/entryFlow.js'
+import { photoAccessAgreed, photoTrainingAgreed, setPhotoTraining, withdrawPhotoAccess } from '../lib/capture.js'
+import { locationAllowed, replayCoach, setLocationChoice } from '../lib/entryFlow.js'
 import notify from '../lib/notify.js'
 import { local } from '../lib/storage.js'
+import { clearPositionCache } from '../lib/useCurrentPosition.js'
+
+/** 이 기기에 저장된 선택 동의 */
+const deviceConsents = () => ({
+  location: locationAllowed(),
+  camera: photoAccessAgreed(),
+  photo_training: photoTrainingAgreed(),
+})
 
 function Toggle({ label, checked, onChange, disabled }) {
   return (
@@ -34,13 +47,18 @@ export default function Settings() {
     walk: local.get('notice_walk', true),
     event: local.get('notice_event', true),
   }))
-  const [consents, setConsents] = useState(null)
+  const [consents, setConsents] = useState(deviceConsents)
 
+  // 로그인했으면 계정에 저장된 값이 기기와 다를 때 기기 값으로 맞춘다 (앱이 실제로 쓰는 값은 기기 값).
   useEffect(() => {
     if (!user) return
     let cancelled = false
+    const device = deviceConsents()
     getConsents()
-      .then((data) => !cancelled && setConsents(data))
+      .then((server) => {
+        const changed = Object.fromEntries(Object.entries(device).filter(([key, value]) => Boolean(server[key]) !== value))
+        if (!cancelled && Object.keys(changed).length) updateConsents(changed).catch(() => {})
+      })
       .catch(() => {})
     return () => {
       cancelled = true
@@ -53,16 +71,31 @@ export default function Settings() {
   }
 
   async function setConsent(key, value) {
-    try {
-      setConsents(await updateConsents({ [key]: value }))
-    } catch (error) {
-      notify(error.message)
+    const changes = { [key]: value }
+    if (key === 'location') {
+      setLocationChoice(value ? 'always' : 'denied')
+      if (!value) clearPositionCache()
+      notify(
+        value
+          ? t('위치를 쓸 때 브라우저가 권한을 물어볼 수 있어요.', 'Your browser may ask for location permission.')
+          : t('위치 정보를 쓰지 않아요.', 'Location is off.'),
+      )
+    } else if (key === 'camera') {
+      if (value) {
+        navigate('/capture') // 사진 접근 동의 화면에서 켠다
+        return
+      }
+      withdrawPhotoAccess()
+      changes.photo_training = false
+    } else if (key === 'photo_training') {
+      setPhotoTraining(value)
     }
+    setConsents(deviceConsents())
+    if (user) updateConsents(changes).catch((error) => notify(error.message))
   }
 
   function resetPhotoConsent() {
-    local.set('photo_access', false)
-    local.set('photo_training', false)
+    withdrawPhotoAccess()
     if (user) updateConsents({ camera: false, photo_training: false }).catch(() => {})
     navigate('/capture')
   }
@@ -80,32 +113,27 @@ export default function Settings() {
           {t('이 기기에 설정을 저장해요. 푸시 알림은 연동 준비 중이에요.', 'Preferences are saved on this device. Push notifications are pending.')}
         </p>
 
-        {user && (
-          <>
-            <h2>{t('선택 동의', 'Optional consents')}</h2>
-            <Toggle
-              label={t('위치 정보 이용', 'Use my location')}
-              checked={Boolean(consents?.location)}
-              disabled={!consents}
-              onChange={(v) => setConsent('location', v)}
-            />
-            <Toggle
-              label={t('카메라·사진 접근', 'Camera and photo access')}
-              checked={Boolean(consents?.camera)}
-              disabled={!consents}
-              onChange={(v) => setConsent('camera', v)}
-            />
-            <Toggle
-              label={t('사진을 인식 개선에 활용', 'Use my photos to improve recognition')}
-              checked={Boolean(consents?.photo_training)}
-              disabled={!consents}
-              onChange={(v) => setConsent('photo_training', v)}
-            />
-            <p className="small">
-              {t('필수 동의(이용약관·개인정보)는 계정 탈퇴로 철회할 수 있어요.', 'Required consents can be withdrawn by deleting your account.')}
-            </p>
-          </>
-        )}
+        <h2>{t('선택 동의', 'Optional consents')}</h2>
+        <Toggle label={t('위치 정보 이용', 'Use my location')} checked={consents.location} onChange={(v) => setConsent('location', v)} />
+        <Toggle
+          label={t('카메라·사진 접근', 'Camera and photo access')}
+          checked={consents.camera}
+          onChange={(v) => setConsent('camera', v)}
+        />
+        <Toggle
+          label={t('사진을 인식 개선에 활용', 'Use my photos to improve recognition')}
+          checked={consents.photo_training}
+          disabled={!consents.camera}
+          onChange={(v) => setConsent('photo_training', v)}
+        />
+        <p className="small">
+          {user
+            ? t(
+                '이 기기와 계정에 함께 저장해요. 필수 동의(이용약관·개인정보)는 계정 탈퇴로 철회할 수 있어요.',
+                'Saved on this device and your account. Required consents can be withdrawn by deleting your account.',
+              )
+            : t('이 기기에 저장해요. 로그인하면 계정에도 저장돼요.', 'Saved on this device. Sign in to save them to your account too.')}
+        </p>
 
         <MenuRow
           label={t('언어 선택', 'Language')}

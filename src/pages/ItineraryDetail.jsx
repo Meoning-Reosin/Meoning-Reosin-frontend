@@ -23,6 +23,7 @@ import RouteStops from '../components/RouteStops.jsx'
 import RouteSummary from '../components/RouteSummary.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
+import useTextPrompt from '../lib/useTextPrompt.jsx'
 import useItinerary from '../lib/useItinerary.js'
 
 function Plan({ itineraryId }) {
@@ -30,6 +31,7 @@ function Plan({ itineraryId }) {
   const navigate = useNavigate()
   const { detail, error, loading, setDetail } = useItinerary(itineraryId)
   const [busy, setBusy] = useState(false)
+  const [askText, textDialog] = useTextPrompt()
 
   if (loading) return <p className="small">{t('불러오는 중…', 'Loading…')}</p>
   if (error)
@@ -54,9 +56,15 @@ function Plan({ itineraryId }) {
 
   const rename = () =>
     run(async () => {
-      const title = window.prompt(t('일정 이름', 'Walk name'), detail.title)?.trim()
-      if (!title || title === detail.title) return
-      setDetail(await updateItinerary(itineraryId, { title: title.slice(0, 50) }))
+      const title = await askText({
+        title: t('일정 이름 바꾸기', 'Rename walk'),
+        label: t('일정 이름', 'Walk name'),
+        value: detail.title,
+        max: 50,
+        confirmText: t('저장', 'Save'),
+      })
+      if (title === null || title === detail.title) return
+      setDetail(await updateItinerary(itineraryId, { title }))
     })
 
   const remove = () =>
@@ -179,6 +187,7 @@ function Plan({ itineraryId }) {
           {t('여행 시작하기', 'Start walking')}
         </button>
       )}
+      {textDialog}
     </>
   )
 }

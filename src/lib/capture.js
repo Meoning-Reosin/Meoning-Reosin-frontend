@@ -23,6 +23,15 @@ export const getCapturedPhoto = () => photo
 
 // --- 사진 접근 동의 ---
 export const photoAccessAgreed = () => local.get('photo_access', false)
+export const photoTrainingAgreed = () => local.get('photo_training', false)
+
+/** 설정에서 카메라·사진 접근을 끌 때. 학습 활용도 함께 끈다. */
+export function withdrawPhotoAccess() {
+  local.set('photo_access', false)
+  local.set('photo_training', false)
+}
+
+export const setPhotoTraining = (value) => local.set('photo_training', Boolean(value))
 
 export function agreePhotoAccess(training) {
   local.set('photo_access', true)
