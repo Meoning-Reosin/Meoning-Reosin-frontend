@@ -47,6 +47,7 @@ const paths = {
       <path d="m8.5 12 2.3 2.3 4.7-5" />
     </>
   ),
+  courseBookmark: <path d="M6 4h12v16l-6-4-6 4z" />,
   arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
   pencil: <path d="M4 20l4.3-.9L19 8.4a2.2 2.2 0 0 0-3.1-3.1L5.2 16zM14.9 6.3l2.8 2.8" />,
   soundOn: (

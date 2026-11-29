@@ -4,12 +4,13 @@
  * 처음 들어왔으면 온보딩(S03~S05)을 위에 띄운다.
  *
  * 백엔드 연결
- * - 인기 여행 코스: GET /courses (지금은 A/B 추천 코스. 공개 코스 기능이 생기면 바꾼다)
+ * - 인기 여행 코스: 이용자 공개 코스(GET /public-courses, 찜 많은 순)를 먼저, 모자라면 추천 코스(GET /courses)로 채운다 (HOME-03)
  * - 추천 역사 명소: GET /places (위치가 있으면 가까운 순, 없으면 찜 많은 순) 3곳
  */
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listCourses, listPlaces } from '../api/places.js'
+import { listPublicCourses } from '../api/publicCourses.js'
 import BottomNav from '../components/BottomNav.jsx'
 import CardRail from '../components/CardRail.jsx'
 import EventMeta from '../components/EventMeta.jsx'
@@ -165,6 +166,8 @@ function useList(load, deps) {
   return { items, error }
 }
 
+const POPULAR_COUNT = 5 // 홈 인기 여행 코스 카드 수
+
 function formatKm(meters) {
   return (meters / 1000).toFixed(1) + ' km'
 }
@@ -175,7 +178,32 @@ export default function Home() {
   const { coords, status } = useCurrentPosition()
   const [showCoach, setShowCoach] = useState(coachPending)
 
-  const courses = useList(() => listCourses({ size: 5 }), [lang])
+  // 공개 코스와 추천 코스를 한 줄로: {key, title, thumbnail_url, place_count, meta, to}
+  const courses = useList(async () => {
+    const [shared, curated] = await Promise.all([
+      listPublicCourses({ size: POPULAR_COUNT }).catch(() => ({ items: [] })),
+      listCourses({ size: POPULAR_COUNT }),
+    ])
+    const items = [
+      ...shared.items.map((c) => ({
+        key: `p${c.course_id}`,
+        title: c.title,
+        thumbnail_url: c.thumbnail_url,
+        place_count: c.place_count,
+        meta: `${c.author.nickname} · ${t('찜', 'Saves')} ${c.bookmark_count}`,
+        to: `/community/${c.course_id}`,
+      })),
+      ...curated.items.map((c) => ({
+        key: `c${c.course_id}`,
+        title: t(c.title, c.title_en),
+        thumbnail_url: c.thumbnail_url,
+        place_count: c.place_count,
+        meta: `${c.total_minutes}${t('분', ' min')}`,
+        to: `/courses/${c.course_id}`,
+      })),
+    ]
+    return { items: items.slice(0, POPULAR_COUNT) }
+  }, [lang])
   const places = useList(
     () =>
       listPlaces(coords ? { sort: 'distance', lat: coords.lat, lng: coords.lng, size: 3 } : { sort: 'bookmarks', size: 3 }),
@@ -195,22 +223,21 @@ export default function Home() {
         <section className="sw-section">
           <div className="sw-title">
             <h2>{t('인기 여행 코스', 'Popular walks')}</h2>
-            <button className="section-action" onClick={() => navigate('/courses')}>
+            <button className="section-action" onClick={() => navigate('/community')}>
               {t('전체 보기', 'See all')}
             </button>
           </div>
           {courses.error && <p className="small">{loadFailed}</p>}
-          <CardRail onMore={() => navigate('/courses')}>
+          <CardRail onMore={() => navigate('/community')}>
             {courses.items.map((course, index) => (
-              <article key={course.course_id} className="sw-card">
-                <button className="sw-card-link" onClick={() => navigate(`/courses/${course.course_id}`)}>
-                  <Photo src={course.thumbnail_url} label={t(course.title, course.title_en)} />
+              <article key={course.key} className="sw-card">
+                <button className="sw-card-link" onClick={() => navigate(course.to)}>
+                  <Photo src={course.thumbnail_url} label={course.title} />
                   <span className="sw-rank">{index + 1}</span>
-                  <h3>{t(course.title, course.title_en)}</h3>
+                  <h3>{course.title}</h3>
                   <p className="small">
                     {course.place_count}
-                    {t('곳', ' stops')} · {course.total_minutes}
-                    {t('분', ' min')}
+                    {t('곳', ' stops')} · {course.meta}
                   </p>
                 </button>
               </article>
