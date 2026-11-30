@@ -29,6 +29,7 @@ import ShareDialog from '../components/ShareDialog.jsx'
 import WalkChat from '../components/WalkChat.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
+import useConfirm from '../lib/useConfirm.jsx'
 import useTextPrompt from '../lib/useTextPrompt.jsx'
 import useItinerary from '../lib/useItinerary.js'
 
@@ -39,6 +40,7 @@ function Plan({ itineraryId }) {
   const { detail, error, loading, setDetail } = useItinerary(itineraryId)
   const [busy, setBusy] = useState(false)
   const [askText, textDialog] = useTextPrompt()
+  const [confirm, confirmDialog] = useConfirm()
   const [chatOpen, setChatOpen] = useState(false)
   const [invite, setInvite] = useState(null) // {url, expires_at} 초대 링크 공유 창
   const [members, setMembers] = useState([])
@@ -92,7 +94,13 @@ function Plan({ itineraryId }) {
 
   const remove = () =>
     run(async () => {
-      if (!window.confirm(t('이 일정을 삭제할까요? 되돌릴 수 없어요.', 'Delete this walk? This cannot be undone.'))) return
+      const ok = await confirm({
+        title: t('이 일정을 삭제할까요?', 'Delete this walk?'),
+        message: t('장소·메모·대화가 모두 지워지고 되돌릴 수 없어요.', 'Stops, notes and chat will be removed. This cannot be undone.'),
+        confirmText: t('삭제', 'Delete'),
+        danger: true,
+      })
+      if (!ok) return
       await deleteItinerary(itineraryId)
       notify(t('일정을 삭제했어요.', 'Walk deleted.'))
       navigate('/itineraries', { replace: true })
@@ -136,12 +144,14 @@ function Plan({ itineraryId }) {
         notify(t('비공개로 바꿨어요.', 'The walk is now private.'))
         return
       }
-      const ok = window.confirm(
-        t(
-          '전체 공개 코스에 올릴까요? 일정 이름, 장소 순서, 닉네임이 모두에게 보여요. 메모와 방문 체크는 보이지 않아요.',
-          'Publish to public walks? The title, stops and your nickname will be visible to everyone. Notes and check-ins stay private.',
+      const ok = await confirm({
+        title: t('전체 공개 코스에 올릴까요?', 'Publish to public walks?'),
+        message: t(
+          '일정 이름, 장소 순서, 닉네임이 모두에게 보여요. 메모와 방문 체크는 보이지 않아요. 언제든 비공개로 돌릴 수 있어요.',
+          'The title, stops and your nickname will be visible to everyone. Notes and check-ins stay private. You can make it private again anytime.',
         ),
-      )
+        confirmText: t('공개하기', 'Publish'),
+      })
       if (!ok) return
       await publishItinerary(itineraryId)
       setDetail({ ...detail, is_public: true })
@@ -156,8 +166,13 @@ function Plan({ itineraryId }) {
 
   const leave = () =>
     run(async () => {
-      if (!window.confirm(t('이 일정에서 나갈까요? 다시 들어오려면 초대 링크가 필요해요.', 'Leave this walk? You’ll need a new invite to rejoin.')))
-        return
+      const ok = await confirm({
+        title: t('이 일정에서 나갈까요?', 'Leave this walk?'),
+        message: t('다시 들어오려면 새 초대 링크가 필요해요.', 'You’ll need a new invite to rejoin.'),
+        confirmText: t('나가기', 'Leave'),
+        danger: true,
+      })
+      if (!ok) return
       await leaveItinerary(itineraryId)
       notify(t('일정에서 나왔어요.', 'You left the walk.'))
       navigate('/itineraries', { replace: true })
@@ -292,6 +307,7 @@ function Plan({ itineraryId }) {
         </button>
       )}
       {textDialog}
+      {confirmDialog}
       {invite && (
         <ShareDialog
           title={detail.title}
