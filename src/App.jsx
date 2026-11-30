@@ -44,6 +44,7 @@ import Search from './pages/Search.jsx'
 import Settings from './pages/Settings.jsx'
 import Signup from './pages/Signup.jsx'
 import WalkChatPage from './pages/WalkChatPage.jsx'
+import Notifications from './pages/Notifications.jsx'
 
 /** 첫 진입을 마친 뒤에만 홈을 보여 준다. */
 function EntryGate({ children }) {
@@ -112,6 +113,7 @@ export default function App() {
         <Route path="/invites/:token" element={<Invite />} />
         <Route path="/conversations" element={<Conversations />} />
         <Route path="/itineraries/:itineraryId/chat" element={<WalkChatPage />} />
+        <Route path="/notifications" element={<Notifications />} />
 
         {COMING_SOON.map(([path, title, branch]) => (
           <Route key={path} path={path} element={<ComingSoon title={title} branch={branch} />} />
