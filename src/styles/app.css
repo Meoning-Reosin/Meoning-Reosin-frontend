@@ -519,11 +519,13 @@ html[lang=en] .map-place .place-entry .place-name{font-family:Georgia,'Noto Seri
 #tab-home>span svg{display:block;width:21px;height:21px;max-width:none;flex:none}
 .invite-card{padding:12px 0;border-top:1px solid var(--line)}
 .invite-card .small{margin-bottom:8px}
-.sw-invite-dialog h2,.sw-photo-dialog h2{margin:0 0 5px}
+.sw-invite-dialog h2,.sw-photo-dialog h2,.sw-confirm-dialog h2{margin:0 0 5px}
 .sw-invite-dialog p{margin:4px 0 9px}
-.sw-invite-dialog .primary,.sw-photo-dialog .primary{background:var(--green);border-color:var(--green);color:var(--paper);border-radius:9px}
-.sw-invite-dialog .outline,.sw-photo-dialog .outline{border-radius:9px}
+.sw-invite-dialog .primary,.sw-photo-dialog .primary,.sw-confirm-dialog .primary{background:var(--green);border-color:var(--green);color:var(--paper);border-radius:9px}
+.sw-invite-dialog .outline,.sw-photo-dialog .outline,.sw-confirm-dialog .outline{border-radius:9px}
 .sw-photo-dialog .profile-remove{color:var(--seal)}
+.sw-confirm-dialog p{margin:0 0 14px;line-height:1.6}
+.sw-confirm-dialog .primary.danger{background:var(--seal);border-color:var(--seal)}
 .profile-photo-wrap{position:relative;display:inline-block;vertical-align:top}
 .profile-nickname-row{display:flex;align-items:center;justify-content:center;gap:4px}
 .profile-nickname-row h1{max-width:calc(100% - 46px);overflow-wrap:anywhere}
