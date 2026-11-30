@@ -600,3 +600,18 @@ html[lang=en] .map-place .place-entry .place-name{font-family:Georgia,'Noto Seri
 .sw-directions-links{display:flex;gap:12px;align-items:center;margin-top:4px}
 #app .sw-directions-links .outline{flex:1;width:auto;text-align:center;text-decoration:none;border-radius:9px}
 #app .sw-directions-links .linkbtn{flex:0 0 auto;width:auto;white-space:nowrap}
+
+/* 알림: 위쪽 종 + 알림 목록 */
+.bar .sw-bell{position:relative}
+.sw-bell-badge{position:absolute;top:5px;right:4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--seal);color:var(--paper);font:600 10.5px/17px 'Noto Sans KR',sans-serif;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
+.sw-notice-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 6px}
+#app .sw-notice-head .linkbtn{width:auto;min-height:0;margin:0;padding:6px 0}
+.sw-notice-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.sw-notice-list li{border-bottom:1px solid var(--line)}
+.sw-notice{position:relative;display:flex;gap:10px;width:100%;padding:14px 4px 14px 18px;text-align:left;background:none;border:0;color:var(--soft)}
+.sw-notice.unread{color:var(--ink)}
+.sw-notice strong{font-weight:500}
+.sw-notice.unread strong{font-weight:700}
+.sw-notice-dot{position:absolute;left:3px;top:21px;width:7px;height:7px;border-radius:50%;background:var(--seal)}
+.sw-notice-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sw-notice-text .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
