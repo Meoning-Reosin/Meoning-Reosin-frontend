@@ -10,11 +10,13 @@ import RouteStops from '../components/RouteStops.jsx'
 import RouteSummary from '../components/RouteSummary.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import usePublicCourse from '../lib/usePublicCourse.js'
+import useWalkRoute from '../lib/useWalkRoute.js'
 
 export default function PublicCourseRoute() {
   const { t } = useLanguage()
   const { courseId } = useParams()
   const { course, route, error, loading } = usePublicCourse(courseId)
+  const walk = useWalkRoute(route ? route.items.map((item) => item.place.place_id) : [])
 
   return (
     <>
@@ -26,12 +28,14 @@ export default function PublicCourseRoute() {
           <>
             <h1>{t('코스 동선', 'Walk route')}</h1>
             <p className="small">{course.title}</p>
-            <RouteSummary detail={route} />
+            <RouteSummary detail={route} walk={walk} />
             <div className="sw-map-wrap">
-              <RouteMap items={route.items} />
+              <RouteMap items={route.items} walk={walk} />
             </div>
             <p className="small walk-map-note">
-              {t('연결선은 방문 순서를 보여줘요. 실제 도보 경로는 달라질 수 있어요.', 'The line shows stop order. Actual walking routes may differ.')}
+              {walk?.source === 'tmap'
+                ? t('지도의 선은 실제 걷는 길이에요.', 'The line follows the actual walking path.')
+                : t('연결선은 방문 순서를 보여줘요. 실제 도보 경로는 달라질 수 있어요.', 'The line shows stop order. Actual walking routes may differ.')}
             </p>
             <RouteStops items={route.items} />
           </>
