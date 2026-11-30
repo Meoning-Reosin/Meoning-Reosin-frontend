@@ -28,6 +28,7 @@ import LocationConsent from './pages/LocationConsent.jsx'
 import Login from './pages/Login.jsx'
 import EmailSignup from './pages/EmailSignup.jsx'
 import PasswordReset from './pages/PasswordReset.jsx'
+import ChangePassword from './pages/ChangePassword.jsx'
 import LoginDone from './pages/LoginDone.jsx'
 import Menu from './pages/Menu.jsx'
 import Opening from './pages/Opening.jsx'
@@ -96,6 +97,7 @@ export default function App() {
         <Route path="/signup/email" element={<EmailSignup />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/account" element={<Account />} />
+        <Route path="/account/password" element={<ChangePassword />} />
         <Route path="/settings" element={<Settings />} />
 
         {/* S21 내 찜 목록 (장소 상세의 ♥ 버튼은 PlaceDetail) */}

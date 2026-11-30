@@ -104,6 +104,9 @@ export default function Account() {
                 <strong>{providerName(user.provider, t)}</strong>
               </div>
               <MenuRow label={t('프로필 편집', 'Edit profile')} onClick={() => navigate('/profile')} />
+              {user.provider === 'email' && (
+                <MenuRow label={t('비밀번호 바꾸기', 'Change password')} onClick={() => navigate('/account/password')} />
+              )}
             </section>
             <section className="account-section">
               <h2>{t('계정 이용', 'Account actions')}</h2>

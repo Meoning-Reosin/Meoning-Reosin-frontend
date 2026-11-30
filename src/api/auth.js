@@ -48,3 +48,7 @@ export const sendResetCode = (email) => request('/auth/email/password-reset/code
 
 export const resetPassword = (email, code, newPassword) =>
   request('/auth/email/password-reset', { method: 'POST', body: { email, code, new_password: newPassword } })
+
+/** 비밀번호 바꾸기 (이메일 회원). 다른 기기는 로그아웃되고 이 기기는 새 쿠키로 계속 로그인 */
+export const changePassword = (currentPassword, newPassword) =>
+  request('/users/me/password', { method: 'PUT', body: { current_password: currentPassword, new_password: newPassword } })
