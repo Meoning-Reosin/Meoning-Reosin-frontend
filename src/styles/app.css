@@ -615,3 +615,23 @@ html[lang=en] .map-place .place-entry .place-name{font-family:Georgia,'Noto Seri
 .sw-notice-dot{position:absolute;left:3px;top:21px;width:7px;height:7px;border-radius:50%;background:var(--seal)}
 .sw-notice-text{display:flex;flex-direction:column;gap:3px;min-width:0}
 .sw-notice-text .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 로그인 (S17): 소셜 버튼은 각 회사 디자인 규칙 색 그대로 */
+.social-login{display:flex;flex-direction:column;gap:9px;margin:4px 0 10px}
+.social-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:0 16px;border-radius:12px;font-size:15px;font-weight:500;position:relative}
+.social-btn svg{width:18px;height:18px;flex:none;position:absolute;left:18px}
+.social-btn.kakao{background:#FEE500;color:rgba(0,0,0,.85)}
+.social-btn.naver{background:#03C75A;color:#fff}
+.social-btn.naver svg{width:15px;height:15px}
+.social-btn.google{background:#fff;color:#1F1F1F;border:1px solid #747775;font-family:Roboto,'Noto Sans KR',Arial,sans-serif}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:20px 0 6px;color:var(--soft);font-size:12px}
+.auth-divider:before,.auth-divider:after{content:'';flex:1;border-top:1px solid var(--line)}
+.auth-form .sw-field{margin-top:12px}
+.auth-links{display:flex;justify-content:space-between;gap:12px;margin-top:18px;font-size:13px}
+.auth-links a{color:var(--soft);text-underline-offset:4px}
+.auth-message{padding:11px 14px;border:1px solid #c9a69a;background:#f6ebe6;color:#7a3528;font-size:13px;border-radius:8px}
+.auth-hint{color:#7a3528;margin:4px 0 0}
+.auth-code-row{display:flex;gap:14px;flex-wrap:wrap}
+.auth-code-row .linkbtn{margin-top:0;padding-left:0;padding-right:0}
+.auth-code-row .linkbtn:disabled{opacity:.5;cursor:default}
+.sw-field{display:block}.sw-field>span{display:block;margin-bottom:4px}

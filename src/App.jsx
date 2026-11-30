@@ -26,6 +26,8 @@ import Journey from './pages/Journey.jsx'
 import Language from './pages/Language.jsx'
 import LocationConsent from './pages/LocationConsent.jsx'
 import Login from './pages/Login.jsx'
+import EmailSignup from './pages/EmailSignup.jsx'
+import PasswordReset from './pages/PasswordReset.jsx'
 import LoginDone from './pages/LoginDone.jsx'
 import Menu from './pages/Menu.jsx'
 import Opening from './pages/Opening.jsx'
@@ -89,7 +91,9 @@ export default function App() {
         {/* S17 로그인(+ 로그인 후 돌아오는 /login/done), S18 가입 동의, S17-A·S23 마이페이지, S23-A·S23-D 계정, S20 설정 */}
         <Route path="/login" element={<Login />} />
         <Route path="/login/done" element={<LoginDone />} />
+        <Route path="/login/reset" element={<PasswordReset />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/signup/email" element={<EmailSignup />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/account" element={<Account />} />
         <Route path="/settings" element={<Settings />} />

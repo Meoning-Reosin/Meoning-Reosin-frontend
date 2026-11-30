@@ -19,10 +19,12 @@ export function setApiLanguage(lang) {
 }
 
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  /** detail: 오류에 함께 온 값 (예: {provider: 'google'}, {retry_after: 42}) */
+  constructor(status, code, message, detail = {}) {
     super(message)
     this.status = status
     this.code = code
+    this.detail = detail
   }
 }
 
@@ -51,16 +53,20 @@ async function send(path, { method = 'GET', query, body } = {}) {
 async function toError(response) {
   let code = 'UNKNOWN'
   let message = `요청에 실패했어요 (${response.status})`
+  let detail = {}
   try {
     const data = await response.json()
     if (data?.detail?.code) {
       code = data.detail.code
       message = data.detail.message ?? message
+      detail = data.detail
+    } else if (Array.isArray(data?.detail)) {
+      code = 'VALIDATION_ERROR' // 입력 형식 오류 (예: 이메일 형식이 아님)
     }
   } catch {
     // 본문이 JSON 이 아니면 기본 문구를 쓴다.
   }
-  return new ApiError(response.status, code, message)
+  return new ApiError(response.status, code, message, detail)
 }
 
 // 진행 중인 토큰 갱신. 끝나면 null로 돌아간다.
@@ -105,5 +111,10 @@ export async function request(path, options = {}) {
   return response.json()
 }
 
-/** 구글 로그인 시작 주소. 이 주소로 페이지를 이동시키면 된다 (fetch 아님). */
-export const GOOGLE_LOGIN_URL = `${API_BASE}/auth/oauth/google/start`
+/** 소셜 로그인 시작 주소. 이 주소로 페이지를 이동시키면 된다 (fetch 아님). */
+export const LOGIN_URLS = {
+  google: `${API_BASE}/auth/oauth/google/start`,
+  kakao: `${API_BASE}/auth/oauth/kakao/start`,
+  naver: `${API_BASE}/auth/oauth/naver/start`,
+}
+export const GOOGLE_LOGIN_URL = LOGIN_URLS.google
