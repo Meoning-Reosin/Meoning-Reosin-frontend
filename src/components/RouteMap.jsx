@@ -1,7 +1,7 @@
 /**
  * 일정 동선 지도 (프로토타입 mountWalkRouteMap). 방문 순서대로 번호 핀을 찍고 선으로 잇는다.
- *   <RouteMap items={detail.items} />
- * 선은 순서만 보여 준다. 실제 도보 길과는 다를 수 있다.
+ *   <RouteMap items={detail.items} walk={walk} />
+ * walk(useWalkRoute 결과)가 있으면 구간마다 실제 걷는 길(TMAP)을 그린다. 없으면 장소끼리 직선으로 순서만 보여 준다.
  */
 import L from 'leaflet'
 import { useEffect } from 'react'
@@ -24,9 +24,11 @@ function FitBounds({ points }) {
   return null
 }
 
-export default function RouteMap({ items }) {
+export default function RouteMap({ items, walk = null }) {
   const { t } = useLanguage()
   const points = items.map((item) => [item.place.lat, item.place.lng])
+  // 실제 길: 구간 길을 이어 붙인다. 받기 전·실패면 장소끼리 직선
+  const line = walk?.legs?.length ? walk.legs.flatMap((leg, index) => (index ? leg.path.slice(1) : leg.path)) : points
 
   return (
     <MapContainer
@@ -44,10 +46,13 @@ export default function RouteMap({ items }) {
         maxZoom={19}
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       />
-      {points.length > 1 && (
+      {line.length > 1 && (
         <>
-          <Polyline positions={points} pathOptions={{ color: '#fff9ee', weight: 8, opacity: 0.85, interactive: false }} />
-          <Polyline positions={points} pathOptions={{ color: '#962d25', weight: 4, opacity: 0.95, interactive: false }} />
+          <Polyline positions={line} pathOptions={{ color: '#fff9ee', weight: 8, opacity: 0.85, interactive: false }} />
+          <Polyline
+            positions={line}
+            pathOptions={{ color: '#962d25', weight: 4, opacity: 0.95, interactive: false, dashArray: walk ? undefined : '6 7' }}
+          />
         </>
       )}
       {items.map((item, index) => {

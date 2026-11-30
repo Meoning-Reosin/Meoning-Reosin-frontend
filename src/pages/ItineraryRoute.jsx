@@ -10,12 +10,14 @@ import RouteMap from '../components/RouteMap.jsx'
 import RouteStops from '../components/RouteStops.jsx'
 import RouteSummary from '../components/RouteSummary.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import useWalkRoute from '../lib/useWalkRoute.js'
 import useItinerary from '../lib/useItinerary.js'
 
 function Route({ itineraryId }) {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const { detail, error, loading } = useItinerary(itineraryId)
+  const walk = useWalkRoute(detail ? detail.items.map((item) => item.place.place_id) : [])
 
   if (loading) return <p className="small">{t('불러오는 중…', 'Loading…')}</p>
   if (error) return <p>{t('일정을 불러오지 못했어요.', 'Could not load the walk.')}</p>
@@ -26,12 +28,14 @@ function Route({ itineraryId }) {
       <p className="small">{detail.title}</p>
       {detail.items.length ? (
         <>
-          <RouteSummary detail={detail} />
+          <RouteSummary detail={detail} walk={walk} />
           <div className="sw-map-wrap">
-            <RouteMap items={detail.items} />
+            <RouteMap items={detail.items} walk={walk} />
           </div>
           <p className="small walk-map-note">
-            {t('연결선은 방문 순서를 보여줘요. 실제 도보 경로는 달라질 수 있어요.', 'The line shows stop order. Actual walking routes may differ.')}
+            {walk?.source === 'tmap'
+              ? t('지도의 선은 실제 걷는 길이에요.', 'The line follows the actual walking path.')
+              : t('연결선은 방문 순서를 보여줘요. 실제 도보 경로는 달라질 수 있어요.', 'The line shows stop order. Actual walking routes may differ.')}
           </p>
           <RouteStops items={detail.items} />
           <button className="primary" onClick={() => navigate(`/itineraries/${itineraryId}/journey`)}>

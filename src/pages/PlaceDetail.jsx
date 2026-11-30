@@ -18,6 +18,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import GuideLine from '../components/GuideLine.jsx'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
+import PlaceDirections from '../components/PlaceDirections.jsx'
 import ShareDialog from '../components/ShareDialog.jsx'
 import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
@@ -63,6 +64,7 @@ function Overview({ place }) {
           <li key={item}>{item}</li>
         ))}
       </ul>
+      <PlaceDirections place={place} />
     </>
   )
 }

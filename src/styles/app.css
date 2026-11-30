@@ -592,3 +592,11 @@ html[lang=en] .map-place .place-entry .place-name{font-family:Georgia,'Noto Seri
 .haechi-places .item .photo{width:44px;aspect-ratio:1/1;border-radius:6px}
 .haechi-places .item .text{flex:1;font-size:13px;line-height:1.4}
 .bubble.mine .haechi-places,.bubble.mine .haechi-panel-reply{color:inherit}
+
+/* 장소 상세 '가는 길' (API 14) */
+.sw-directions{margin:22px 0 6px}
+.sw-directions-sum{margin:4px 0 0}
+.sw-directions-map{height:210px;isolation:isolate;background:#e9e5d9}
+.sw-directions-links{display:flex;gap:12px;align-items:center;margin-top:4px}
+#app .sw-directions-links .outline{flex:1;width:auto;text-align:center;text-decoration:none;border-radius:9px}
+#app .sw-directions-links .linkbtn{flex:0 0 auto;width:auto;white-space:nowrap}
