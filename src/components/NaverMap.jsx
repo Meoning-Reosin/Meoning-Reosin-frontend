@@ -33,6 +33,7 @@ export default function NaverMap({
   const mapRef = useRef(null)
   const mapsRef = useRef(null)
   const clickRef = useRef({})
+  const applyViewRef = useRef(() => {}) // 지금 view를 지도에 적용하는 함수 (3번에서 늘 최신으로 바꿔 둔다)
   const [status, setStatus] = useState('loading') // loading / ready / failed
 
   // 핀을 누를 때 부를 함수는 늘 최신 것으로 (함수는 다시 그릴 때마다 새로 만들어지므로 비교 대상에서 뺀다)
@@ -61,8 +62,20 @@ export default function NaverMap({
         setStatus('ready')
       })
       .catch(() => !cancelled && setStatus('failed'))
+    // 상자 크기가 바뀌면(처음 그릴 때 크기가 늦게 정해지는 경우 포함) 지도 크기를 다시 알려 주고 보이는 범위를 다시 맞춘다.
+    // 이것이 없으면 네이버 지도가 예전 크기로 가운데를 계산해서 고른 장소가 화면 밖에 놓인다.
+    const observer = new ResizeObserver(([entry]) => {
+      const map = mapRef.current
+      const maps = mapsRef.current
+      const { width, height } = entry.contentRect
+      if (!map || !width || !height) return
+      map.setSize(new maps.Size(width, height))
+      applyViewRef.current()
+    })
+    if (canvasRef.current) observer.observe(canvasRef.current)
     return () => {
       cancelled = true
+      observer.disconnect()
       mapRef.current?.destroy()
       mapRef.current = null
     }
@@ -116,23 +129,27 @@ export default function NaverMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, overlayKey])
 
-  // 3. 보이는 범위 맞추기 (viewKey가 바뀔 때만)
+  // 3. 보이는 범위 맞추기 (viewKey가 바뀔 때, 그리고 상자 크기가 바뀔 때)
   useEffect(() => {
-    const map = mapRef.current
-    const maps = mapsRef.current
-    if (status !== 'ready' || !map || !view) return
-    if (view.fit?.length > 1) {
-      const bounds = new maps.LatLngBounds()
-      view.fit.forEach(([lat, lng]) => bounds.extend(new maps.LatLng(lat, lng)))
-      const p = view.padding ?? 30
-      map.fitBounds(bounds, { top: p, right: p, bottom: p, left: p })
-      if (view.maxZoom && map.getZoom() > view.maxZoom) map.setZoom(view.maxZoom, false)
-    } else {
-      const center = view.center ?? view.fit?.[0]
-      if (center) map.setCenter(new maps.LatLng(center[0], center[1]))
-      if (view.zoom) map.setZoom(view.zoom, false)
+    applyViewRef.current = () => {
+      const map = mapRef.current
+      const maps = mapsRef.current
+      if (!map || !view) return
+      if (view.fit?.length > 1) {
+        const bounds = new maps.LatLngBounds()
+        view.fit.forEach(([lat, lng]) => bounds.extend(new maps.LatLng(lat, lng)))
+        const p = view.padding ?? 30
+        map.fitBounds(bounds, { top: p, right: p, bottom: p, left: p })
+        if (view.maxZoom && map.getZoom() > view.maxZoom) map.setZoom(view.maxZoom, false)
+      } else {
+        const center = view.center ?? view.fit?.[0]
+        if (view.zoom) map.setZoom(view.zoom, false)
+        if (center) map.setCenter(new maps.LatLng(center[0], center[1]))
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  })
+  useEffect(() => {
+    if (status === 'ready') applyViewRef.current()
   }, [status, viewKey])
 
   return (
