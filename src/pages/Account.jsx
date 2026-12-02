@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import MenuRow from '../components/MenuRow.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
@@ -84,7 +83,7 @@ export default function Account() {
 
   return (
     <>
-      <Header />
+      <Header title={t('내 계정 관리', 'Manage my account')} />
       <main className="pad bottomspace account-page">
         <h1>{t('내 계정 관리', 'Manage my account')}</h1>
         {user ? (
@@ -126,7 +125,6 @@ export default function Account() {
           </>
         )}
       </main>
-      <BottomNav />
 
       {deleting && (
         <DeleteAccountDialog

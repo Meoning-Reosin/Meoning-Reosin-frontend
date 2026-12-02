@@ -7,7 +7,6 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { updateConsents } from '../api/auth.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import PolicyButton from '../components/PolicyButton.jsx'
@@ -45,7 +44,7 @@ export default function Capture() {
 
   return (
     <>
-      <Header menu />
+      <Header title={t('사진으로 장소 찾기', 'Find a place by photo')} menu />
       <main className="pad bottomspace">
         <h1>{t('사진으로 장소 찾기', 'Find a place by photo')}</h1>
         <p>{t('현판과 건물 전체가 보이는 사진을 사용해 보세요.', 'Use a photo showing the sign and the whole building.')}</p>
@@ -95,7 +94,6 @@ export default function Capture() {
         )}
         <PolicyButton policy="photos" className="inline-policy" />
       </main>
-      <BottomNav />
     </>
   )
 }

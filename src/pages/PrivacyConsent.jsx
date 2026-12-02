@@ -22,7 +22,7 @@ export default function PrivacyConsent() {
 
   return (
     <>
-      <Header />
+      <Header title={t('개인정보 이용 동의', 'Privacy consent')} />
       <main className="pad sw-location-consent sw-privacy-consent">
         <div className="geo-symbol">
           <Icon name="shield" />

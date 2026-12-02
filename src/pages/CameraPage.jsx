@@ -79,7 +79,7 @@ export default function CameraPage() {
 
   return (
     <>
-      <Header title="CAMERA" />
+      <Header title={t('카메라', 'Camera')} />
       <div className="camera">
         <video ref={videoRef} autoPlay playsInline muted hidden={status !== 'live'} />
         {status !== 'live' && <Photo label={t('카메라 미리보기', 'Camera preview')} />}

@@ -5,7 +5,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { listMembers } from '../api/invites.js'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import WalkChat from '../components/WalkChat.jsx'
@@ -49,13 +48,12 @@ export default function WalkChatPage() {
   const { itineraryId } = useParams()
   return (
     <>
-      <Header />
+      <Header title={t('일정 대화', 'Walk chat')} />
       <main className="pad bottomspace">
         <LoginGate next={`/itineraries/${itineraryId}/chat`}>
           <Chat itineraryId={itineraryId} />
         </LoginGate>
       </main>
-      <BottomNav />
     </>
   )
 }

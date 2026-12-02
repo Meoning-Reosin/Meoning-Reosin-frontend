@@ -9,7 +9,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createItinerary, listItineraries } from '../api/itineraries.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
@@ -92,7 +91,7 @@ export default function Itineraries() {
 
   return (
     <>
-      <Header menu />
+      <Header title={t('내 여행 일정', 'My walks')} menu />
       <main className="pad bottomspace">
         <h1>{t('내 여행 일정', 'My walks')}</h1>
         <div className="sw-segments" aria-label={t('일정 보기 전환', 'Itinerary views')}>
@@ -107,7 +106,6 @@ export default function Itineraries() {
           <WalkList />
         </LoginGate>
       </main>
-      <BottomNav />
     </>
   )
 }

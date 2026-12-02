@@ -8,8 +8,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { listLanguages } from '../api/languages.js'
-import { BRAND_LOGO, useGoBack } from '../components/Header.jsx'
-import Icon from '../components/icons.jsx'
+import Header from '../components/Header.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { nextAfterLanguage } from '../lib/entryFlow.js'
 
@@ -21,7 +20,6 @@ const FALLBACK = [
 export default function Language() {
   const { lang, setLang, t } = useLanguage()
   const navigate = useNavigate()
-  const goBack = useGoBack()
   const fromMenu = useLocation().state?.fromMenu
   const [options, setOptions] = useState(FALLBACK)
 
@@ -42,18 +40,10 @@ export default function Language() {
 
   return (
     <>
-      <header className="language-head">
-        <button className="icon language-back" onClick={goBack} aria-label={t('뒤로', 'Back')}>
-          <Icon name="back" />
-        </button>
-        <img src={BRAND_LOGO} alt="ㅇㅋㅋ-Walk Creator Crew" />
-        <h1 className="english-title" lang="en">
-          Language
-        </h1>
-      </header>
+      <Header title={t('언어 선택', 'Language')} bell={false} />
       <main className="intro sw-language">
         <div>
-          <h2>{t('이용 언어를 선택하세요.', 'Choose your language.')}</h2>
+          <h1>{t('이용 언어를 선택하세요.', 'Choose your language.')}</h1>
           {options.map(({ code, name, available }) => (
             <button
               key={code}

@@ -180,7 +180,7 @@ export default function Menu() {
 
   return (
     <div className="sw-category-page">
-      <Header title={t('카테고리', 'Categories')} logo={false} home />
+      <Header title={t('카테고리', 'Categories')} home />
       <CategoryList onOpenChat={openChat} />
     </div>
   )

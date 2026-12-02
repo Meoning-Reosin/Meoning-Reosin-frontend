@@ -1,7 +1,7 @@
 .haechi-launcher,
 .haechi-dialog {
-  --haechi-blue: #172b5c;
-  font-family: 'Pretendard Variable', var(--app-font-family);
+  --haechi-blue: var(--app-accent);
+  font-family: var(--app-font-family);
 }
 
 .haechi-launcher,
@@ -125,7 +125,7 @@ html:has(.haechi-dialog[open]) {
   --chat-user-fill: color-mix(in srgb, var(--haechi-blue) 15%, transparent);
   position: fixed;
   inset: var(--haechi-viewport-top, 0px) 0 auto;
-  width: min(100%, 460px);
+  width: min(100%, var(--app-width));
   max-width: none;
   height: var(--haechi-viewport-height, 100dvh);
   max-height: none;

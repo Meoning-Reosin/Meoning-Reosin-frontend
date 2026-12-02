@@ -1,10 +1,4 @@
-/**
- * 하단 메뉴 5칸 (프로토타입 v20Nav): 홈 · 관광지 · 촬영 · 내 일정 · 마이페이지
- *
- * app.css 규칙상 #screen 의 "바로 아래 자식"이어야 화면 아래 여백이 맞는다.
- * 그래서 각 화면 컴포넌트의 맨 마지막에 <BottomNav /> 를 둔다.
- * 프로토타입 CSS 가 `.sw-tabs button` 을 꾸미므로 링크(a)가 아니라 버튼으로 만든다.
- */
+/** 탭이 있는 화면에서 공통으로 유지되는 하단 메뉴. */
 import { useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'

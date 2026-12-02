@@ -3,7 +3,6 @@
  *   예상 시간 요약 → 번호 핀 지도 → 장소 순서(보기만) → 여행 시작하기(S19-J)
  */
 import { useNavigate, useParams } from 'react-router-dom'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import RouteMap from '../components/RouteMap.jsx'
@@ -53,13 +52,12 @@ export default function ItineraryRoute() {
   const { itineraryId } = useParams()
   return (
     <>
-      <Header />
+      <Header title={t('일정 동선', 'Walk route')} />
       <main className="pad bottomspace sw-walk-map-page">
         <LoginGate next={`/itineraries/${itineraryId}/route`}>
           <Route itineraryId={itineraryId} />
         </LoginGate>
       </main>
-      <BottomNav />
     </>
   )
 }

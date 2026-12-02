@@ -9,7 +9,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getInvite, joinInvite } from '../api/invites.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
@@ -53,7 +52,7 @@ export default function Invite() {
 
   return (
     <>
-      <Header />
+      <Header title={t('일정 초대', 'Walk invitation')} />
       <main className="pad bottomspace invite-page">
         <h1>{t('일정에 초대받았어요', 'You’re invited')}</h1>
         {!ready && <p aria-live="polite">{t('초대 정보를 불러오고 있어요.', 'Loading the invitation.')}</p>}
@@ -109,7 +108,6 @@ export default function Invite() {
           {t('홈으로', 'Home')}
         </button>
       </main>
-      <BottomNav />
     </>
   )
 }

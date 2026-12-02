@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { listPlaces } from '../api/places.js'
-import BottomNav from '../components/BottomNav.jsx'
 import { useGoBack } from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import Photo from '../components/Photo.jsx'
@@ -29,7 +28,7 @@ function SearchHeader({ fromMap, returnTo }) {
   const label = t('뒤로', 'Back')
 
   return (
-    <header className="places-header places-search-header">
+    <header className="places-header">
       {fromMap ? (
         <Link className="places-icon" to={returnTo} replace aria-label={label}>
           <Icon name="back" />
@@ -212,7 +211,6 @@ export default function Search() {
           ))}
         </section>
       </main>
-      <BottomNav />
     </>
   )
 }

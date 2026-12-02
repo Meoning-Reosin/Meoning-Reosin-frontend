@@ -8,7 +8,6 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { copyCourse } from '../api/publicCourses.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
 import Icon from '../components/icons.jsx'
@@ -44,7 +43,7 @@ export default function PublicCourseDetail() {
 
   return (
     <>
-      <Header />
+      <Header title={t('공개 코스 상세', 'Public walk details')} />
       <main className="bottomspace">
         {loading && <p className="pad small">{t('불러오는 중…', 'Loading…')}</p>}
         {error && (
@@ -104,7 +103,6 @@ export default function PublicCourseDetail() {
           </>
         )}
       </main>
-      <BottomNav />
     </>
   )
 }

@@ -9,7 +9,6 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { recognize } from '../api/recognitions.js'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { getCapturedPhoto, setRecognitionResult } from '../lib/capture.js'
@@ -48,7 +47,7 @@ export default function PhotoReview() {
   if (scanning) {
     return (
       <>
-        <Header title="DISCOVERING" />
+        <Header title={t('장소를 찾는 중', 'Finding the place')} />
         <div className="pad center">
           {image}
           <h1>{t('이야기를 찾는 중…', 'Identifying the place…')}</h1>
@@ -60,7 +59,7 @@ export default function PhotoReview() {
 
   return (
     <>
-      <Header />
+      <Header title={t('사진 미리보기', 'Review photo')} />
       <main className="pad bottomspace">
         <h1>{t('사진 미리보기', 'Review photo')}</h1>
         {image}
@@ -75,7 +74,6 @@ export default function PhotoReview() {
           {t('장소 직접 찾기', 'Find a place by name')}
         </button>
       </main>
-      <BottomNav />
     </>
   )
 }

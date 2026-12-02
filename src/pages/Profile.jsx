@@ -10,7 +10,6 @@ import { updateMe } from '../api/auth.js'
 import { listBookmarks } from '../api/bookmarks.js'
 import { listItineraries } from '../api/itineraries.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import MenuRow from '../components/MenuRow.jsx'
@@ -63,7 +62,7 @@ export default function Profile() {
 
   return (
     <>
-      <Header menu />
+      <Header title={t('마이페이지', 'My page')} menu />
       <main className="bottomspace">
         <div className="profile-cover">
           <div className="profile-photo-wrap">
@@ -113,7 +112,6 @@ export default function Profile() {
       </main>
       {textDialog}
       {editingPhoto && <ProfilePhotoDialog onClose={() => setEditingPhoto(false)} />}
-      <BottomNav />
     </>
   )
 }

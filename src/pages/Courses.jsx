@@ -5,7 +5,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listCourses } from '../api/places.js'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
@@ -29,7 +28,7 @@ export default function Courses() {
 
   return (
     <>
-      <Header />
+      <Header title={t('추천 여행 코스', 'Curated walks')} />
       <main className="pad bottomspace">
         <div className="eyebrow">CURATED JOURNEYS</div>
         <h1>{t('추천 여행 코스', 'Curated walks')}</h1>
@@ -60,7 +59,6 @@ export default function Courses() {
           )
         })}
       </main>
-      <BottomNav />
     </>
   )
 }

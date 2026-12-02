@@ -14,7 +14,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getCongestion, getOperatingInfo, getPlace, getScript } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import GuideLine from '../components/GuideLine.jsx'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
@@ -173,6 +172,7 @@ function formatDate(iso) {
 }
 
 export default function PlaceDetail() {
+  const { t } = useLanguage()
   const { placeId } = useParams()
   const [params, setParams] = useSearchParams()
   const index = Number(params.get('tab'))
@@ -184,9 +184,8 @@ export default function PlaceDetail() {
 
   return (
     <>
-      <Header />
+      <Header title={t('장소 상세', 'Place details')} />
       <PlaceDetailContent placeId={placeId} tab={tab} onTabChange={changeTab} />
-      <BottomNav />
     </>
   )
 }

@@ -8,7 +8,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getCourse } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import Photo from '../components/Photo.jsx'
@@ -38,7 +37,7 @@ export default function CourseDetail() {
 
   return (
     <>
-      <Header />
+      <Header title={t('코스 상세', 'Walk details')} />
       <div className="bottomspace">
         {!ready && <p className="pad small">{t('불러오는 중…', 'Loading…')}</p>}
         {ready && state.error && (
@@ -90,7 +89,6 @@ export default function CourseDetail() {
           </>
         )}
       </div>
-      <BottomNav />
       {picking && course && (
         <ItineraryPicker
           course={{ course_id: course.course_id, title: t(course.title, course.title_en) }}
