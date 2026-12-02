@@ -23,10 +23,9 @@ const HIDDEN_ON = ['/opening', '/language', '/location', '/privacy-consent']
 
 let history = [] // 탭이 열려 있는 동안 대화 기억 [{mine, text, places, action}]
 
-export default function Haechi() {
+export default function Haechi({ open, onOpenChange }) {
   const { t } = useLanguage()
   const { pathname } = useLocation()
-  const [open, setOpen] = useState(false)
   const [visible, setVisible] = useState(haechiVisible)
   const buttonRef = useRef(null)
 
@@ -36,28 +35,30 @@ export default function Haechi() {
     return () => window.removeEventListener(HAECHI_SETTING_EVENT, sync)
   }, [])
 
-  if (!visible || HIDDEN_ON.includes(pathname)) return null
+  if (HIDDEN_ON.includes(pathname)) return null
 
   const close = () => {
-    setOpen(false)
+    onOpenChange(false)
     buttonRef.current?.focus({ preventScroll: true })
   }
 
   return createPortal(
     <>
-      <button
-        ref={buttonRef}
-        id="haechi"
-        className="haechi"
-        style={{ right: 'max(12px, calc((100vw - var(--app-width)) / 2 + 12px))', bottom: 'max(83px, calc(env(safe-area-inset-bottom) + 78px))' }}
-        aria-label={t('해치봇 기능 안내', 'Haechi assistant')}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <img src={HAECHI} alt="" draggable="false" />
-        <span className="haechi-label">{t('해치', 'Haechi')}</span>
-      </button>
+      {visible && (
+        <button
+          ref={buttonRef}
+          id="haechi"
+          className="haechi"
+          style={{ right: 'max(12px, calc((100vw - var(--app-width)) / 2 + 12px))', bottom: 'max(83px, calc(env(safe-area-inset-bottom) + 78px))' }}
+          aria-label={t('해치봇 기능 안내', 'Haechi assistant')}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => onOpenChange((value) => !value)}
+        >
+          <img src={HAECHI} alt="" draggable="false" />
+          <span className="haechi-label">{t('해치', 'Haechi')}</span>
+        </button>
+      )}
       {open && <Panel onClose={close} />}
     </>,
     document.body,

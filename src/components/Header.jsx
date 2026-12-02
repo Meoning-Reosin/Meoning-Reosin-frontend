@@ -6,7 +6,7 @@
  *   <Header isHome menu />           홈 화면: 뒤로 버튼 없음
  * 로그인했으면 오른쪽에 알림 종(안 읽은 수)을 함께 보여 준다. bell={false} 로 숨긴다.
  */
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import useUnreadCount from '../lib/useUnreadCount.js'
@@ -51,6 +51,23 @@ export function NotificationBell({ className = 'icon' }) {
   )
 }
 
+export function MenuButton({ className = 'icon' }) {
+  const { pathname, search, state } = useLocation()
+  const { t } = useLanguage()
+
+  return (
+    <Link
+      to={{ pathname, search, hash: '#menu' }}
+      state={{ ...state, categoryOpenedHere: true }}
+      className={className}
+      aria-label={t('전체 메뉴', 'Menu')}
+      aria-haspopup="dialog"
+    >
+      <Icon name="menu" />
+    </Link>
+  )
+}
+
 export default function Header({ title = '', logo = true, menu = false, home = false, isHome = false, bell = true }) {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -71,11 +88,7 @@ export default function Header({ title = '', logo = true, menu = false, home = f
 
       <div className="header-right">
         {bell && user && <NotificationBell />}
-        {menu && (
-          <button className="icon" onClick={() => navigate('/menu')} aria-label={t('메뉴', 'Menu')}>
-            <Icon name="menu" />
-          </button>
-        )}
+        {menu && <MenuButton />}
         {!menu && home && (
           <button className="icon" onClick={() => navigate('/')} aria-label={t('홈', 'Home')}>
             <Icon name="home" />

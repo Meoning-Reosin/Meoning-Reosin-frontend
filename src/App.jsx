@@ -55,8 +55,13 @@ function EntryGate({ children }) {
   return <Navigate to={introPlayed() ? '/language' : '/opening'} replace />
 }
 
-// 아직 옮기지 않은 화면: [주소, 제목 [한, 영], 옮길 브랜치]. 다음 브랜치(invite, chat)에서 필요하면 여기에 넣는다.
-const COMING_SOON = []
+// 카테고리에서 접근할 수 있지만 아직 연결된 기능 화면이 없는 항목.
+const COMING_SOON = [
+  ['/playlist', ['내 재생목록', 'My playlist']],
+  ['/announcements', ['공지사항', 'Announcements']],
+  ['/support/inquiry', ['1:1 문의', '1:1 inquiry']],
+  ['/support/email', ['이메일문의', 'Email support']],
+]
 
 export default function App() {
   return (
@@ -121,8 +126,8 @@ export default function App() {
         <Route path="/itineraries/:itineraryId/chat" element={<WalkChatPage />} />
         <Route path="/notifications" element={<Notifications />} />
 
-        {COMING_SOON.map(([path, title, branch]) => (
-          <Route key={path} path={path} element={<ComingSoon title={title} branch={branch} />} />
+        {COMING_SOON.map(([path, title]) => (
+          <Route key={path} path={path} element={<ComingSoon title={title} />} />
         ))}
 
         <Route path="*" element={<Navigate to="/" replace />} />

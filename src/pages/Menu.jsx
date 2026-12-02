@@ -1,76 +1,187 @@
-/**
- * S07-A 전체 메뉴. 아직 안 만든 화면으로 가는 줄은 '준비 중' 화면이 뜬다.
- * 로그인 상태면 맨 아래에 '로그아웃' 줄이 나온다.
- */
-import { useNavigate } from 'react-router-dom'
+/** S07-A 카테고리 메뉴. 헤더에서는 패널로 열고, /menu 주소로도 접근할 수 있다. */
+import { useEffect, useRef } from 'react'
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
-import MenuRow from '../components/MenuRow.jsx'
+import Icon from '../components/icons.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
 
-export default function Menu() {
-  const { lang, t } = useLanguage()
-  const navigate = useNavigate()
-  const { user, logout } = useAuth()
-  const go = (to, state) => () => navigate(to, { state })
+const GROUPS = [
+  {
+    title: 'Language',
+    icon: 'globe',
+    items: [
+      { title: ['언어 선택', 'Language selection'], to: '/language' },
+    ],
+  },
+  {
+    title: 'My Page',
+    icon: 'person',
+    items: [
+      { title: ['내 여행 일정', 'My walks'], to: '/itineraries' },
+      { title: ['내 찜 목록', 'My favorites'], to: '/favorites' },
+      { title: ['내 재생목록', 'My playlist'], to: '/playlist' },
+    ],
+  },
+  {
+    title: 'Explore',
+    icon: 'map',
+    items: [
+      { title: ['인기 여행 코스', 'Popular routes'], to: '/courses' },
+      { title: ['이용자 추천 코스', 'Community walks'], to: '/community' },
+      { title: ['축제 행사', 'Festivals and events'], to: '/events' },
+    ],
+  },
+  {
+    title: 'Customer Support',
+    icon: 'headset',
+    items: [
+      { title: ['공지사항', 'Announcements'], to: '/announcements' },
+      { title: ['1:1 문의', '1:1 inquiry'], to: '/support/inquiry' },
+      { title: ['챗봇문의', 'Chat support'] },
+      { title: ['이메일문의', 'Email support'], to: '/support/email' },
+    ],
+  },
+  {
+    title: 'Settings',
+    icon: 'settings',
+    items: [
+      { title: ['서비스 설정', 'Service settings'], to: '/settings' },
+    ],
+  },
+]
 
-  async function signOut() {
-    try {
-      await logout()
-      notify(t('로그아웃했어요.', 'Signed out.'))
-    } catch {
-      notify(t('로그아웃을 완료하지 못했어요.', 'Could not sign out.'))
+function CategoryRow({ label, detail, onClick }) {
+  return (
+    <button type="button" className="sw-category-row" onClick={onClick}>
+      <span>{label}</span>
+      {detail && <small>{detail}</small>}
+      <Icon name="chevron" />
+    </button>
+  )
+}
+
+function CategoryList({ onOpenChat, onClose }) {
+  const { t } = useLanguage()
+  const { user, logout } = useAuth()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+
+  function selectItem(item) {
+    if (!item.to) {
+      onOpenChat()
+    } else if (item.to === pathname && onClose) {
+      onClose()
+    } else {
+      navigate(item.to, { state: item.to === '/language' ? { fromMenu: true } : undefined })
     }
   }
 
-  const groups = [
-    [
-      'Language',
-      [
-        {
-          label: t('언어 선택', 'Language selection'),
-          sub: lang === 'ko' ? '한국어' : 'English',
-          onClick: go('/language', { fromMenu: true }),
-        },
-      ],
-    ],
-    [
-      'My Page',
-      [
-        { label: t('마이페이지', 'Profile'), onClick: go('/profile') },
-        { label: t('내 찜 목록', 'My favorites'), onClick: go('/favorites') },
-        { label: t('내 여행 일정', 'My walks'), onClick: go('/itineraries') },
-      ],
-    ],
-    [
-      'Explore Seoul',
-      [
-        { label: t('서울 축제', 'Seoul events'), onClick: go('/events') },
-        { label: t('이용자 추천 코스', 'Public walks'), onClick: go('/community') },
-      ],
-    ],
-    ['Settings', [{ label: t('서비스 설정', 'Settings'), onClick: go('/settings') }]],
-  ]
+  async function signOut() {
+    let message
+    try {
+      await logout()
+      message = t('로그아웃했어요.', 'Signed out.')
+    } catch {
+      message = t('로그아웃을 완료하지 못했어요.', 'Could not sign out.')
+    }
+    onClose?.()
+    notify(message)
+  }
 
   return (
-    <>
-      <Header title="Menu" logo={false} home />
-      <main className="pad bottomspace">
-        {groups.map(([label, rows]) => (
-          <section key={label} className="sw-menu-group">
-            <h2 className="english-title">{label}</h2>
-            {rows.map((row) => (
-              <MenuRow key={row.label} {...row} />
-            ))}
-          </section>
-        ))}
-        {user && (
-          <div className="sw-menu-account">
-            <MenuRow label={t('로그아웃', 'Sign out')} onClick={signOut} />
-          </div>
-        )}
-      </main>
-    </>
+    <nav className="sw-category-list" aria-label={t('카테고리', 'Categories')}>
+      {GROUPS.map(({ title, icon, items }) => (
+        <section key={title} className="sw-category-group">
+          <h2 lang="en">
+            <Icon name={icon} />
+            {title}
+          </h2>
+          {items.map((item) => (
+            <CategoryRow
+              key={item.title[0]}
+              label={t(...item.title)}
+              detail={item.to === '/language' ? t('한국어', 'English') : undefined}
+              onClick={() => selectItem(item)}
+            />
+          ))}
+        </section>
+      ))}
+      {user && (
+        <div className="sw-category-account">
+          <CategoryRow label={t('로그아웃', 'Sign out')} onClick={signOut} />
+        </div>
+      )}
+    </nav>
+  )
+}
+
+export function CategoryPanel({ onOpenChat }) {
+  const dialogRef = useRef(null)
+  const { t } = useLanguage()
+  const { pathname, search, state } = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+
+  function close() {
+    const dialog = dialogRef.current
+    if (!dialog?.open) return
+    dialog.close()
+
+    if (state?.categoryOpenedHere) {
+      navigate(-1)
+    } else {
+      navigate({ pathname, search }, { replace: true, state })
+    }
+  }
+
+  function openChat() {
+    close()
+    onOpenChat()
+  }
+
+  function closeFromBackdrop(event) {
+    if (event.target !== event.currentTarget) return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    if (event.clientX < bounds.left || event.clientX > bounds.right) close()
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="sw-category-panel"
+      aria-labelledby="category-title"
+      onClick={closeFromBackdrop}
+      onCancel={(event) => {
+        event.preventDefault()
+        close()
+      }}
+    >
+      <header className="sw-category-bar">
+        <h1 id="category-title">{t('카테고리', 'Categories')}</h1>
+        <button type="button" onClick={close} aria-label={t('카테고리 닫기', 'Close categories')}>
+          <Icon name="close" />
+        </button>
+      </header>
+      <CategoryList onOpenChat={openChat} onClose={close} />
+    </dialog>
+  )
+}
+
+export default function Menu() {
+  const { t } = useLanguage()
+  const openChat = useOutletContext()
+
+  return (
+    <div className="sw-category-page">
+      <Header title={t('카테고리', 'Categories')} logo={false} home />
+      <CategoryList onOpenChat={openChat} />
+    </div>
   )
 }
