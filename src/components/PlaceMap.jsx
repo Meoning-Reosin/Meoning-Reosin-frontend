@@ -1,103 +1,71 @@
 /**
- * 관광지 지도 (프로토타입 mountPlacesMap). OpenStreetMap 배경 + 장소 핀 + 내 위치 점.
+ * 관광지 지도 (프로토타입 mountPlacesMap). 네이버 지도 + 장소 핀 + 내 위치 점.
  *
  *   <PlaceMap places={[...]} selectedId={3} coords={{lat, lng}} onSelect={(id) => ...} />
  *
  * - 핀을 누르면 onSelect(place_id)
- * - selectedId 가 바뀌면 그 장소로 지도를 옮기고 핀을 강조한다.
+ * - selectedId 가 바뀌면 그 장소로 지도를 옮기고 핀을 강조한다 (이름표를 함께 보여 줌).
  */
-import L from 'leaflet'
-import { useEffect, useState } from 'react'
-import { MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { escapeHtml } from '../lib/format.js'
+import NaverMap from './NaverMap.jsx'
 
 const SEOUL_CENTER = [37.5744, 126.9827]
 
 const PIN_SVG =
   '<svg viewBox="0 0 26 30" aria-hidden="true"><path fill="currentColor" stroke="#F9F7F2" stroke-width="1.6" d="M13 28C11 25 4 18 4 11a9 9 0 1 1 18 0c0 7-7 14-9 17Z"/><circle cx="13" cy="11" r="3" fill="#F9F7F2"/></svg>'
 
-const pinIcon = (selected) =>
-  L.divIcon({
-    className: 'heritage-pin' + (selected ? ' selected' : ''),
-    html: PIN_SVG,
-    iconSize: [26, 30],
-    iconAnchor: [13, 28],
-    tooltipAnchor: [0, -21],
-  })
-
-const currentIcon = L.divIcon({ className: 'map-current', iconSize: [15, 15] })
-
-/** 고른 장소나 내 위치로 지도 옮기기 */
-function FlyTo({ selected, coords }) {
-  const map = useMap()
-  useEffect(() => {
-    if (selected) map.setView([selected.lat, selected.lng], Math.max(map.getZoom(), 16), { animate: false })
-  }, [map, selected])
-  useEffect(() => {
-    if (coords && !selected) map.setView([coords.lat, coords.lng], 15, { animate: false })
-    // 위치를 새로 받았을 때만 옮긴다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, coords?.lat, coords?.lng])
-  return null
-}
+const pinHtml = (selected, label) =>
+  `<div class="heritage-pin${selected ? ' selected' : ''}">${PIN_SVG}${selected ? `<span class="pin-label">${escapeHtml(label)}</span>` : ''}</div>`
 
 export default function PlaceMap({ places, selectedId, coords, onSelect }) {
   const { t } = useLanguage()
-  const [tilesLoaded, setTilesLoaded] = useState(false)
-  const [tilesFailed, setTilesFailed] = useState(false)
   const selected = places.find((place) => place.place_id === selectedId)
 
-  const center = selected ? [selected.lat, selected.lng] : coords ? [coords.lat, coords.lng] : SEOUL_CENTER
-  const zoom = selected ? 16 : coords ? 15 : 13
-  const externalLink =
-    'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(coords ? `${coords.lat},${coords.lng}` : 'Seoul')
+  // 고른 장소가 있으면 그 장소로, 없으면 내 위치로, 둘 다 없으면 서울 도심
+  const view = selected
+    ? { center: [selected.lat, selected.lng], zoom: 16 }
+    : coords
+      ? { center: [coords.lat, coords.lng], zoom: 15 }
+      : { center: SEOUL_CENTER, zoom: 13 }
+  const viewKey = selected ? `place:${selected.place_id}` : coords ? `me:${coords.lat.toFixed(4)},${coords.lng.toFixed(4)}` : 'seoul'
+
+  const markers = places.map((place) => {
+    const name = t(place.name, place.name_en)
+    const isSelected = place.place_id === selectedId
+    return {
+      key: place.place_id,
+      position: [place.lat, place.lng],
+      html: pinHtml(isSelected, name),
+      size: [26, 30],
+      anchor: [13, 28],
+      title: name,
+      zIndex: isSelected ? 300 : 100,
+      onClick: () => onSelect(place.place_id),
+    }
+  })
+  if (coords) {
+    markers.push({
+      key: 'me',
+      position: [coords.lat, coords.lng],
+      html: '<div class="map-current" style="width:15px;height:15px"></div>',
+      size: [15, 15],
+      anchor: [7, 7],
+      title: t('현재 위치', 'You are here'),
+      zIndex: 200,
+    })
+  }
+
+  const fallbackLink = 'https://map.naver.com/p/search/' + encodeURIComponent(selected ? selected.name : '서울')
 
   return (
-    <MapContainer
-        id="liveMap"
-        center={center}
-        zoom={zoom}
-        scrollWheelZoom
-        zoomAnimation={false}
-        fadeAnimation={false}
-        markerZoomAnimation={false}
-      >
-        <TileLayer
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maxZoom={19}
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          eventHandlers={{
-            tileload: () => setTilesLoaded(true),
-            load: () => !tilesLoaded && setTilesFailed(true),
-          }}
-        />
-        {places.map((place) => (
-          <Marker
-            key={place.place_id}
-            position={[place.lat, place.lng]}
-            icon={pinIcon(place.place_id === selectedId)}
-            title={t(place.name, place.name_en)}
-            alt={t(place.name, place.name_en)}
-            eventHandlers={{ click: () => onSelect(place.place_id) }}
-          >
-            <Tooltip permanent={place.place_id === selectedId}>{t(place.name, place.name_en)}</Tooltip>
-          </Marker>
-        ))}
-        {coords && <Marker position={[coords.lat, coords.lng]} icon={currentIcon} title={t('현재 위치', 'You are here')} />}
-        <FlyTo selected={selected} coords={coords} />
-
-      {!tilesLoaded && (
-        <div className="map-fallback">
-          <p>
-            {tilesFailed
-              ? t('지도 배경을 연결할 수 없어요.', 'The map couldn’t be loaded.')
-              : t('지도를 불러오는 중이에요.', 'Loading the map.')}
-          </p>
-          <a href={externalLink} target="_blank" rel="noopener noreferrer">
-            {t('외부 지도에서 보기', 'Open in Maps')}
-          </a>
-        </div>
-      )}
-    </MapContainer>
+    <NaverMap
+      id="liveMap"
+      ariaLabel={t('관광지 지도', 'Map of places')}
+      view={view}
+      viewKey={viewKey}
+      markers={markers}
+      fallbackLink={fallbackLink}
+    />
   )
 }

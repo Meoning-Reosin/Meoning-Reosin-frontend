@@ -123,11 +123,7 @@ body::before{content:none!important}
 #app .outline{border-color:var(--gold);color:var(--ink)}
 .bar .screen-label{font:15px/1.2 var(--app-font-family)!important;letter-spacing:.08em!important}
 .sw-home .sw-section:last-child .sw-title{padding-right:42px}
-.leaflet-container{font-family:var(--app-font-family)}
-#liveMap.leaflet-container{background-color:#e9e6dc;background-image:linear-gradient(90deg,#a8a59830 1px,transparent 1px),linear-gradient(#a8a59830 1px,transparent 1px);background-size:32px 32px}
-#liveMap .map-fallback{height:auto;position:absolute;z-index:500;top:8px;right:8px;max-width:220px;background:var(--paper);border-radius:3px;padding:5px 9px;font-size:12px}
-#liveMap .map-fallback p{margin:0}
-#liveMap:not(.leaflet-container) .map-fallback{position:static;height:100%;max-width:none}
+#liveMap{background-color:#e9e6dc;background-image:linear-gradient(90deg,#a8a59830 1px,transparent 1px),linear-gradient(#a8a59830 1px,transparent 1px);background-size:32px 32px}
 
 html[lang=ko] h1,html[lang=ko] h2,html[lang=ko] h3,html[lang=ko] .serif{letter-spacing:-.025em}
 html[lang=en] h1,html[lang=en] h2,html[lang=en] h3{letter-spacing:-.025em}
@@ -976,3 +972,10 @@ h1,h2,h3{line-height:1.43}
 .auth-code-row .linkbtn{margin-top:0;padding-left:0;padding-right:0}
 .auth-code-row .linkbtn:disabled{opacity:.5;cursor:default}
 .sw-field{display:block}.sw-field>span{display:block;margin-bottom:4px}
+/* 네이버 지도 (NaverMap.jsx). 지도는 바깥 상자(#liveMap 등)의 크기를 채운다 */
+.naver-map{position:relative}
+.naver-map-canvas{position:absolute;inset:0}
+.naver-map .map-fallback{position:absolute;inset:0;z-index:2;height:auto;font-size:13px}
+.naver-map .map-fallback p{margin:0 0 6px}
+.heritage-pin{position:relative;cursor:pointer}
+.pin-label{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);white-space:nowrap;background:var(--paper);color:var(--ink,#29251f);border:1px solid var(--line);border-radius:3px;padding:2px 7px;font:12px/1.4 var(--app-font-family);box-shadow:0 1px 3px #29251f33}
