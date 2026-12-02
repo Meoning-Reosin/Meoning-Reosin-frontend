@@ -57,9 +57,167 @@ body{font-size:16px}button:disabled{opacity:.5;cursor:default}
 .geo-action{display:inline-flex;align-items:center;gap:5px;font-size:13px}
 .map-pin{border:2px solid var(--paper);border-radius:50%;background:var(--green);color:white;width:24px!important;height:24px!important;display:grid;place-items:center;font-weight:700}
 .map-current{background:var(--seal);border:2px solid white;border-radius:50%}
-.sw-menu-group{margin-bottom:24px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-.sw-menu-group h2{font-size:16px;color:var(--gold);margin:0 0 7px}
-.sw-menu-group .listbutton{background:transparent;border-color:var(--line)}
+/* S07-A 카테고리 메뉴 */
+html:has(.sw-category-panel[open]) {
+  overflow: hidden;
+}
+
+.sw-category-panel,
+.sw-category-page {
+  --category-paper: #faf9f6;
+  --category-ink: #202635;
+  --category-muted: #686b74;
+  --category-blue: #172b5c;
+  --category-line: #eae7e1;
+  background: var(--category-paper);
+  color: var(--category-ink);
+  font: 15px/1.45 'Pretendard Variable', var(--app-font-family);
+}
+
+.sw-category-panel {
+  position: fixed;
+  inset: 0 max(0px, calc((100% - var(--app-width)) / 2)) 0 auto;
+  width: calc(min(100%, var(--app-width)) * 6 / 7);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: -8px 0 32px #111c3027;
+  overscroll-behavior: contain;
+}
+
+.sw-category-panel::backdrop {
+  background: #17243e54;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sw-category-panel[open] {
+    animation: category-enter 180ms ease-out;
+  }
+
+  @keyframes category-enter {
+    from { transform: translateX(100%); }
+  }
+}
+
+.sw-category-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(59px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 12px 0 20px;
+  background: var(--category-paper);
+  border-bottom: 1px solid var(--category-line);
+}
+
+.sw-category-bar h1 {
+  margin: 0;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: normal;
+}
+
+.sw-category-bar button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+.sw-category-bar button:focus-visible {
+  outline: none;
+}
+
+.sw-category-panel button,
+.sw-category-page .sw-category-row {
+  font-family: inherit;
+}
+
+.sw-category-bar svg,
+.sw-category-list svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sw-category-list {
+  padding: 2px 18px max(24px, env(safe-area-inset-bottom));
+}
+
+.sw-category-group {
+  padding: 18px 0 10px;
+  border-bottom: 1px solid var(--category-line);
+}
+
+.sw-category-group:last-child {
+  border-bottom: 0;
+}
+
+.sw-category-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 7px;
+  color: var(--category-blue);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 730;
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+
+.sw-category-group h2 svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sw-category-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 3px 8px 10px;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sw-category-row > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sw-category-row small {
+  color: var(--category-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sw-category-row svg {
+  width: 16px;
+  height: 16px;
+  color: var(--category-muted);
+}
+
+.sw-category-account {
+  margin-top: 10px;
+}
 .sw-pick{display:grid;gap:10px;margin:20px 0}
 .sw-pick button{display:flex;align-items:center;justify-content:center;gap:12px}
 .sw-check{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -488,8 +646,6 @@ h1,h2,h3{line-height:1.43}
 .sw-policy-sources{display:flex;flex-wrap:wrap;gap:5px 12px;border-top:1px solid var(--line);padding-top:8px;font-size:12px}
 .sw-policy-sources a{display:inline-flex;align-items:center;min-height:32px;text-underline-offset:3px;color:var(--green)}
 
-.sw-menu-account{padding-top:1px}
-#app .sw-menu-account .listbutton{border-bottom:0;min-height:43px}
 .account-section{margin:17px 0 21px}
 #screen .account-section h2{font-size:18px;margin:0 0 5px}
 #app .account-danger{color:var(--seal)}
