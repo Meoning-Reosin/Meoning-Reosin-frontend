@@ -11,7 +11,7 @@ import notify from '../lib/notify.js'
 
 const RATES = [0.8, 1, 1.2, 1.5]
 
-export default function GuideLine({ audioUrl, text }) {
+export default function GuideLine({ audioUrl, text, compact = false }) {
   const { lang, t } = useLanguage()
   const audioRef = useRef(null)
   const [playing, setPlaying] = useState(false)
@@ -31,8 +31,9 @@ export default function GuideLine({ audioUrl, text }) {
       if (audio.paused) {
         audio.playbackRate = rate
         audio.play().catch(() =>
-          notify(
-            t(
+          notify(compact
+            ? t('해설 음원을 재생하지 못했어요.', 'Could not play the narration.')
+            : t(
               '오디 음원을 재생하지 못했어요. 해설 대본 탭에서 공식 페이지를 열 수 있어요.',
               'Could not play Odii audio. Open the official page from the transcript tab.',
             ),
@@ -87,23 +88,36 @@ export default function GuideLine({ audioUrl, text }) {
     if (audioRef.current) audioRef.current.playbackRate = next
   }
 
+  const audioTrack = audioUrl && (
+    <audio
+      ref={audioRef}
+      preload="metadata"
+      src={audioUrl}
+      onPlay={syncAudio}
+      onPause={syncAudio}
+      onTimeUpdate={syncAudio}
+      onLoadedMetadata={syncAudio}
+      onEnded={syncAudio}
+    />
+  )
+
+  if (compact) {
+    return (
+      <>
+        {audioTrack}
+        <button className="places-listen" type="button" aria-pressed={playing} onClick={toggle}>
+          {playing ? t('일시정지', 'Pause') : t('해설 듣기', 'Listen')}
+        </button>
+      </>
+    )
+  }
+
   return (
     <div
       className="guide-line"
       aria-label={audioUrl ? t('오디 공식 음성', 'Official Odii narration') : t('기기 음성으로 장소 소개 듣기', 'Listen with your device’s voice')}
     >
-      {audioUrl && (
-        <audio
-          ref={audioRef}
-          preload="metadata"
-          src={audioUrl}
-          onPlay={syncAudio}
-          onPause={syncAudio}
-          onTimeUpdate={syncAudio}
-          onLoadedMetadata={syncAudio}
-          onEnded={syncAudio}
-        />
-      )}
+      {audioTrack}
       <button type="button" aria-label={playing ? t('일시정지', 'Pause') : t('재생', 'Play')} onClick={toggle}>
         {playing ? 'Ⅱ' : '▶'}
       </button>

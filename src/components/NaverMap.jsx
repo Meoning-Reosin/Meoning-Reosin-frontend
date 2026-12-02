@@ -9,6 +9,7 @@
  *     markers={[{ key, position: [lat, lng], html, size: [w, h], anchor: [x, y], title, zIndex, onClick }]}
  *     lines={[{ path: [[lat, lng], ...], color, weight, opacity, dashed }]}
  *     fallbackLink="https://..."                        // 지도를 못 불러오면 보여 줄 외부 지도 주소
+ *     fallback={<IllustratedMap />}                     // 관광지 화면의 약도처럼 화면별 대체 콘텐츠
  *   />
  *
  * 핀 모양은 html(문자열)로 넘긴다. 기존 CSS 클래스(heritage-pin, route-map-pin, map-current)를 그대로 쓴다.
@@ -26,7 +27,10 @@ export default function NaverMap({
   markers = [],
   lines = [],
   scrollWheel = true,
+  zoomControl = true,
+  resizeToContainer = false,
   fallbackLink,
+  fallback,
 }) {
   const { t } = useLanguage()
   const canvasRef = useRef(null)
@@ -44,6 +48,7 @@ export default function NaverMap({
   // 1. 지도 만들기 (한 번)
   useEffect(() => {
     let cancelled = false
+    let resize
     loadNaverMaps()
       .then((maps) => {
         if (cancelled || !canvasRef.current) return
@@ -53,12 +58,22 @@ export default function NaverMap({
           center: new maps.LatLng(first[0], first[1]),
           zoom: view?.zoom ?? 15,
           scrollWheel,
-          zoomControl: true,
+        zoomControl,
           zoomControlOptions: { position: maps.Position.TOP_RIGHT, style: maps.ZoomControlStyle.SMALL },
           scaleControl: false,
           mapDataControl: false,
           logoControlOptions: { position: maps.Position.BOTTOM_LEFT },
         })
+        if (resizeToContainer) {
+          const canvas = canvasRef.current
+          resize = new ResizeObserver(() => {
+            const { clientWidth, clientHeight } = canvas
+            if (clientWidth && clientHeight) {
+              mapRef.current?.setSize(new maps.Size(clientWidth, clientHeight))
+            }
+          })
+          resize.observe(canvas)
+        }
         setStatus('ready')
       })
       .catch(() => !cancelled && setStatus('failed'))
@@ -75,7 +90,7 @@ export default function NaverMap({
     if (canvasRef.current) observer.observe(canvasRef.current)
     return () => {
       cancelled = true
-      observer.disconnect()
+      resize?.disconnect()
       mapRef.current?.destroy()
       mapRef.current = null
     }
@@ -153,9 +168,9 @@ export default function NaverMap({
   }, [status, viewKey])
 
   return (
-    <div id={id} className={`naver-map ${className}`} role="region" aria-label={ariaLabel}>
+    <div id={id} className={`naver-map ${className}`} data-status={status} role="region" aria-label={ariaLabel}>
       <div ref={canvasRef} className="naver-map-canvas" />
-      {status !== 'ready' && (
+      {status !== 'ready' && (fallback ?? (
         <div className="map-fallback">
           <p>{status === 'failed' ? t('지도를 불러올 수 없어요.', 'The map couldn’t be loaded.') : t('지도를 불러오는 중이에요.', 'Loading the map.')}</p>
           {status === 'failed' && fallbackLink && (
@@ -164,7 +179,7 @@ export default function NaverMap({
             </a>
           )}
         </div>
-      )}
+      ))}
     </div>
   )
 }

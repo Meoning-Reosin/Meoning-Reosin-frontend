@@ -1,71 +1,279 @@
-/**
- * 관광지 지도 (프로토타입 mountPlacesMap). 네이버 지도 + 장소 핀 + 내 위치 점.
- *
- *   <PlaceMap places={[...]} selectedId={3} coords={{lat, lng}} onSelect={(id) => ...} />
- *
- * - 핀을 누르면 onSelect(place_id)
- * - selectedId 가 바뀌면 그 장소로 지도를 옮기고 핀을 강조한다 (이름표를 함께 보여 줌).
- */
+import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { escapeHtml } from '../lib/format.js'
+import Icon from './icons.jsx'
 import NaverMap from './NaverMap.jsx'
 
-const SEOUL_CENTER = [37.5744, 126.9827]
+const BOUNDS = {
+  seoul: { south: 37.509, north: 37.607, west: 126.949, east: 127.069 },
+  suwon: { south: 37.276, north: 37.298, west: 127.002, east: 127.025 },
+}
 
-const PIN_SVG =
-  '<svg viewBox="0 0 26 30" aria-hidden="true"><path fill="currentColor" stroke="#F9F7F2" stroke-width="1.6" d="M13 28C11 25 4 18 4 11a9 9 0 1 1 18 0c0 7-7 14-9 17Z"/><circle cx="13" cy="11" r="3" fill="#F9F7F2"/></svg>'
+const atRest = { zoom: 1, x: 0, y: 0 }
+const PIN_OFFSETS = [
+  [0, 0], [36, 0], [-36, 0], [0, 36], [0, -36],
+  [32, 30], [-32, 30], [32, -30], [-32, -30],
+  [52, 0], [-52, 0], [0, 49], [0, -49],
+]
 
-const pinHtml = (selected, label) =>
-  `<div class="heritage-pin${selected ? ' selected' : ''}">${PIN_SVG}${selected ? `<span class="pin-label">${escapeHtml(label)}</span>` : ''}</div>`
+const NAVER_PIN_CONTENT = [
+  '<svg viewBox="0 0 24 24" aria-hidden="true">',
+  '<path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z"/>',
+  '<circle cx="12" cy="10" r="2.2"/>',
+  '</svg>',
+].join('')
 
-export default function PlaceMap({ places, selectedId, coords, onSelect }) {
+function plotPosition({ lat, lng }, bounds) {
+  return {
+    x: 10 + (lng - bounds.west) / (bounds.east - bounds.west) * 80,
+    y: 10 + (bounds.north - lat) / (bounds.north - bounds.south) * 75,
+  }
+}
+
+function inBounds({ lat, lng }, bounds) {
+  return lat >= bounds.south && lat <= bounds.north && lng >= bounds.west && lng <= bounds.east
+}
+
+function arrangePins(places, bounds, size, shiftX, shiftY) {
+  const pins = []
+
+  for (const place of places) {
+    const point = plotPosition(place, bounds)
+    const x = (point.x + shiftX) * size.width / 100
+    const y = (point.y + shiftY) * size.height / 100
+    if (x < 0 || x > size.width || y < 0 || y > size.height) continue
+
+    // 그림 지도에서는 가까운 장소의 버튼이 서로 가리지 않게 옆으로 조금씩 옮긴다.
+    const offset = PIN_OFFSETS.find(([dx, dy]) => {
+      const left = x + dx
+      const top = y + dy
+      return left >= 18 && left <= size.width - 18 && top >= 35 && top <= size.height
+        && pins.every((pin) => Math.hypot(pin.x - left, pin.y - top) >= 35)
+    }) ?? PIN_OFFSETS[0]
+    pins.push({ place, x: x + offset[0], y: y + offset[1] })
+  }
+
+  return pins
+}
+
+function drawStreetGrid(context, width, height) {
+  context.save()
+  context.translate(width * 0.48, height * 0.47)
+  context.rotate(-0.24)
+  context.strokeStyle = '#fff'
+  context.lineWidth = 5
+
+  context.beginPath()
+  for (let x = -2 * width; x < 2 * width; x += 28) {
+    context.moveTo(x, -2 * height)
+    context.lineTo(x, 2 * height)
+  }
+  for (let y = -2 * height; y < 2 * height; y += 27) {
+    context.moveTo(-2 * width, y)
+    context.lineTo(2 * width, y)
+  }
+  context.stroke()
+
+  context.lineWidth = 13
+  context.strokeStyle = '#f6df9f'
+  context.beginPath()
+  context.moveTo(-width, height * 0.23)
+  context.bezierCurveTo(-width * 0.26, height * 0.05, width * 0.33, height * 0.33, width, height * 0.16)
+  context.stroke()
+
+  context.strokeStyle = '#b7dce6'
+  context.lineWidth = 8
+  context.beginPath()
+  context.moveTo(-width, -height * 0.2)
+  context.bezierCurveTo(-width * 0.2, -height * 0.22, 0, -height * 0.43, width, -height * 0.22)
+  context.stroke()
+  context.restore()
+}
+
+function paintSketch(canvas, region, offset, outside, labels) {
+  const width = canvas.clientWidth
+  const height = canvas.clientHeight
+  const scale = Math.min(2, window.devicePixelRatio || 1)
+  const context = canvas.getContext('2d')
+  if (!context || !width || !height) return
+
+  canvas.width = Math.round(width * scale)
+  canvas.height = Math.round(height * scale)
+  context.scale(scale, scale)
+  context.fillStyle = '#eef1e7'
+  context.fillRect(0, 0, width, height)
+  if (outside) return
+
+  context.translate(width * offset.x / 100, height * offset.y / 100)
+  context.fillStyle = '#d7e6cd'
+  context.beginPath()
+  context.roundRect(width * 0.52, height * 0.08, width * 0.42, height * 0.23, 23)
+  context.roundRect(width * 0.07, height * 0.32, width * 0.29, height * 0.21, 17)
+  context.fill()
+  drawStreetGrid(context, width, height)
+
+  context.fillStyle = '#6a756e'
+  context.font = '11px "Pretendard Variable", sans-serif'
+  context.fillText(labels[0], width * 0.7, height * 0.43)
+  if (region === 'seoul') context.fillText(labels[1], width * 0.29, height * 0.82)
+}
+
+function SketchMap({ places, coords, region, selectedId, locateRequest, onSelect }) {
+  const { t, lang } = useLanguage()
+  const bounds = BOUNDS[region]
+  const canvas = useRef(null)
+  const stage = useRef(null)
+  const [view, setView] = useState(atRest)
+  const [size, setSize] = useState(null)
+  const focusLocation = !selectedId && locateRequest > 0 && coords
+  const myPosition = coords ? plotPosition(coords, bounds) : null
+  const shiftX = focusLocation ? 50 - myPosition.x : 0
+  const shiftY = focusLocation ? 50 - myPosition.y : 0
+  const outside = Boolean(focusLocation && !inBounds(coords, bounds))
+
+  useEffect(() => {
+    const element = canvas.current
+    const labels = lang === 'en'
+      ? [region === 'seoul' ? 'Gwanghwamun' : 'Suwon Hwaseong', 'Jeong-dong']
+      : [region === 'seoul' ? '광화문 일대' : '수원화성 일대', '정동']
+    function render() {
+      const width = element.clientWidth
+      const height = element.clientHeight
+      setSize((previous) => previous?.width === width && previous.height === height ? previous : { width, height })
+      paintSketch(element, region, { x: shiftX, y: shiftY }, outside, labels)
+    }
+    const resize = new ResizeObserver(render)
+
+    render()
+    resize.observe(element)
+    return () => resize.disconnect()
+  }, [lang, outside, region, shiftX, shiftY])
+
+  useEffect(() => {
+    const element = stage.current
+
+    function zoomAtPointer(event) {
+      event.preventDefault()
+      const { width, height, left, top } = element.getBoundingClientRect()
+      setView((before) => {
+        const zoom = Math.max(1, Math.min(3.2, before.zoom * (event.deltaY < 0 ? 1.18 : 1 / 1.18)))
+        const ratio = zoom / before.zoom
+        const nextX = (event.clientX - left) * (1 - ratio) + before.x * ratio
+        const nextY = (event.clientY - top) * (1 - ratio) + before.y * ratio
+
+        return {
+          zoom,
+          x: Math.min(0, Math.max((1 - zoom) * width, nextX)),
+          y: Math.min(0, Math.max((1 - zoom) * height, nextY)),
+        }
+      })
+    }
+
+    element.addEventListener('wheel', zoomAtPointer, { passive: false })
+    return () => element.removeEventListener('wheel', zoomAtPointer)
+  }, [])
+
+  const pins = !outside && size ? arrangePins(places, bounds, size, shiftX, shiftY) : []
+
+  return (
+    <div ref={stage} className="places-sketch-stage">
+      <div
+        className="places-sketch-scene"
+        style={{ transform: 'translate(' + view.x + 'px, ' + view.y + 'px) scale(' + view.zoom + ')' }}
+      >
+        <canvas ref={canvas} aria-label={t('위치 안내용 약도', 'Illustrated map')} />
+        {pins.map(({ place, x, y }) => {
+          const active = place.place_id === selectedId
+
+          return (
+            <button
+              key={place.place_id}
+              type="button"
+              className={active ? 'places-map-pin is-selected' : 'places-map-pin'}
+              style={{ left: x, top: y }}
+              aria-label={t(place.name, place.name_en) + t(' 지도 핀', ' map pin')}
+              aria-pressed={active}
+              onClick={() => onSelect(place.place_id)}
+            >
+              <Icon name="pin" />
+            </button>
+          )
+        })}
+        {myPosition && (focusLocation || inBounds(coords, bounds)) && (
+          <span
+            className="places-map-location"
+            role="img"
+            aria-label={t('내 위치', 'My location')}
+            style={{ left: myPosition.x + shiftX + '%', top: myPosition.y + shiftY + '%' }}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default function PlaceMap(props) {
   const { t } = useLanguage()
-  const selected = places.find((place) => place.place_id === selectedId)
+  const { places, region, selectedId, locateRequest, coords, center, followLocation, onSelect } = props
+  const pins = places.filter(({ lat, lng }) => Number.isFinite(lat) && Number.isFinite(lng))
+  const selection = pins.find((place) => place.place_id === selectedId)
+  const destination = selection?.name ?? (region === 'seoul' ? '서울시청' : '수원화성 장안문')
+  const externalMap = 'https://map.naver.com/p/search/' + encodeURIComponent(destination)
+  const markers = pins.map((place) => {
+    const active = place.place_id === selectedId
+    const className = active ? 'places-map-pin is-selected' : 'places-map-pin'
 
-  // 고른 장소가 있으면 그 장소로, 없으면 내 위치로, 둘 다 없으면 서울 도심
-  const view = selected
-    ? { center: [selected.lat, selected.lng], zoom: 16 }
-    : coords
-      ? { center: [coords.lat, coords.lng], zoom: 15 }
-      : { center: SEOUL_CENTER, zoom: 13 }
-  const viewKey = selected ? `place:${selected.place_id}` : coords ? `me:${coords.lat.toFixed(4)},${coords.lng.toFixed(4)}` : 'seoul'
-
-  const markers = places.map((place) => {
-    const name = t(place.name, place.name_en)
-    const isSelected = place.place_id === selectedId
     return {
       key: place.place_id,
       position: [place.lat, place.lng],
-      html: pinHtml(isSelected, name),
-      size: [26, 30],
-      anchor: [13, 28],
-      title: name,
-      zIndex: isSelected ? 300 : 100,
+      html: '<span class="' + className + ' naver-map-symbol" aria-hidden="true">' + NAVER_PIN_CONTENT + '</span>',
+      size: [35, 35],
+      anchor: [17.5, 35],
+      title: t(place.name, place.name_en),
+      zIndex: active ? 300 : 100,
       onClick: () => onSelect(place.place_id),
     }
   })
+
   if (coords) {
     markers.push({
-      key: 'me',
+      key: 'location',
       position: [coords.lat, coords.lng],
-      html: '<div class="map-current" style="width:15px;height:15px"></div>',
+      html: '<span class="places-map-location naver-map-symbol" aria-hidden="true"></span>',
       size: [15, 15],
-      anchor: [7, 7],
-      title: t('현재 위치', 'You are here'),
-      zIndex: 200,
+      anchor: [7.5, 7.5],
+      title: t('내 위치', 'My location'),
+      zIndex: 400,
     })
   }
 
-  const fallbackLink = 'https://map.naver.com/p/search/' + encodeURIComponent(selected ? selected.name : '서울')
+  let view = { center, zoom: 14 }
+  let viewKey = region
+  if (selection) {
+    view = { center: [selection.lat, selection.lng], zoom: 15 }
+    viewKey += ':place:' + selection.place_id
+  } else if (followLocation && coords) {
+    view = { center: [coords.lat, coords.lng], zoom: 15 }
+    viewKey += ':location:' + coords.lat + ',' + coords.lng + ':' + locateRequest
+  }
 
   return (
     <NaverMap
       id="liveMap"
+      className="places-map-surface"
       ariaLabel={t('관광지 지도', 'Map of places')}
       view={view}
       viewKey={viewKey}
       markers={markers}
-      fallbackLink={fallbackLink}
+      zoomControl={false}
+      resizeToContainer
+      fallback={
+        <>
+          <SketchMap key={region + locateRequest} {...props} places={pins} />
+          <a className="places-map-credit" href={externalMap} target="_blank" rel="noopener noreferrer">
+            {t('네이버 지도 미연결 · 위치 약도', 'Illustrated map · Open in Naver Maps')}
+          </a>
+        </>
+      }
     />
   )
 }

@@ -1,141 +1,254 @@
-/**
- * S16 관광지 · 지도. 주소: /places (특정 장소를 지도에 띄우려면 /places?focus=3)
- *   제목 + 내 위치 버튼 → 위치 상태 → 지도 → 고른 장소 → 전체 장소 목록(5개씩 더보기)
- *
- * 백엔드: GET /places (위치가 있으면 가까운 순, 없으면 이름 순)
- * '내 위치'를 눌렀는데 위치 동의를 안 했으면 위치 동의(S06)로 보낸다.
- */
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { listPlaces } from '../api/places.js'
+import { useAuth } from '../auth/AuthContext.jsx'
 import BottomNav from '../components/BottomNav.jsx'
-import Header from '../components/Header.jsx'
+import PlaceDiscovery from '../components/PlaceDiscovery.jsx'
+import { useGoBack } from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import LocationStatus from '../components/LocationStatus.jsx'
-import Photo from '../components/Photo.jsx'
 import PlaceMap from '../components/PlaceMap.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { locationAllowed } from '../lib/entryFlow.js'
 import useCurrentPosition from '../lib/useCurrentPosition.js'
+import { PlaceDetailContent } from './PlaceDetail.jsx'
 
-const PAGE = 5
+const PLACE_REGIONS = {
+  seoul: { label: ['서울', 'Seoul'], center: [37.5709, 126.9821] },
+  suwon: { label: ['수원', 'Suwon'], center: [37.2866, 127.0128] },
+}
 
-function ageLabel(checkedAt, t) {
-  const minutes = Math.max(0, Math.floor((Date.now() - checkedAt) / 60000))
-  return t(`현재 위치 · ${minutes}분 전 마지막 확인`, `Location · checked ${minutes} min ago`)
+function regionOf(place) {
+  return /수원|suwon/i.test([place.area, place.address, place.name_en].join(' ')) ? 'suwon' : 'seoul'
+}
+
+function PlacesHeader({ returnTo }) {
+  const { t } = useLanguage()
+  const back = useGoBack()
+
+  return (
+    <header className="places-header">
+      <button type="button" className="places-icon" onClick={back} aria-label={t('뒤로', 'Back')}>
+        <Icon name="back" />
+      </button>
+      <h1>{t('관광 명소', 'Places to visit')}</h1>
+      <Link
+        className="places-icon"
+        to="/search?from=places"
+        state={{ returnTo }}
+        aria-label={t('관광 명소 검색', 'Search places')}
+      >
+        <Icon name="search" />
+      </Link>
+    </header>
+  )
 }
 
 export default function Places() {
   const { lang, t } = useLanguage()
+  const { user } = useAuth()
   const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const { coords, status, checkedAt, refresh } = useCurrentPosition()
-  const [places, setPlaces] = useState([])
-  const [error, setError] = useState(null)
-  const [selectedId, setSelectedId] = useState(() => Number(params.get('focus')) || null)
-  const [limit, setLimit] = useState(PAGE)
-  const mapWrapRef = useRef(null)
+  const [params, setParams] = useSearchParams()
+  const { coords, status, refresh } = useCurrentPosition()
+  const [data, setData] = useState(null)
+  const [error, setError] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [expanded, setExpanded] = useState(false)
+  const [detailTab, setDetailTab] = useState(0)
+  const [locateRequest, setLocateRequest] = useState(0)
+  const sheetContent = useRef(null)
+  const gesture = useRef(null)
+  const skipClick = useRef(false)
+  const lat = coords?.lat
+  const lng = coords?.lng
 
   useEffect(() => {
     let cancelled = false
-    const query = coords ? { sort: 'distance', lat: coords.lat, lng: coords.lng, size: 100 } : { sort: 'name', size: 100 }
-    listPlaces(query)
-      .then((data) => !cancelled && (setPlaces(data.items ?? []), setError(null)))
-      .catch((err) => !cancelled && setError(err))
+    listPlaces({ sort: lat != null && lng != null ? 'distance' : 'name', lat, lng, size: 100 })
+      .then((result) => {
+        if (!cancelled) {
+          setData(result)
+          setError(false)
+        }
+      })
+      .catch(() => !cancelled && setError(true))
     return () => {
       cancelled = true
     }
-  }, [lang, coords])
+  }, [lang, user?.id, lat, lng, revision])
 
-  const name = (place) => t(place.name, place.name_en)
-  const selected = places.find((place) => place.place_id === selectedId)
+  const places = data?.items ?? []
+  const selection = places.find((place) => String(place.place_id) === params.get('focus'))
+  const activeRegion = params.get('region') === 'suwon' ? 'suwon' : 'seoul'
+  const region = selection ? regionOf(selection) : activeRegion
+  const regionPlaces = places.filter((place) => regionOf(place) === region)
+  const fullDetail = Boolean(selection && expanded)
 
-  function locateMe() {
-    if (locationAllowed()) refresh()
-    else navigate('/location')
+  function changeView({ nextRegion, id = null } = {}) {
+    const next = new URLSearchParams(params)
+    if (nextRegion) next.set('region', nextRegion)
+    else if (activeRegion !== region) next.set('region', region)
+    if (id == null) next.delete('focus')
+    else next.set('focus', String(id))
+    setParams(next, { replace: true })
+    setExpanded(false)
+    setDetailTab(0)
+    sheetContent.current?.scrollTo({ top: 0 })
   }
 
-  function focus(id, scrollToMap = false) {
-    setSelectedId(id)
-    // 목록 뒤쪽 장소면 거기까지 펼친다.
-    const index = places.findIndex((place) => place.place_id === id)
-    if (index >= limit) setLimit(index + 1)
-    if (scrollToMap) mapWrapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  function chooseRegion(event) {
+    setLocateRequest(0)
+    changeView({ nextRegion: event.target.value })
+  }
+
+  function showLocation() {
+    if (!locationAllowed()) {
+      navigate('/location')
+      return
+    }
+    changeView()
+    setLocateRequest((value) => value + 1)
+    refresh()
+  }
+
+  function dragStart(event) {
+    if (!event.isPrimary || event.button !== 0) return
+    skipClick.current = false
+    gesture.current = { id: event.pointerId, y: event.clientY }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function dragEnd(event) {
+    if (gesture.current?.id !== event.pointerId) return
+    const distance = event.clientY - gesture.current.y
+    gesture.current = null
+    if (Math.abs(distance) < 22) return
+    skipClick.current = true
+    setExpanded(distance < 0)
+  }
+
+  function toggleSheet(event) {
+    if (!skipClick.current || event.detail === 0) setExpanded((value) => !value)
+    skipClick.current = false
+  }
+
+  function refreshPlaces() {
+    setRevision((value) => value + 1)
+  }
+
+  const expandLabel = selection
+    ? t('장소 상세 전체 화면', 'Expand place details')
+    : t('목록 펼치기', 'Expand list')
+  const collapseLabel = selection ? t('장소 상세 접기', 'Collapse place details') : t('목록 접기', 'Collapse list')
+  const searchReturnTo = params.size ? '/places?' + params.toString() : '/places'
+
+  let sheetBody
+
+  if (selection) {
+    sheetBody = (
+      <PlaceDetailContent
+        key={selection.place_id}
+        placeId={selection.place_id}
+        tab={detailTab}
+        onTabChange={setDetailTab}
+        onBookmarkChange={refreshPlaces}
+        onShowMap={() => setExpanded(false)}
+      />
+    )
+  } else if (error) {
+    sheetBody = (
+      <div className="places-message" role="status">
+        <p>{t('관광지 목록을 불러오지 못했어요.', 'Could not load places.')}</p>
+        <button className="places-more" type="button" onClick={refreshPlaces}>{t('다시 시도', 'Try again')}</button>
+      </div>
+    )
+  } else if (!data) {
+    sheetBody = (
+      <p className="places-message" role="status">{t('관광지를 불러오는 중이에요.', 'Loading places.')}</p>
+    )
+  } else {
+    sheetBody = (
+      <PlaceDiscovery
+        key={region}
+        places={regionPlaces}
+        area={PLACE_REGIONS[region].label}
+        updatedAt={data.ranking_updated_at}
+        onBookmarkChange={refreshPlaces}
+      />
+    )
   }
 
   return (
     <>
-      <Header menu />
-      <main className="pad bottomspace sw-map-page">
-        <div className="sw-title">
-          <h1>{t('관광지', 'Places')}</h1>
-          <button className="geo-action" onClick={locateMe}>
-            <Icon name="focus" />
-            {t('내 위치', 'Locate me')}
-          </button>
+      <div className="places-route" data-full-detail={fullDetail}>
+        <div inert={fullDetail}>
+          <PlacesHeader returnTo={searchReturnTo} />
         </div>
-        <LocationStatus status={status} />
-
-        <div ref={mapWrapRef} className="sw-map-wrap">
-          <PlaceMap places={places} selectedId={selectedId} coords={coords} onSelect={(id) => focus(id)} />
-          {coords && <span className="gps-age">{ageLabel(checkedAt, t)}</span>}
-        </div>
-
-        <div id="mapSelection">
-          {selected && (
-            <div className="map-readout">
-              <span>
-                <strong>{name(selected)}</strong> <span className="small">{selected.area}</span>
-              </span>
-              <button onClick={() => navigate(`/places/${selected.place_id}`)}>{t('상세 보기', 'Details')} ›</button>
-            </div>
-          )}
-        </div>
-
-        <div className="sw-title">
-          <h2>{t('전체 장소', 'All places')}</h2>
-          <span className="small">
-            {Math.min(limit, places.length)} / {places.length}
-          </span>
-        </div>
-        {error && <p className="small">{t('목록을 불러오지 못했어요.', 'Could not load the list.')}</p>}
-
-        <div id="allPlaces">
-          {places.slice(0, limit).map((place) => (
-            <div key={place.place_id} className={`map-place ${place.place_id === selectedId ? 'selected' : ''}`}>
-              <button className="place-entry" onClick={() => navigate(`/places/${place.place_id}`)}>
-                <Photo src={place.thumbnail_url} label={name(place)} />
-                <span className="place-entry-text">
-                  <span className="place-name">{name(place)}</span>
-                  <span className="small">
-                    {place.area}
-                    {place.distance_m != null && ` · ${(place.distance_m / 1000).toFixed(1)} km`}
-                  </span>
-                </span>
-              </button>
-              <button
-                className="map-focus"
-                onClick={() => focus(place.place_id, true)}
-                aria-label={`${name(place)} ${t('지도에서 보기', 'on the map')}`}
-              >
-                <Icon name="focus" />
-                <span>{t('지도', 'Map')}</span>
-              </button>
-            </div>
-          ))}
-        </div>
-
-        {limit < places.length && (
-          <button
-            className="outline map-end"
-            onClick={() => setLimit(limit + PAGE)}
-            aria-label={t('관광지 더 보기', 'Show more places')}
+        <main className="places-layout">
+          <div className="places-map-area" inert={fullDetail}>
+            <PlaceMap
+              places={regionPlaces}
+              selectedId={selection?.place_id}
+              coords={coords}
+              region={region}
+              center={PLACE_REGIONS[region].center}
+              locateRequest={locateRequest}
+              followLocation={!params.has('region') || locateRequest > 0}
+              onSelect={(id) => changeView({ id })}
+            />
+            <label className="places-region">
+              <span>{t('지역', 'Region')}</span>
+              <select aria-label={t('관광 지역', 'Places region')} value={region} onChange={chooseRegion}>
+                {Object.entries(PLACE_REGIONS).map(([key, { label }]) => (
+                  <option value={key} key={key}>{t(...label)}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="places-icon places-locate"
+              disabled={status === 'pending'}
+              aria-label={t('내 위치 갱신', 'Find my location')}
+              onClick={showLocation}
+            >
+              <Icon name="focus" />
+            </button>
+            {locateRequest > 0 && <LocationStatus status={status} />}
+          </div>
+          <section
+            className="places-sheet"
+            data-expanded={expanded}
+            data-selection={Boolean(selection)}
+            aria-label={selection ? t(selection.name, selection.name_en) : t('지도 관광지 목록', 'Places on the map')}
           >
-            <span aria-hidden="true">+</span>
-            <span className="map-more-text">{t('더보기', 'Show more')}</span>
-          </button>
-        )}
-      </main>
+            <div className="places-sheet-toolbar">
+              <button
+                type="button"
+                className="places-grab"
+                aria-expanded={expanded}
+                aria-label={expanded ? collapseLabel : expandLabel}
+                onPointerDown={dragStart}
+                onPointerUp={dragEnd}
+                onPointerCancel={() => { gesture.current = null }}
+                onClick={toggleSheet}
+              />
+              {selection && (
+                <button
+                  type="button"
+                  className="places-icon places-close"
+                  aria-label={t('장소 상세 닫기', 'Close place details')}
+                  onClick={() => changeView()}
+                >
+                  <Icon name="close" />
+                </button>
+              )}
+            </div>
+            <div className="places-sheet-scroll" ref={sheetContent}>
+              {sheetBody}
+            </div>
+          </section>
+        </main>
+      </div>
       <BottomNav />
     </>
   )

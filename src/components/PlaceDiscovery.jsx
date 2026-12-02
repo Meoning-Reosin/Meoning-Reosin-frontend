@@ -1,0 +1,216 @@
+import { useId, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useLanguage } from '../i18n/LanguageContext.jsx'
+import useBookmark from '../lib/useBookmark.js'
+import CardRail from './CardRail.jsx'
+import Icon from './icons.jsx'
+import Photo from './Photo.jsx'
+
+const TOPIC_PREVIEW_COUNT = 3
+
+const PLACE_RANKS = [
+  { key: 'recent', title: ['지금 인기', 'Trending now'], count: 'recent_bookmark_count' },
+  { key: 'saved', title: ['찜 수 많은', 'Most saved'], count: 'bookmark_count' },
+  { key: 'courses', title: ['코스 저장 수 많은', 'Most saved in walks'], count: 'saved_course_count' },
+]
+
+// 관광지 API의 category_id를 화면의 주제 그룹에 연결한다.
+const PLACE_THEMES = [
+  {
+    key: 'era',
+    title: ['시대', 'Era'],
+    intro: [
+      '조선부터 개화기와 독립운동까지, 시대가 바뀌는 풍경을 만나보세요.',
+      'Walk from Joseon through the Enlightenment era and the independence movement.',
+    ],
+    groups: [
+      {
+        ids: [1],
+        title: ['조선', 'Joseon'],
+        description: ['왕조가 세운 도시의 모습을 둘러보세요.', 'Explore the city shaped by a dynasty.'],
+      },
+      {
+        ids: [2, 3],
+        title: ['개화기·대한제국', 'Enlightenment era and Korean Empire'],
+        description: ['근대가 시작된 거리의 흔적을 따라가 보세요.', 'Follow the traces of early modern history.'],
+      },
+      {
+        ids: [4],
+        title: ['독립운동', 'Independence movement'],
+        description: ['독립운동의 이야기가 남은 자리를 만나보세요.', 'Visit places that hold stories of independence.'],
+      },
+    ],
+  },
+  {
+    key: 'religion',
+    title: ['종교', 'Religion'],
+    intro: ['서로 다른 믿음이 도시에 남긴 이야기를 따라 걸어보세요.', 'Explore what different faiths left in the city.'],
+    groups: [
+      {
+        ids: [6],
+        title: ['종교와 교육의 흔적', 'Faith and education'],
+        description: ['신앙과 배움의 역사가 남은 장소를 만나보세요.', 'See how faith and education shaped these places.'],
+      },
+    ],
+  },
+  {
+    key: 'architecture',
+    title: ['건물', 'Architecture'],
+    intro: ['시대에 따라 달라진 건물의 모습과 쓰임을 비교해 보세요.', 'Compare how buildings looked and were used across eras.'],
+    groups: [
+      {
+        ids: [1],
+        title: ['조선의 건축', 'Joseon architecture'],
+        description: ['도시의 상징이 된 건축을 살펴보세요.', 'Look at the buildings that became symbols of the city.'],
+      },
+      {
+        ids: [5],
+        title: ['근대 건축', 'Modern architecture'],
+        description: ['거리 곳곳에 남아 있는 근대 건축을 만나보세요.', 'Discover the modern buildings preserved in the city.'],
+      },
+    ],
+  },
+]
+
+function hasPlaceInGroup(place, group) {
+  return place.categories?.some((category) => group.ids.includes(category.category_id))
+}
+
+function PlaceCard({ place, ranked = false, onBookmarkChange }) {
+  const { t } = useLanguage()
+  const name = t(place.name, place.name_en)
+  const detail = '/places/' + place.place_id
+  const bookmark = useBookmark(place, { next: '/places', onChange: onBookmarkChange })
+  const bookmarkLabel = bookmark.saved ? t('찜 해제', 'remove save') : t('찜하기', 'save')
+  const categories = (place.categories ?? []).slice(0, 2).map((category) => category.name)
+
+  return (
+    <article className={ranked ? 'places-rank-card' : 'places-theme-card'}>
+      <Link className="places-card-photo" to={detail} aria-label={name}>
+        <Photo src={place.thumbnail_url} label={name} />
+      </Link>
+      <div className="places-card-caption">
+        <Link to={detail}><h3>{name}</h3></Link>
+        <small>{place.area}</small>
+        {!ranked && categories.length > 0 && <p>{categories.join(' · ')}</p>}
+      </div>
+      <button
+        type="button"
+        className="places-icon places-heart"
+        aria-label={name + ' ' + bookmarkLabel}
+        disabled={bookmark.busy}
+        aria-pressed={bookmark.saved}
+        onClick={bookmark.toggle}
+      >
+        <Icon name="heart" />
+      </button>
+    </article>
+  )
+}
+
+function TopicGroup({ group, onBookmarkChange }) {
+  const { t } = useLanguage()
+  const listId = useId()
+  const [expanded, setExpanded] = useState(false)
+  const hasMore = group.places.length > TOPIC_PREVIEW_COUNT
+  const visiblePlaces = expanded ? group.places : group.places.slice(0, TOPIC_PREVIEW_COUNT)
+
+  return (
+    <section className="places-topic-group">
+      <h3>{t(...group.title)}</h3>
+      <p className="places-note">{t(...group.description)}</p>
+      <div id={listId} className="places-topic-cards">
+        {visiblePlaces.map((place) => (
+          <PlaceCard key={place.place_id} place={place} onBookmarkChange={onBookmarkChange} />
+        ))}
+      </div>
+      {hasMore && (
+        <button
+          type="button"
+          className="places-more places-topic-more"
+          aria-controls={listId}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? t('접기', 'Show less') : t('+ 더보기', '+ Show more')}
+        </button>
+      )}
+    </section>
+  )
+}
+
+export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChange }) {
+  const { t, lang } = useLanguage()
+  const useKorean = lang !== 'en'
+  const [rank, setRank] = useState('recent')
+  const [theme, setTheme] = useState('era')
+  const rankField = PLACE_RANKS.find((option) => option.key === rank).count
+  const rankAvailable = rankField === 'bookmark_count' || places.every(
+    (place) => Number.isInteger(place[rankField]) && place[rankField] >= 0,
+  )
+  const orderBy = rankAvailable ? rankField : 'bookmark_count'
+  const ranked = places.toSorted((a, b) =>
+    (b[orderBy] ?? 0) - (a[orderBy] ?? 0)
+    || t(a.name, a.name_en).localeCompare(t(b.name, b.name_en), useKorean ? 'ko' : 'en'),
+  ).slice(0, 3)
+  const dateFormat = new Intl.DateTimeFormat(useKorean ? 'ko-KR' : 'en', {
+    dateStyle: 'medium',
+    timeZone: 'Asia/Seoul',
+  })
+  const freshness = rankAvailable && places.length && updatedAt && Number.isFinite(Date.parse(updatedAt))
+    ? dateFormat.format(new Date(updatedAt)) : null
+  const activeTheme = PLACE_THEMES.find((option) => option.key === theme)
+  const groups = activeTheme.groups.map((group) => ({
+    ...group,
+    places: places.filter((place) => hasPlaceInGroup(place, group)),
+  })).filter((group) => group.places.length)
+
+  return (
+    <>
+      <section className="places-discovery" aria-labelledby="places-rank">
+        <div className="places-section-heading">
+          <h2 id="places-rank">{t(area[0] + ' 많이 찾는 장소', 'Popular in ' + area[1])}</h2>
+          {freshness && <small>{freshness} {t('업데이트', 'updated')}</small>}
+          {!rankAvailable && (
+            <small role="status" title={t('집계 준비 중이라 누적 찜 순으로 표시해요.', 'Showing total saves while this ranking is prepared.')}>
+              {t('누적 찜 기준', 'Total saves')}
+            </small>
+          )}
+        </div>
+        <div className="places-chips" aria-label={t('인기 장소 기준', 'Place ranking')}>
+          {PLACE_RANKS.map((option) => (
+            <button
+              type="button"
+              key={option.key}
+              aria-pressed={rank === option.key}
+              onClick={() => setRank(option.key)}
+            >
+              {t(...option.title)}
+            </button>
+          ))}
+        </div>
+        {ranked.length ? <div className="places-rank-grid">
+          {ranked.map((place) => (
+            <PlaceCard key={place.place_id} place={place} ranked onBookmarkChange={onBookmarkChange} />
+          ))}
+        </div> : <p className="places-note">{t('이 지역에 등록된 관광지가 없어요.', 'There are no listed places in this area.')}</p>}
+      </section>
+      <section className="places-discovery places-topics" aria-labelledby="places-topics">
+        <h2 id="places-topics">{t('주제별로 둘러보기', 'Browse by theme')}</h2>
+        <div className="places-chips" aria-label={t('추천 주제', 'Themes')}>
+          {PLACE_THEMES.map((option) => (
+            <button type="button" key={option.key} aria-pressed={theme === option.key} onClick={() => setTheme(option.key)}>
+              {t(...option.title)}
+            </button>
+          ))}
+        </div>
+        <p className="places-note">{t(...activeTheme.intro)}</p>
+        {groups.length ? <CardRail key={theme}>
+          {groups.map((group) => (
+            <TopicGroup key={group.title[0]} group={group} onBookmarkChange={onBookmarkChange} />
+          ))}
+        </CardRail> : <p className="places-note">{t('이 주제에 해당하는 관광지가 없어요.', 'There are no places for this theme.')}</p>}
+      </section>
+    </>
+  )
+}
