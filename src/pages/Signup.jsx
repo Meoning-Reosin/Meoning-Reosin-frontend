@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router-dom'
 import { signup } from '../api/auth.js'
 import { takeLoginNext, useAuth } from '../auth/AuthContext.jsx'
 import ConsentChecks, { consentBody, initialConsents } from '../components/ConsentChecks.jsx'
-import Header from '../components/Header.jsx'
+import AuthPage from '../components/AuthPage.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { authErrorMessage } from '../lib/authText.js'
 import notify from '../lib/notify.js'
@@ -46,29 +46,28 @@ export default function Signup() {
   }
 
   return (
-    <>
-      <Header />
-      <main className="pad bottomspace">
-        <h1>{t('체험 시작하기', 'Start your walk')}</h1>
-        <p>{t('약관에 동의하면 가입이 끝나요.', 'Agree to the terms to finish joining.')}</p>
-
-        <label className="sw-field">
-          <span className="small">{t('닉네임 (비우면 계정 이름, 2~20자)', 'Nickname (blank = account name, 2–20 chars)')}</span>
+    <AuthPage
+      title={t('가입 마치기', 'Finish signing up')}
+      description={t('약관에 동의하면 가입이 끝나요.', 'Agree to the terms to finish joining.')}
+    >
+      <div className="s25-auth-form">
+        <label className="s25-auth-field">
+          <span>{t('닉네임 (비우면 계정 이름, 2~20자)', 'Nickname (blank = account name, 2–20 chars)')}</span>
           <input
             type="text"
-            className="search"
+            autoComplete="nickname"
             maxLength={20}
             value={form.nickname}
             onChange={(event) => set('nickname')(event.target.value)}
           />
         </label>
-
-        <ConsentChecks form={form} set={set} />
-
-        <button className="primary" disabled={!canSubmit} onClick={submit}>
+        <div className="s25-auth-consents">
+          <ConsentChecks form={form} set={set} />
+        </div>
+        <button className="primary" type="button" disabled={!canSubmit} onClick={submit}>
           {busy ? t('가입하는 중…', 'Joining…') : t('동의하고 시작하기', 'Agree and start')}
         </button>
-      </main>
-    </>
+      </div>
+    </AuthPage>
   )
 }

@@ -7,7 +7,10 @@ import useHaechiChat from '../lib/useHaechiChat.js'
 import HaechiLauncher from './HaechiLauncher.jsx'
 import HaechiPanel from './HaechiPanel.jsx'
 
-const HIDDEN_ON = ['/opening', '/language', '/location', '/privacy-consent']
+const HIDDEN_ON = [
+  '/opening', '/language', '/location', '/privacy-consent',
+  '/login', '/login/done', '/login/reset', '/signup', '/signup/email',
+]
 
 export default function Haechi({ open, onOpen, onClose }) {
   const { pathname } = useLocation()

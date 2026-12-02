@@ -68,7 +68,7 @@ export function MenuButton({ className = 'icon' }) {
   )
 }
 
-export default function Header({ title = '', logo = true, menu = false, home = false, isHome = false, bell = true }) {
+export default function Header({ title = '', logo = true, menu = false, home = false, isHome = false, bell = true, onBack }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const goBack = useGoBack()
@@ -79,7 +79,7 @@ export default function Header({ title = '', logo = true, menu = false, home = f
       {isHome ? (
         <span aria-hidden="true"></span>
       ) : (
-        <button className="icon" aria-label={t('뒤로', 'Back')} onClick={goBack}>
+        <button className="icon" aria-label={t('뒤로', 'Back')} onClick={onBack ?? goBack}>
           <Icon name="back" />
         </button>
       )}

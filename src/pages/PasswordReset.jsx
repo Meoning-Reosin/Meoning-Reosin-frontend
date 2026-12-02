@@ -1,17 +1,12 @@
-/**
- * 비밀번호 찾기 (이메일 가입 회원). 주소: /login/reset
- * 1단계: 이메일 → POST /auth/email/password-reset/code
- *        가입하지 않은 이메일이어도 똑같이 "보냈어요"라고 답한다 (가입 여부를 알 수 없게).
- * 2단계: 코드 + 새 비밀번호 → POST /auth/email/password-reset → 모든 기기 로그아웃 → 로그인 화면으로
- */
+/** 이메일 계정의 비밀번호 재설정. 코드 요청, 새 비밀번호, 완료 화면 순서로 표시한다. */
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { resetPassword, sendResetCode } from '../api/auth.js'
-import Header from '../components/Header.jsx'
+import { AuthCodeField, AuthEmailField, AuthNewPasswordFields } from '../components/AuthFields.jsx'
+import AuthPage from '../components/AuthPage.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { authErrorMessage, isValidPassword, PASSWORD_RULE } from '../lib/authText.js'
-import notify from '../lib/notify.js'
-import useCodeCooldown from '../lib/useCodeCooldown.js'
+import { authErrorMessage, isValidPassword } from '../lib/authText.js'
+import useEmailCode from '../lib/useEmailCode.js'
 
 export default function PasswordReset() {
   const { t } = useLanguage()
@@ -24,24 +19,23 @@ export default function PasswordReset() {
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const [cooldown, setCooldown] = useCodeCooldown()
+  const { request, remaining, cooldown } = useEmailCode(email.trim(), sendResetCode)
+  const verifying = step === 'verify'
+  const canSubmit = /^\d{6}$/.test(code) && isValidPassword(password) && password === confirm && !busy
+  const actionLabel = verifying ? t('비밀번호 변경', 'Change password') : t('이메일 인증번호 받기', 'Get email verification code')
+  const pendingLabel = verifying ? t('바꾸는 중…', 'Saving…') : t('보내는 중…', 'Sending…')
 
-  const passwordOk = isValidPassword(password)
-  const canSubmit = /^\d{6}$/.test(code) && passwordOk && password === confirm && !busy
-
-  async function sendCode(event) {
+  async function requestCode(event) {
     event?.preventDefault()
+    if (busy || !email.trim()) return
     setBusy(true)
     setMessage('')
     try {
-      await sendResetCode(email.trim())
-      setStep('form')
-      setCooldown(60)
+      const rateLimit = await request()
+      if (rateLimit) setMessage(authErrorMessage(rateLimit, t))
+      else setCode('')
+      setStep('verify')
     } catch (error) {
-      if (error.code === 'EMAIL_CODE_TOO_SOON') {
-        setStep('form')
-        setCooldown(error.detail?.retry_after ?? 60)
-      }
       setMessage(authErrorMessage(error, t))
     } finally {
       setBusy(false)
@@ -50,119 +44,105 @@ export default function PasswordReset() {
 
   async function submit(event) {
     event.preventDefault()
+    if (!canSubmit) return
     setBusy(true)
     setMessage('')
     try {
       await resetPassword(email.trim(), code, password)
-      notify(t('비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.', 'Password changed. Sign in with your new password.'))
-      navigate('/login', { replace: true, state: location.state })
+      setCode('')
+      setPassword('')
+      setConfirm('')
+      setStep('done')
     } catch (error) {
-      setBusy(false)
       setMessage(authErrorMessage(error, t))
+    } finally {
+      setBusy(false)
     }
   }
 
+  function editEmail() {
+    if (busy) return
+    setCode('')
+    setPassword('')
+    setConfirm('')
+    setMessage('')
+    setStep('email')
+  }
+
+  function backToLogin() {
+    navigate('/login', { replace: true, state: location.state })
+  }
+
+  if (step === 'done') {
+    return (
+      <AuthPage
+        title={t('비밀번호를 변경했어요', 'Password changed')}
+        description={t('새 비밀번호로 로그인해 주세요.', 'Sign in with your new password.')}
+        recovery
+        onBack={backToLogin}
+      >
+        <button className="primary" type="button" onClick={backToLogin}>
+          {t('로그인으로 돌아가기', 'Back to sign in')}
+        </button>
+      </AuthPage>
+    )
+  }
+
   return (
-    <>
-      <Header />
-      <main className="pad bottomspace">
-        <h1>{t('비밀번호 찾기', 'Reset password')}</h1>
+    <AuthPage
+      title={verifying ? t('새 비밀번호 설정', 'Set a new password') : t('비밀번호 찾기', 'Find password')}
+      description={verifying
+        ? t(
+            `${email.trim()}(으)로 이메일 가입한 계정이 있으면 인증번호를 보냈어요.`,
+            `If ${email.trim()} has an email account, we sent a verification code.`,
+          )
+        : t('이메일로 가입했다면, 가입한 이메일을 입력하세요.', 'If you signed up with email, enter that email address.')}
+      recovery
+      onBack={verifying ? editEmail : undefined}
+    >
+      <ol className="s25-auth-progress" aria-label={t('비밀번호 찾기 진행 단계', 'Password recovery progress')}>
+        <li aria-current={verifying ? undefined : 'step'}>{t('이메일 입력', 'Email address')}</li>
+        <li aria-current={verifying ? 'step' : undefined}>
+          {t('인증 · 비밀번호 변경', 'Verify and change password')}
+        </li>
+      </ol>
 
-        {message && (
-          <p className="auth-message" role="alert">
-            {message}
-          </p>
-        )}
+      <form className="s25-auth-form" onSubmit={verifying ? submit : requestCode}>
+        {verifying ? (
+          <>
+            <AuthCodeField
+              code={code}
+              onChange={setCode}
+              remaining={remaining}
+              cooldown={cooldown}
+              busy={busy}
+              onResend={requestCode}
+            />
+            <AuthNewPasswordFields
+              password={password}
+              confirmation={confirm}
+              onPassword={setPassword}
+              onConfirmation={setConfirm}
+              recovery
+            />
+          </>
+        ) : <AuthEmailField value={email} onChange={setEmail} disabled={busy} />}
 
-        {step === 'email' ? (
-          <form className="auth-form" onSubmit={sendCode}>
-            <p>
-              {t(
-                '이메일로 가입했다면, 가입한 이메일로 재설정 코드를 보내 드려요.',
-                'If you signed up with email, we’ll send a reset code to that address.',
-              )}
-            </p>
-            <label className="sw-field">
-              <span className="small">{t('이메일', 'Email')}</span>
-              <input
-                type="email"
-                className="search"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </label>
-            <button className="primary" type="submit" disabled={busy || !email.trim()}>
-              {busy ? t('보내는 중…', 'Sending…') : t('재설정 코드 받기', 'Send reset code')}
-            </button>
-          </form>
+        {message && <p className="s25-auth-error" role="alert">{message}</p>}
+        <button className="primary" type="submit" disabled={verifying ? !canSubmit : busy || !email.trim()}>
+          {busy ? pendingLabel : actionLabel}
+        </button>
+      </form>
+
+      <div className="s25-auth-links">
+        {verifying ? (
+          <button className="s25-auth-text" type="button" disabled={busy} onClick={editEmail}>
+            {t('이메일 다시 입력', 'Enter another email')}
+          </button>
         ) : (
-          <form className="auth-form" onSubmit={submit}>
-            <p>
-              {t(
-                `${email.trim()}(으)로 가입한 계정이 있으면 코드를 보냈어요. 메일이 안 오면 가입한 이메일이 맞는지, 소셜 로그인으로 가입하지 않았는지 확인해 주세요.`,
-                `If ${email.trim()} has an email account, we sent a code. No email? Check the address, or whether you signed up with a social account.`,
-              )}
-            </p>
-            <div className="auth-code-row">
-              <button type="button" className="linkbtn inline" disabled={busy || cooldown > 0} onClick={() => sendCode()}>
-                {cooldown > 0 ? t(`다시 받기 (${cooldown}초)`, `Resend (${cooldown}s)`) : t('코드 다시 받기', 'Resend code')}
-              </button>
-              <button type="button" className="linkbtn inline" onClick={() => setStep('email')}>
-                {t('이메일 바꾸기', 'Change email')}
-              </button>
-            </div>
-            <label className="sw-field">
-              <span className="small">{t('재설정 코드 (6자리)', 'Reset code (6 digits)')}</span>
-              <input
-                type="text"
-                className="search"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
-              />
-            </label>
-            <label className="sw-field">
-              <span className="small">{t('새 비밀번호', 'New password')} · {PASSWORD_RULE(t)}</span>
-              <input
-                type="password"
-                className="search"
-                autoComplete="new-password"
-                maxLength={64}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </label>
-            {password && !passwordOk && <p className="small auth-hint">{PASSWORD_RULE(t)}</p>}
-            <label className="sw-field">
-              <span className="small">{t('새 비밀번호 확인', 'Confirm new password')}</span>
-              <input
-                type="password"
-                className="search"
-                autoComplete="new-password"
-                maxLength={64}
-                value={confirm}
-                onChange={(event) => setConfirm(event.target.value)}
-              />
-            </label>
-            {confirm && password !== confirm && (
-              <p className="small auth-hint">{t('비밀번호가 서로 달라요.', 'Passwords don’t match.')}</p>
-            )}
-            <button className="primary" type="submit" disabled={!canSubmit}>
-              {busy ? t('바꾸는 중…', 'Saving…') : t('비밀번호 바꾸기', 'Change password')}
-            </button>
-          </form>
+          <Link to="/login" state={location.state}>{t('로그인 화면으로', 'Back to sign in')}</Link>
         )}
-
-        <div className="auth-links">
-          <Link to="/login" state={location.state}>
-            {t('로그인 화면으로', 'Back to sign in')}
-          </Link>
-        </div>
-      </main>
-    </>
+      </div>
+    </AuthPage>
   )
 }
