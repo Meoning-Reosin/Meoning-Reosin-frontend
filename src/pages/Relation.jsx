@@ -3,9 +3,10 @@
  * 데이터: GET /places/{id}/relations/{target} (API 19)
  *   지금은 백엔드가 공통 카테고리와 장소 소개로 만든 설명이다. RAG가 붙어도 응답 모양은 같다.
  *   is_fallback 이면 설명을 만들지 못해 다음 장소 대본의 첫 문장을 보낸 것이다.
+ *   S14에서 칩을 고른 채 들어오면 주소 뒤에 ?chip_axis=…&chip_tag=… 가 붙고, 그대로 API 19에 넘긴다.
  */
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getRelation } from '../api/recommendations.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
@@ -17,22 +18,25 @@ import { crowdLabel } from '../lib/crowd.js'
 export default function Relation() {
   const { lang, t } = useLanguage()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { requireLogin } = useAuth()
   const { placeId, targetId } = useParams()
+  const [searchParams] = useSearchParams()
+  const chipAxis = searchParams.get('chip_axis') || undefined
+  const chipTag = searchParams.get('chip_tag') || undefined
   const [state, setState] = useState({ key: null, data: null, error: null })
   const [picking, setPicking] = useState(false)
-  const key = `${placeId}|${targetId}|${lang}`
+  const key = `${placeId}|${targetId}|${lang}|${chipAxis}|${chipTag}`
 
   useEffect(() => {
     let cancelled = false
-    getRelation(placeId, targetId)
+    getRelation(placeId, targetId, { chip_axis: chipAxis, chip_tag: chipTag })
       .then((data) => !cancelled && setState({ key, data, error: null }))
       .catch((error) => !cancelled && setState({ key, data: null, error }))
     return () => {
       cancelled = true
     }
-  }, [placeId, targetId, key])
+  }, [placeId, targetId, chipAxis, chipTag, key])
 
   const ready = state.key === key
   const data = ready ? state.data : null
@@ -80,7 +84,7 @@ export default function Relation() {
             <button className="outline" onClick={() => navigate(`/places?focus=${data.to_place.place_id}`)}>
               {t('지도에서 보기', 'View on map')}
             </button>
-            <button className="outline" onClick={() => requireLogin(pathname) && setPicking(true)}>
+            <button className="outline" onClick={() => requireLogin(pathname + search) && setPicking(true)}>
               {t('일정에 담기', 'Add to walk')}
             </button>
             <button className="primary" onClick={() => navigate(`/places/${data.to_place.place_id}`)}>

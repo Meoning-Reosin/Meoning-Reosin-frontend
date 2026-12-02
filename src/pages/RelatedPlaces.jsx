@@ -2,9 +2,11 @@
  * S14 다음 장소 추천. 주소: /places/3/related
  *   기준 장소 카드 → 카테고리 칩 · 남은 시간 → 추천 장소 카드들
  * 데이터: GET /places/{id}/recommendations (API 18)
- *   - 칩: 기준 장소의 카테고리. 시대·건물·종교 칩은 연관도 순, 지역 칩은 가까운 순 (백엔드가 정렬)
+ *   - 칩: 백엔드가 주는 filters (AI 태그 칩 → 지역 칩). 누르면 axis·tag를 chip_axis·chip_tag로 보낸다.
+ *     시대·건물·종교 칩은 연관도 순, 지역 칩은 가까운 순 (백엔드가 정렬)
  *   - 남은 시간: 도보 + 관람 시간이 그 안에 드는 장소만
  * 카드에서 바로 ♥ 찜, 일정 담기 (11/27 프로토타입 피드백). 연관성 문구를 누르면 S15(/places/3/related/5).
+ *   S15로 갈 때 고른 칩을 주소 뒤(?chip_axis=…&chip_tag=…)에 붙여, 그 칩 관점의 설명을 받게 한다.
  */
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -21,26 +23,33 @@ import useBookmark from '../lib/useBookmark.js'
 
 const TIME_OPTIONS = [30, 60, 90, 120, 180] // 남은 여행 시간(분). '' = 상관없음
 
+// 칩 하나를 구별하는 값. 지역 칩은 tag가 없으므로 이름으로 구별한다.
+const chipKey = (chip) => (chip ? `${chip.axis}|${chip.tag ?? chip.name}` : '')
+
+// API 18·19에 보낼 칩 쿼리. 지역 칩은 tag 없이 axis만 보낸다.
+const chipQuery = (chip) => (chip ? { chip_axis: chip.axis, chip_tag: chip.tag ?? undefined } : {})
+
 export default function RelatedPlaces() {
   const { lang, t } = useLanguage()
   const { user } = useAuth()
   const { placeId } = useParams()
-  const [filter, setFilter] = useState(null) // null = 전체, 아니면 category_id
+  const [filter, setFilter] = useState(null) // null = 전체, 아니면 누른 칩 ({axis, tag, name})
   const [minutes, setMinutes] = useState('')
   const [picking, setPicking] = useState(null) // 일정에 담을 place_id
   const [state, setState] = useState({ key: null, data: null, error: null })
   // user?.id: 로그인·로그아웃하면 찜 여부를 다시 받는다.
-  const key = `${placeId}|${lang}|${filter}|${minutes}|${user?.id}`
+  const key = `${placeId}|${lang}|${chipKey(filter)}|${minutes}|${user?.id}`
 
   useEffect(() => {
     let cancelled = false
-    getRecommendations(placeId, { category_id: filter, remaining_minutes: minutes || undefined })
+    getRecommendations(placeId, { ...chipQuery(filter), remaining_minutes: minutes || undefined })
       .then((data) => !cancelled && setState({ key, data, error: null }))
       .catch((error) => !cancelled && setState({ key, data: null, error }))
     return () => {
       cancelled = true
     }
-  }, [placeId, filter, minutes, key])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- filter는 key(chipKey)로 비교한다
+  }, [placeId, minutes, key])
 
   const ready = state.key === key
   // 칩을 바꿔 다시 받는 동안에도 이전 화면(기준 장소·칩)은 그대로 둔다.
@@ -48,6 +57,7 @@ export default function RelatedPlaces() {
   const error = ready ? state.error : null
   const base = data?.base_place
   const here = `/places/${placeId}/related`
+  const relationSearch = filter ? `?${new URLSearchParams(Object.entries(chipQuery(filter)).filter(([, v]) => v))}` : ''
 
   return (
     <>
@@ -73,7 +83,7 @@ export default function RelatedPlaces() {
                 <h3>{t(base.name, base.name_en)}</h3>
                 <div className="plain-tags">
                   {data.filters.map((c) => (
-                    <span key={c.category_id}>#{c.name}</span>
+                    <span key={chipKey(c)}>#{c.name}</span>
                   ))}
                 </div>
               </div>
@@ -85,10 +95,10 @@ export default function RelatedPlaces() {
               </button>
               {data.filters.map((c) => (
                 <button
-                  key={c.category_id}
-                  className={`chip ${filter === c.category_id ? 'active' : ''}`}
-                  aria-pressed={filter === c.category_id}
-                  onClick={() => setFilter(c.category_id)}
+                  key={chipKey(c)}
+                  className={`chip ${chipKey(filter) === chipKey(c) ? 'active' : ''}`}
+                  aria-pressed={chipKey(filter) === chipKey(c)}
+                  onClick={() => setFilter(c)}
                 >
                   {c.name}
                 </button>
@@ -113,7 +123,14 @@ export default function RelatedPlaces() {
             </div>
 
             {data.items.map((item) => (
-              <RecommendationCard key={item.place_id} item={item} baseId={base.place_id} next={here} onPick={setPicking} />
+              <RecommendationCard
+                key={item.place_id}
+                item={item}
+                baseId={base.place_id}
+                next={here}
+                relationSearch={relationSearch}
+                onPick={setPicking}
+              />
             ))}
             {!data.items.length && (
               <p>{t('조건에 맞는 장소가 없습니다. 칩이나 남은 시간을 바꿔 주세요.', 'No matches. Try another filter or time.')}</p>
@@ -127,7 +144,7 @@ export default function RelatedPlaces() {
   )
 }
 
-function RecommendationCard({ item, baseId, next, onPick }) {
+function RecommendationCard({ item, baseId, next, relationSearch, onPick }) {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const { requireLogin } = useAuth()
@@ -169,7 +186,7 @@ function RecommendationCard({ item, baseId, next, onPick }) {
         )}
         <button
           style={{ padding: '14px 0', textAlign: 'left', width: '100%' }}
-          onClick={() => navigate(`/places/${baseId}/related/${item.place_id}`)}
+          onClick={() => navigate(`/places/${baseId}/related/${item.place_id}${relationSearch}`)}
         >
           <div className="relation-caption">{t('기준 장소와의 역사적 연관성', 'Historical connection')}</div>
           <div className="quote">{item.relation_summary}　›</div>
