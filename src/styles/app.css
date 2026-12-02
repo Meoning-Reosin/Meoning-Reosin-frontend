@@ -255,9 +255,6 @@ html:has(.sw-category-panel[open]) {
 .coach-actions{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;margin-top:9px}
 .coach-actions input{accent-color:var(--green)}
 .coach-dialog .primary{margin:2px 0;width:100%}
-#haechi.haechi{width:53px;height:53px;border-radius:50%;border:2px solid var(--paper);padding:0;background:var(--green);overflow:hidden;box-shadow:0 4px 16px #29251f35;touch-action:none;z-index:75}
-#haechi img{display:block;height:100%;width:100%;object-fit:cover}
-#haechiDock{position:fixed;z-index:74;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:white;background:var(--seal);font-size:27px;pointer-events:none}
 .sw-bot-head{width:63px;height:63px;border-radius:50%;display:block;margin:4px 0}
 .sw-qna{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 15px}
 .sw-qna button{font-size:13px}
@@ -331,9 +328,6 @@ h1,h2,h3{line-height:1.43}
 .map-place .map-focus svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5}
 .map-readout{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .map-readout button{min-height:38px;color:var(--green);flex-shrink:0}
-#haechi.haechi{width:58px;height:72px;border:0;border-radius:0;overflow:visible;box-shadow:none;background:transparent;align-content:start;gap:1px}
-#haechi.haechi img{width:49px;height:49px;border:2px solid var(--paper);border-radius:50%;box-shadow:0 3px 12px #29251f34}
-#haechi .haechi-label{border-radius:13px;color:var(--paper);background:var(--green);font-size:10px;line-height:1;padding:4px 7px;white-space:nowrap}
 .detail-audio{padding:6px 13px!important;margin:10px var(--gutter) 5px!important;border:1px solid var(--line);border-radius:10px}
 .detail-audio .audio{padding:0!important;min-height:34px;gap:9px}
 .detail-audio .audio button#play{width:34px!important;height:34px!important;min-height:34px;font-size:13px;padding:0}
@@ -385,26 +379,6 @@ h1,h2,h3{line-height:1.43}
 .sw-more-card strong{font-size:25px;line-height:1.2;font-weight:400}
 .sw-location-consent .geo-symbol{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;color:var(--green);background:#eaece0;margin-bottom:12px}
 .sw-location-consent .geo-symbol svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5}
-#haechiPanel{
- position:fixed;z-index:85;right:max(12px,calc((100vw - var(--app-width))/2 + 12px));
- bottom:calc(var(--haechi-lift,0px) + var(--haechi-gap,var(--tab-safe)) + 10px);
- width:min(365px,calc(100vw - 24px));max-height:min(430px,calc(var(--haechi-visible,100dvh) - var(--haechi-gap,var(--tab-safe)) - 28px));
- display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:17px;
- color:var(--ink);box-shadow:0 11px 42px #29251f38;overflow:hidden
-}
-.haechi-panel-head{display:flex;align-items:center;gap:9px;padding:9px 12px;background:#eeeae0;border-bottom:1px solid var(--line)}
-.haechi-panel-head img{width:34px;height:34px;border-radius:50%;object-fit:cover}
-.haechi-panel-head h2{font-size:16px;margin:0}
-.haechi-panel-head button{margin-left:auto;min-width:40px;min-height:36px;font-size:24px;line-height:1}
-#haechiPanel .haechi-panel-scroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 12px}
-.haechi-panel-scroll .bubble{max-width:96%;font-size:13px;line-height:1.55;padding:8px 10px;margin-bottom:5px}
-.haechi-panel-scroll .bubble.mine{margin-left:auto;width:fit-content;max-width:85%}
-.haechi-questions{display:flex;gap:5px;padding:6px 12px 0;overflow:auto;scrollbar-width:none}
-.haechi-questions button{font-size:12px;min-height:34px;border-radius:12px}
-.haechi-panel-reply{display:block;color:var(--green);text-decoration:underline;padding:4px 0 0;font-size:12px;font-weight:600}
-#haechiPanel .sw-search{margin:8px 11px 11px;flex:none;min-height:46px}
-#haechiPanel .sw-search button,#haechiPanel .sw-search input{height:44px}
-#haechiPanel .sw-search input{font-size:16px}
 .sw-map-wrap{isolation:isolate}
 #screen .map-end{width:calc(100% - 58px)}
 .sw-home .sw-section>.sw-title,.sw-home .sw-section:last-child>.sw-title{padding-right:52px}
@@ -499,21 +473,6 @@ h1,h2,h3{line-height:1.43}
 .heritage-pin svg{width:26px;height:30px;display:block}
 .heritage-pin.selected{color:var(--seal)}
 #screen:has(>.sw-tabs) > .sw-map-page{padding-bottom:88px}
-/* Haechi */
-#haechiPanel{
-  width:min(416px,calc(100vw - 22px));height:calc(var(--haechi-visible,100dvh) * .667);
-  max-height:calc(var(--haechi-visible,100dvh) - var(--haechi-gap,var(--tab-safe)) - 24px);
-}
-#haechiPanel.expanded{
-  width:min(456px,calc(100vw - 16px));height:calc(var(--haechi-visible,100dvh) * .92);
-}
-.haechi-panel-head{gap:9px;padding:10px 13px}
-.haechi-panel-head h2{font-size:19px}
-.haechi-panel-head button{margin-left:0}
-.haechi-panel-head .haechi-resize{display:grid;place-items:center;margin-left:auto;border-radius:8px;min-width:40px;min-height:40px}
-.haechi-panel-head .haechi-resize svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.haechi-panel-head .haechi-resize[aria-pressed=true]{background:#e0dacd}
-.haechi-panel-scroll .bubble{font-size:15px;line-height:1.55;padding:10px 12px}
 /* Onboarding */
 .coach-spot{border:1px solid #e2c79b;box-shadow:0 0 0 200vmax #1d1a14d6,0 0 14px #e7ba8d41;border-radius:12px}
 .coach-dialog{
@@ -597,17 +556,6 @@ h1,h2,h3{line-height:1.43}
 .sw-home .sw-carousel .sw-side-arrow.prev{left:0}
 .sw-home .sw-carousel .sw-side-arrow.next{right:0}
 .sw-home .sw-carousel .sw-banner-counter{right:var(--gutter)}
-#haechiPanel .haechi-questions{
-  flex:0 0 auto;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;
-  gap:5px;padding:5px 11px 1px;max-height:calc(var(--haechi-visible,100dvh) * .25);
-  overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;
-}
-#haechiPanel .haechi-questions button{
-  flex:0 0 auto;min-width:0;max-width:100%;padding:5px 9px;margin:0;
-  white-space:normal;text-align:left;word-break:keep-all;overflow-wrap:anywhere;
-  min-height:32px;line-height:1.35;
-}
-
 .coach-spot.is-camera{border-radius:50%}
 .storywalk-footer{
   padding:25px var(--gutter) 34px;
@@ -694,12 +642,6 @@ h1,h2,h3{line-height:1.43}
 
 .profile-nickname-row{gap:2px}
 .profile-nickname-row .profile-edit-pencil{width:26px;justify-items:start;padding-left:1px}
-#haechiPanel:not(.expanded){
-  height:auto;max-height:min(calc(var(--haechi-visible,100dvh) * .667),calc(var(--haechi-visible,100dvh) - var(--haechi-gap,var(--tab-safe)) - 24px));
-}
-#haechiPanel .haechi-panel-scroll{padding-top:9px;padding-bottom:9px}
-#haechiPanelLog .bubble:last-child{margin-bottom:0}
-
 .sw-event-meta{display:grid;gap:2px;margin-top:7px}
 .sw-event-meta .event-field{display:flex;align-items:baseline;gap:7px;font-size:13px;line-height:1.45}
 .sw-event-meta b{min-width:26px;font-size:12px;font-weight:600}
@@ -735,13 +677,6 @@ h1,h2,h3{line-height:1.43}
 .public-card-actions .sw-save,.sw-public-votes .chip{display:inline-flex;align-items:center;gap:4px}
 .public-card-actions .sw-save svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.55}
 .public-card-actions .sw-save[aria-pressed=true] svg,.sw-public-votes [aria-pressed=true] svg{fill:currentColor}
-
-/* 해치 답 아래 장소 카드 (React로 옮기며 추가) */
-.haechi-places{display:flex;flex-direction:column;gap:4px;margin-top:8px}
-.haechi-places .item{padding:4px 0;gap:9px;border-bottom:0;width:100%;text-align:left}
-.haechi-places .item .photo{width:44px;aspect-ratio:1/1;border-radius:6px}
-.haechi-places .item .text{flex:1;font-size:13px;line-height:1.4}
-.bubble.mine .haechi-places,.bubble.mine .haechi-panel-reply{color:inherit}
 
 /* 장소 상세 '가는 길' (API 14) */
 .sw-directions{margin:22px 0 6px}
@@ -1420,7 +1355,7 @@ h1,h2,h3{line-height:1.43}
 }
 
 .places-route[data-full-detail='true'] ~ .sw-tabs,
-#app:has(.places-sheet[data-selection='true']) .haechi {
+#app:has(.places-sheet[data-selection='true']) .haechi-launcher {
   visibility: hidden;
 }
 

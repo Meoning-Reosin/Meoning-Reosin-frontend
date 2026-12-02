@@ -4,15 +4,32 @@
  * base.css / app.css 의 #app, #screen 스타일(가운데 480px 모바일 화면)이 적용되게 한다.
  * 해치와 카테고리 패널은 현재 화면 위에서 열리도록 #screen 밖에 둔다.
  */
-import { useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { CategoryPanel } from '../pages/Menu.jsx'
 import Haechi from './Haechi.jsx'
 
 export default function AppShell() {
-  const { pathname, hash } = useLocation()
-  const [chatOpen, setChatOpen] = useState(false)
-  const openChat = () => setChatOpen(true)
+  const { pathname, search, hash, state } = useLocation()
+  const navigate = useNavigate()
+
+  function openChat() {
+    const fromCategory = hash === '#menu'
+    navigate({ pathname, search, hash: '#chat' }, {
+      replace: fromCategory,
+      state: {
+        ...state,
+        haechiOpenedHere: !fromCategory || Boolean(state?.categoryOpenedHere),
+      },
+    })
+  }
+
+  function closeChat() {
+    if (state?.haechiOpenedHere) {
+      navigate(-1)
+    } else {
+      navigate({ pathname, search }, { replace: true, state })
+    }
+  }
 
   return (
     <main id="app">
@@ -20,7 +37,7 @@ export default function AppShell() {
       <div id="screen" key={pathname}>
         <Outlet context={openChat} />
       </div>
-      <Haechi open={chatOpen} onOpenChange={setChatOpen} />
+      <Haechi open={hash === '#chat'} onOpen={openChat} onClose={closeChat} />
       {hash === '#menu' && pathname !== '/menu' && <CategoryPanel onOpenChat={openChat} />}
     </main>
   )
