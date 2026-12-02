@@ -355,11 +355,15 @@ html:has(.haechi-dialog[open]) {
 
 .haechi-prompts {
   display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
   gap: 6px;
+  max-height: min(220px, calc(var(--haechi-viewport-height, 100dvh) * .4));
   padding: 5px 16px 8px;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  scrollbar-width: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .haechi-prompts:empty {
@@ -368,8 +372,10 @@ html:has(.haechi-dialog[open]) {
 
 .haechi-prompts button {
   flex: none;
+  min-width: 0;
+  max-width: 100%;
   min-height: 37px;
-  padding: 0 10px;
+  padding: 5px 10px;
   border: 1px solid #eae6dd;
   border-radius: 99px;
   background: #fff;
@@ -377,7 +383,20 @@ html:has(.haechi-dialog[open]) {
   font-family: inherit;
   font-size: 12px;
   font-weight: 650;
-  white-space: nowrap;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+@media (max-width: 360px) {
+  .haechi-prompts {
+    padding-inline: 12px;
+  }
+
+  .haechi-prompts button {
+    max-width: calc((100% - 6px) / 2);
+    padding-inline: 8px;
+  }
 }
 
 .haechi-form {
