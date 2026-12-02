@@ -1,6 +1,7 @@
 /**
  * S20 서비스 설정. 주소: /settings
- * - 알림 설정: 이 기기에만 저장 (푸시 알림은 연동 전)
+ * - 알림 설정: 이 기기에 저장하고, 로그인했으면 계정(PATCH /users/me/notification-settings, API 69)에도 저장한다.
+ *   서버는 일정 대화 알림이 꺼져 있으면 새 메시지 알림을 만들지 않는다 (앱 안 알림. 휴대폰 푸시는 확장안)
  * - 선택 동의: 위치 · 카메라·사진 · 사진 학습
  *   스위치는 이 기기에서 실제로 쓰는 값(기기 저장값)을 보여 주고, 바꾸면 기기 값을 바꾼다.
  *   로그인했으면 계정(PATCH /users/me/consents, API 43)에도 같은 값을 저장한다.
@@ -12,6 +13,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getConsents, updateConsents } from '../api/auth.js'
+import { getNotificationSettings, updateNotificationSettings } from '../api/notifications.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
@@ -67,9 +69,21 @@ export default function Settings() {
     }
   }, [user])
 
+  // 알림 설정도 같은 방식: 로그인했으면 계정 값을 기기 값으로 맞춘다.
+  useEffect(() => {
+    if (!user) return
+    const device = { walk_chat: local.get('notice_walk', true), events: local.get('notice_event', true) }
+    getNotificationSettings()
+      .then((server) => {
+        if (server.walk_chat !== device.walk_chat || server.events !== device.events) updateNotificationSettings(device).catch(() => {})
+      })
+      .catch(() => {})
+  }, [user])
+
   function setNotice(key, value) {
     local.set(`notice_${key}`, value)
     setNotices((prev) => ({ ...prev, [key]: value }))
+    if (user) updateNotificationSettings({ [key === 'walk' ? 'walk_chat' : 'events']: value }).catch((error) => notify(error.message))
   }
 
   async function setConsent(key, value) {
@@ -112,7 +126,10 @@ export default function Settings() {
         <Toggle label={t('일정 대화 알림', 'Walk chat alerts')} checked={notices.walk} onChange={(v) => setNotice('walk', v)} />
         <Toggle label={t('서울 행사 소식', 'Seoul event updates')} checked={notices.event} onChange={(v) => setNotice('event', v)} />
         <p className="small">
-          {t('이 기기에 설정을 저장해요. 푸시 알림은 연동 준비 중이에요.', 'Saved on this device. Push notifications are coming soon.')}
+          {t(
+            '알림은 위쪽 종 모양에서 확인해요. 휴대폰 푸시 알림은 준비 중이에요.',
+            'Check notifications from the bell at the top. Phone push notifications are coming soon.',
+          )}
         </p>
 
         <h2>{t('해치봇', 'Haechi')}</h2>

@@ -7,7 +7,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import CardRail from '../components/CardRail.jsx'
 import EventMeta from '../components/EventMeta.jsx'
 import Footer from '../components/Footer.jsx'
-import { BRAND_LOGO } from '../components/Header.jsx'
+import { BRAND_LOGO, NotificationBell } from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import LocationStatus from '../components/LocationStatus.jsx'
@@ -78,7 +78,7 @@ async function loadRankedCourses(period) {
   }
 }
 
-function HomeHeader() {
+function HomeHeader({ showNotifications }) {
   const { t } = useLanguage()
   return (
     <header className="s25-home-bar">
@@ -89,6 +89,7 @@ function HomeHeader() {
       <Link id="swSearch" to="/search" className="s25-home-icon" aria-label={t('장소 검색', 'Search for a place')}>
         <Icon name="search" />
       </Link>
+      {showNotifications && <NotificationBell className="s25-home-icon" />}
       <Link to="/menu" className="s25-home-icon" aria-label={t('전체 메뉴', 'Menu')}>
         <Icon name="menu" />
       </Link>
@@ -334,7 +335,7 @@ export default function Home() {
 
   return (
     <>
-      <HomeHeader />
+      <HomeHeader showNotifications={Boolean(user)} />
       <main className="s25-home">
         <StoryBanner places={popularPlaces.items} />
 

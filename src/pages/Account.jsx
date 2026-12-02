@@ -11,6 +11,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import MenuRow from '../components/MenuRow.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { providerName } from '../lib/authText.js'
 import notify from '../lib/notify.js'
 
 /** S23-D 계정 탈퇴 확인 창 */
@@ -96,13 +97,16 @@ export default function Account() {
               </div>
               <div className="listbutton">
                 <span>{t('이메일', 'Email')}</span>
-                <strong>{user.email}</strong>
+                <strong>{user.email || t('없음', 'None')}</strong>
               </div>
               <div className="listbutton">
                 <span>{t('로그인 방식', 'Sign-in method')}</span>
-                <strong>{user.provider === 'google' ? 'Google' : user.provider}</strong>
+                <strong>{providerName(user.provider, t)}</strong>
               </div>
               <MenuRow label={t('프로필 편집', 'Edit profile')} onClick={() => navigate('/profile')} />
+              {user.provider === 'email' && (
+                <MenuRow label={t('비밀번호 바꾸기', 'Change password')} onClick={() => navigate('/account/password')} />
+              )}
             </section>
             <section className="account-section">
               <h2>{t('계정 이용', 'Account actions')}</h2>

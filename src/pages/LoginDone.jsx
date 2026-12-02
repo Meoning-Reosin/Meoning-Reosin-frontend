@@ -1,7 +1,8 @@
 /**
  * 로그인 후 돌아오는 화면 (화면 ID 없음). 주소: /login/done
  * 백엔드 콜백이 로그인 쿠키를 심고 여기로 보낸다. 내 정보를 확인한 뒤 원래 가려던 곳으로 보낸다.
- * Google 화면에서 취소하면 ?login_error=access_denied 가 붙어서 온다.
+ * 문제가 있으면 ?login_error=코드(&provider=) 가 붙어서 온다 (취소, 같은 이메일이 다른 방법으로 가입됨 등).
+ * 그 값을 그대로 로그인 화면에 넘겨 알맞은 안내를 보여 준다.
  */
 import { useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -19,13 +20,15 @@ export default function LoginDone() {
     let cancelled = false
     async function finish() {
       if (params.get('login_error')) {
-        navigate('/login?login_error=1', { replace: true })
+        const query = new URLSearchParams({ login_error: params.get('login_error') })
+        if (params.get('provider')) query.set('provider', params.get('provider'))
+        navigate(`/login?${query}`, { replace: true })
         return
       }
       const me = await refreshUser()
       if (cancelled) return
       if (me) {
-        notify(t('Google로 로그인했어요.', 'Signed in with Google.'))
+        notify(t('로그인했어요.', 'Signed in.'))
         navigate(takeLoginNext(), { replace: true })
       } else {
         notify(t('로그인하지 못했어요. 다시 시도해 주세요.', 'Could not sign in. Please try again.'))
