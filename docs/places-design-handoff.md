@@ -1,6 +1,6 @@
 # 워크크 관광지 탭 디자인 변경 · 백엔드·DB 전달 문서
 
-작업 브랜치는 `feat/places-tab-redesign`이고, 비교 기준은 프론트엔드 `main`의 `f659e53`입니다. 대상 화면은 하단 **관광지 탭**(`/places`)과 여기서 이어지는 검색·장소 상세입니다. [연결 이슈 #27](https://github.com/Meoning-Reosin/Meoning-Reosin-frontend/issues/27)
+작업 브랜치는 `feat/places-tab-redesign`이고, 비교 기준은 공통 네이버 지도가 반영된 프론트엔드 `main`의 `1023c63`입니다. 대상 화면은 하단 **관광지 탭**(`/places`)과 여기서 이어지는 검색·장소 상세입니다. [연결 이슈 #27](https://github.com/Meoning-Reosin/Meoning-Reosin-frontend/issues/27)
 
 관광지 탭은 기존 장소·찜·일정 API를 사용합니다. **백엔드·DB의 추가 협업 항목은 ‘지금 인기’와 ‘코스 저장 수 많은’의 집계, 수원 관광지 데이터**입니다. 기존 누적 찜 순은 현재 API로 표시됩니다.
 
@@ -21,7 +21,7 @@
 | 영역 | 기존 관광지 화면 | 변경 후 |
 | --- | --- | --- |
 | 진입과 상단 | 공통 로고·메뉴 뒤에 관광지 제목과 위치 버튼 표시 | 하단 메뉴의 관광지 탭에서 가운데 **관광 명소** 제목, 왼쪽 뒤로가기, 오른쪽 검색 버튼을 표시합니다. |
-| 지도 | 본문 안의 OpenStreetMap 지도, 선택한 장소의 별도 요약과 목록 | 화면 너비를 채우는 지도와 상단 서울·수원 선택, 하단 위치 갱신 버튼을 배치했습니다. 네이버 지도 Client ID가 없거나 연결에 실패하면 시안의 위치 약도와 외부 지도 링크를 표시합니다. 약도에도 실제 장소 좌표의 핀이 표시됩니다. |
+| 지도 | 본문 안의 네이버 지도, 선택한 장소의 별도 요약과 목록 | 화면 너비를 채우는 지도와 상단 서울·수원 선택, 하단 위치 갱신 버튼을 배치했습니다. 네이버 지도 Client ID가 없거나 연결에 실패하면 시안의 위치 약도와 외부 지도 링크를 표시합니다. 약도에도 실제 장소 좌표의 핀이 표시됩니다. |
 | 인기 장소 | 지도 아래에 전체 장소를 5개씩 표시 | 흰색 하단 패널에 지역별 인기 장소 3곳과 세 가지 정렬 탭을 표시합니다. |
 | 주제 탐색 | 전체 장소 목록에서 탐색 | 시대·종교·건물로 둘러볼 수 있습니다. 주제 묶음은 좌우로 넘기고, 묶음마다 장소 3곳을 먼저 표시합니다. 남은 장소는 `+ 더보기`로 펼칩니다. |
 | 장소 선택과 상세 | 핀 아래에 선택 요약을 표시하고 상세 페이지로 이동 | 핀을 누르면 말풍선 없이 하단 상세가 열립니다. 손잡이를 누르거나 위로 끌면 전체 화면으로 펼쳐집니다. 대표 사진, 장소 소개, 운영 정보, 해설 듣기, 찜, 일정 추가, 공유를 사용할 수 있습니다. |
@@ -32,7 +32,7 @@
 
 - **`Places.jsx`**에서 관광지 목록을 가져오고, 선택 지역·현재 위치·핀 선택·펼침 상태를 관리합니다. `/places?focus={placeId}`로 검색이나 다른 화면에서 온 장소를 선택합니다. 위치 동의 여부는 기존 동의 화면과 현재 위치 훅으로 확인합니다.
 - **`PlaceDiscovery.jsx`**에서 선택 지역의 인기 장소 순위를 계산하고 주제를 기존 `category_id`로 묶습니다. `TopicGroup`이 묶음별 더보기 상태를 관리합니다. 장소 카드와 찜 요청은 기존 동작을 재사용합니다.
-- **`PlaceMap.jsx`와 `NaverPlaceMap.jsx`**에서 위치 약도 및 네이버 지도 SDK의 표시, 핀 선택, 내 위치 표시를 담당합니다. 네이버 지도 설정값 `VITE_NAVER_MAP_CLIENT_ID`는 프론트 빌드 환경에서 읽습니다.
+- **`PlaceMap.jsx`와 `NaverMap.jsx`**에서 위치 약도, 지도 핀, 내 위치 표시를 연결합니다. 네이버 실지도와 SDK 로더는 팀 공통 구현을 재사용하며, 설정값 `VITE_NAVER_MAP_KEY_ID`는 프론트 빌드 환경에서 읽습니다.
 - **`PlaceDetail.jsx`**의 상세 콘텐츠를 기존 상세 페이지와 지도 하단 패널이 재사용하도록 분리했습니다. 지도 패널은 장소 소개·운영 정보 두 탭을 사용하고, 기존 상세 페이지는 혼잡도·해설 대본을 포함한 네 탭을 유지합니다. 일정 추가에는 기존 `ItineraryPicker`를 사용합니다.
 - **`GuideLine.jsx`**는 지도 패널에 재생 버튼만 표시하는 형태를 지원합니다. 해설 음원과 재생 처리는 기존 코드를 사용합니다.
 - **`Search.jsx`**에서 검색 UI를 공유하고 결과를 연 진입 경로에 맞춰 지도 또는 상세로 보냅니다. 최근 검색어는 기기의 브라우저 저장소에 기록합니다.
@@ -43,10 +43,10 @@
 | 구분 | 경로 | 역할 |
 | --- | --- | --- |
 | 수정 | `src/pages/Places.jsx`, `src/pages/Search.jsx`, `src/pages/PlaceDetail.jsx` | 관광지 진입·검색·상세 화면 |
-| 수정 | `src/components/PlaceMap.jsx`, `src/components/GuideLine.jsx`, `src/components/icons.jsx` | 위치 약도, 해설 재생 버튼, 지도와 상세 아이콘 |
-| 추가 | `src/components/PlaceDiscovery.jsx`, `src/components/NaverPlaceMap.jsx` | 인기·주제 목록과 더보기, 네이버 지도 연결 |
+| 수정 | `src/components/PlaceMap.jsx`, `src/components/NaverMap.jsx`, `src/components/GuideLine.jsx`, `src/components/icons.jsx` | 위치 약도, 공통 지도 옵션, 해설 재생 버튼, 지도와 상세 아이콘 |
+| 추가 | `src/components/PlaceDiscovery.jsx` | 인기·주제 목록과 더보기 |
 | 수정 | `src/styles/app.css` | 관광지·검색·지도 안 상세의 화면 구성 |
-| 추가 | `public/assets/PretendardVariable.woff2`, `public/assets/Pretendard-LICENSE.txt` | 서체 파일과 배포 라이선스 |
+| 재사용 | `public/assets/PretendardVariable.woff2`, `public/assets/Pretendard-LICENSE.txt` | 홈 작업에서 추가한 서체와 배포 라이선스 |
 | 추가 | `docs/places-design-handoff.md` | 백엔드·DB 공유용 변경 내역과 연동 기준 |
 
 기존 `pages`, `components`, `styles`, `public/assets` 구조와 라우트, 프론트 API 호출 함수를 사용합니다. 작업 내역은 프론트엔드 브랜치에서 확인할 수 있습니다.

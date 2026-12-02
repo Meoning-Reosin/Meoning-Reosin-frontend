@@ -9,7 +9,7 @@ export const publishItinerary = (itineraryId) => request(`/itineraries/${itinera
 export const unpublishItinerary = (itineraryId) => request(`/itineraries/${itineraryId}/publication`, { method: 'DELETE' })
 
 /** 53. 찜 수가 많은 순, 같으면 최근에 공개한 순. */
-export const listPublicCourses = ({ page, size } = {}) => request('/public-courses', { query: { page, size } })
+export const listPublicCourses = ({ page, size, period } = {}) => request('/public-courses', { query: { page, size, period } })
 
 /** 54 */
 export const getPublicCourse = (courseId) => request(`/public-courses/${courseId}`)

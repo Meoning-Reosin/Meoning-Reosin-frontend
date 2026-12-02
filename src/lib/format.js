@@ -15,3 +15,8 @@ export function formatMeters(meters) {
   if (meters == null) return ''
   return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`
 }
+
+/** 지도 핀처럼 HTML 글자로 넣을 때 쓰는 이스케이프 ('<b>' → '&lt;b&gt;') */
+export function escapeHtml(text) {
+  return String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+}

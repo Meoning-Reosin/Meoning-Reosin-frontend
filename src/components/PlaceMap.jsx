@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import Icon from './icons.jsx'
-import NaverPlaceMap from './NaverPlaceMap.jsx'
-
-const MAP_CLIENT_ID = import.meta.env.VITE_NAVER_MAP_CLIENT_ID?.trim()
+import NaverMap from './NaverMap.jsx'
 
 const BOUNDS = {
   seoul: { south: 37.509, north: 37.607, west: 126.949, east: 127.069 },
@@ -16,6 +14,13 @@ const PIN_OFFSETS = [
   [32, 30], [-32, 30], [32, -30], [-32, -30],
   [52, 0], [-52, 0], [0, 49], [0, -49],
 ]
+
+const NAVER_PIN_CONTENT = [
+  '<svg viewBox="0 0 24 24" aria-hidden="true">',
+  '<path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z"/>',
+  '<circle cx="12" cy="10" r="2.2"/>',
+  '</svg>',
+].join('')
 
 function plotPosition({ lat, lng }, bounds) {
   return {
@@ -107,7 +112,7 @@ function paintSketch(canvas, region, offset, outside, labels) {
   drawStreetGrid(context, width, height)
 
   context.fillStyle = '#6a756e'
-  context.font = '11px Pretendard, sans-serif'
+  context.font = '11px "Pretendard Variable", sans-serif'
   context.fillText(labels[0], width * 0.7, height * 0.43)
   if (region === 'seoul') context.fillText(labels[1], width * 0.29, height * 0.82)
 }
@@ -208,34 +213,67 @@ function SketchMap({ places, coords, region, selectedId, locateRequest, onSelect
 
 export default function PlaceMap(props) {
   const { t } = useLanguage()
-  const [provider, setProvider] = useState(MAP_CLIENT_ID ? 'loading' : 'sketch')
-  const { places, region, selectedId, locateRequest } = props
+  const { places, region, selectedId, locateRequest, coords, center, followLocation, onSelect } = props
   const pins = places.filter(({ lat, lng }) => Number.isFinite(lat) && Number.isFinite(lng))
   const selection = pins.find((place) => place.place_id === selectedId)
   const destination = selection?.name ?? (region === 'seoul' ? '서울시청' : '수원화성 장안문')
   const externalMap = 'https://map.naver.com/p/search/' + encodeURIComponent(destination)
+  const markers = pins.map((place) => {
+    const active = place.place_id === selectedId
+    const className = active ? 'places-map-pin is-selected' : 'places-map-pin'
+
+    return {
+      key: place.place_id,
+      position: [place.lat, place.lng],
+      html: '<span class="' + className + ' naver-map-symbol" aria-hidden="true">' + NAVER_PIN_CONTENT + '</span>',
+      size: [35, 35],
+      anchor: [17.5, 35],
+      title: t(place.name, place.name_en),
+      zIndex: active ? 300 : 100,
+      onClick: () => onSelect(place.place_id),
+    }
+  })
+
+  if (coords) {
+    markers.push({
+      key: 'location',
+      position: [coords.lat, coords.lng],
+      html: '<span class="places-map-location naver-map-symbol" aria-hidden="true"></span>',
+      size: [15, 15],
+      anchor: [7.5, 7.5],
+      title: t('내 위치', 'My location'),
+      zIndex: 400,
+    })
+  }
+
+  let view = { center, zoom: 14 }
+  let viewKey = region
+  if (selection) {
+    view = { center: [selection.lat, selection.lng], zoom: 15 }
+    viewKey += ':place:' + selection.place_id
+  } else if (followLocation && coords) {
+    view = { center: [coords.lat, coords.lng], zoom: 15 }
+    viewKey += ':location:' + coords.lat + ',' + coords.lng + ':' + locateRequest
+  }
 
   return (
-    <div id="liveMap" data-provider={provider}>
-      {provider !== 'naver' && (
+    <NaverMap
+      id="liveMap"
+      className="places-map-surface"
+      ariaLabel={t('관광지 지도', 'Map of places')}
+      view={view}
+      viewKey={viewKey}
+      markers={markers}
+      zoomControl={false}
+      resizeToContainer
+      fallback={
         <>
           <SketchMap key={region + locateRequest} {...props} places={pins} />
           <a className="places-map-credit" href={externalMap} target="_blank" rel="noopener noreferrer">
             {t('네이버 지도 미연결 · 위치 약도', 'Illustrated map · Open in Naver Maps')}
           </a>
         </>
-      )}
-      {MAP_CLIENT_ID && provider !== 'failed' && (
-        <NaverPlaceMap
-          key={region}
-          {...props}
-          places={pins}
-          clientId={MAP_CLIENT_ID}
-          ready={provider === 'naver'}
-          onReady={() => setProvider('naver')}
-          onError={() => setProvider('failed')}
-        />
-      )}
-    </div>
+      }
+    />
   )
 }

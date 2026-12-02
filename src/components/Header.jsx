@@ -34,13 +34,13 @@ export function SealButton() {
   )
 }
 
-function NotificationBell() {
+export function NotificationBell({ className = 'icon' }) {
   const navigate = useNavigate()
   const { t } = useLanguage()
   const count = useUnreadCount()
   const label = count ? t(`알림, 안 읽은 알림 ${count}개`, `Notifications, ${count} unread`) : t('알림', 'Notifications')
   return (
-    <button className="icon sw-bell" onClick={() => navigate('/notifications')} aria-label={label}>
+    <button type="button" className={`${className} sw-bell`} onClick={() => navigate('/notifications')} aria-label={label}>
       <Icon name="bell" />
       {count > 0 && (
         <span className="sw-bell-badge" aria-hidden="true">
