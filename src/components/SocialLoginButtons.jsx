@@ -42,7 +42,7 @@ function GoogleLogo() {
   )
 }
 
-export default function SocialLoginButtons({ next }) {
+export default function SocialLoginButtons({ next, disabled = false }) {
   const { t } = useLanguage()
 
   function go(provider) {
@@ -52,17 +52,32 @@ export default function SocialLoginButtons({ next }) {
 
   return (
     <div className="social-login">
-      <button type="button" className="social-btn kakao" onClick={() => go('kakao')}>
-        <KakaoSymbol />
-        <span>{t('카카오 로그인', 'Login with Kakao')}</span>
+      <button
+        type="button"
+        className="social-btn google"
+        disabled={disabled}
+        onClick={() => go('google')}
+      >
+        <GoogleLogo />
+        <span>{t('Google로 계속하기', 'Continue with Google')}</span>
       </button>
-      <button type="button" className="social-btn naver" onClick={() => go('naver')}>
+      <button
+        type="button"
+        className="social-btn naver"
+        disabled={disabled}
+        onClick={() => go('naver')}
+      >
         <NaverLogo />
         <span>{t('네이버 로그인', 'Log in with NAVER')}</span>
       </button>
-      <button type="button" className="social-btn google" onClick={() => go('google')}>
-        <GoogleLogo />
-        <span>{t('Google로 계속하기', 'Continue with Google')}</span>
+      <button
+        type="button"
+        className="social-btn kakao"
+        disabled={disabled}
+        onClick={() => go('kakao')}
+      >
+        <KakaoSymbol />
+        <span>{t('카카오 로그인', 'Login with Kakao')}</span>
       </button>
     </div>
   )

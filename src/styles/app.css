@@ -344,8 +344,6 @@ h1,h2,h3{line-height:1.43}
 .walk-dialog{width:min(92vw,420px);max-height:75dvh;overflow:auto;border:1px solid var(--line);border-radius:15px;padding:20px;color:var(--ink);background:var(--paper)}
 .walk-dialog::backdrop{background:#29251f80}
 .walk-dialog .listbutton[aria-pressed=true]{font-weight:700;color:var(--seal)}
-.auth-panel{padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:12px 0}
-.auth-panel p{margin:4px 0}
 .detail-audio .audio,.detail-audio{background:#f0ece3}
 .detail-audio .audio .odii-link{min-height:34px;font-size:12px;line-height:1.2}
 .detail-audio .audio-timeline{display:grid;grid-template-columns:minmax(0,1fr) 70px;align-items:center;gap:9px;padding:3px 0 2px}
@@ -1052,16 +1050,11 @@ h1,h2,h3{line-height:1.43}
 .social-btn.naver{background:#03C75A;color:#fff}
 .social-btn.naver svg{width:15px;height:15px}
 .social-btn.google{background:#fff;color:#1F1F1F;border:1px solid #747775;font-family:Roboto,'Noto Sans KR',Arial,sans-serif}
-.auth-divider{display:flex;align-items:center;gap:12px;margin:20px 0 6px;color:var(--soft);font-size:12px}
-.auth-divider:before,.auth-divider:after{content:'';flex:1;border-top:1px solid var(--line)}
 .auth-form .sw-field{margin-top:12px}
 .auth-links{display:flex;justify-content:space-between;gap:12px;margin-top:18px;font-size:13px}
 .auth-links a{color:var(--soft);text-underline-offset:4px}
 .auth-message{padding:11px 14px;border:1px solid #c9a69a;background:#f6ebe6;color:#7a3528;font-size:13px;border-radius:8px}
 .auth-hint{color:#7a3528;margin:4px 0 0}
-.auth-code-row{display:flex;gap:14px;flex-wrap:wrap}
-.auth-code-row .linkbtn{margin-top:0;padding-left:0;padding-right:0}
-.auth-code-row .linkbtn:disabled{opacity:.5;cursor:default}
 .sw-field{display:block}.sw-field>span{display:block;margin-bottom:4px}
 /* 네이버 지도 (NaverMap.jsx). 지도는 바깥 상자(#liveMap 등)의 크기를 채운다 */
 .naver-map{position:relative}
