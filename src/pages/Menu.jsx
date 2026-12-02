@@ -142,7 +142,7 @@ export function CategoryPanel({ onOpenChat }) {
   }
 
   function openChat() {
-    close()
+    dialogRef.current.close()
     onOpenChat()
   }
 

@@ -19,7 +19,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import MenuRow from '../components/MenuRow.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { haechiVisible, setHaechiVisible } from '../lib/haechi.js'
+import { setHaechiVisible, useHaechiVisible } from '../lib/haechi.js'
 import { photoAccessAgreed, photoTrainingAgreed, setPhotoTraining, withdrawPhotoAccess } from '../lib/capture.js'
 import { locationAllowed, replayCoach, setLocationChoice } from '../lib/entryFlow.js'
 import notify from '../lib/notify.js'
@@ -51,7 +51,7 @@ export default function Settings() {
     event: local.get('notice_event', true),
   }))
   const [consents, setConsents] = useState(deviceConsents)
-  const [haechiOn, setHaechiOn] = useState(haechiVisible)
+  const haechiOn = useHaechiVisible()
 
   // 로그인했으면 계정에 저장된 값이 기기와 다를 때 기기 값으로 맞춘다 (앱이 실제로 쓰는 값은 기기 값).
   useEffect(() => {
@@ -136,10 +136,7 @@ export default function Settings() {
         <Toggle
           label={t('해치봇 표시', 'Show Haechi')}
           checked={haechiOn}
-          onChange={(v) => {
-            setHaechiVisible(v)
-            setHaechiOn(v)
-          }}
+          onChange={setHaechiVisible}
         />
 
         <h2>{t('선택 동의', 'Optional consents')}</h2>

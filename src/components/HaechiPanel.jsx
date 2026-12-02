@@ -1,0 +1,189 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useMatch, useNavigate } from 'react-router-dom'
+import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { HAECHI_MESSAGE_LIMIT } from '../lib/useHaechiChat.js'
+import useCurrentPosition from '../lib/useCurrentPosition.js'
+import Icon from './icons.jsx'
+import Photo from './Photo.jsx'
+
+function HaechiMessage({ message, onNavigate }) {
+  const { t } = useLanguage()
+  return (
+    <div className="haechi-turn" data-mine={message.mine || undefined}>
+      <div className="haechi-bubble">{message.text}</div>
+      {message.places?.map((place) => {
+        const name = t(place.name, place.name_en)
+        return (
+          <button
+            key={place.place_id}
+            type="button"
+            className="haechi-result"
+            onClick={() => onNavigate(`/places/${place.place_id}`)}
+          >
+            {place.thumbnail_url && <Photo src={place.thumbnail_url} />}
+            <span className="haechi-result-copy">
+              <span>
+                <strong>{name}</strong>
+                {place.walk_minutes != null && (
+                  <small>{t(`도보 ${place.walk_minutes}분`, `${place.walk_minutes} min walk`)}</small>
+                )}
+              </span>
+              <Icon name="arrow" />
+            </span>
+          </button>
+        )
+      })}
+      {message.action && (
+        <button type="button" className="haechi-result" onClick={() => onNavigate(message.action.path)}>
+          <span className="haechi-result-copy">
+            <strong>{message.action.label}</strong>
+            <Icon name="arrow" />
+          </span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+export default function HaechiPanel({ chat, onClose, onHide }) {
+  const { t } = useLanguage()
+  const navigate = useNavigate()
+  const { greeting, questions, messages, busy, ask } = chat
+  const place = useMatch('/places/:placeId')
+  const { coords } = useCurrentPosition()
+  const [draft, setDraft] = useState('')
+  const dialog = useRef(null)
+  const layout = useRef(null)
+  const log = useRef(null)
+
+  useLayoutEffect(() => {
+    const element = dialog.current
+    const viewport = window.visualViewport
+    function fitViewport() {
+      if (!viewport) return
+      element.style.setProperty('--haechi-viewport-height', `${viewport.height}px`)
+      element.style.setProperty('--haechi-viewport-top', `${viewport.offsetTop}px`)
+    }
+
+    fitViewport()
+    viewport?.addEventListener('resize', fitViewport)
+    viewport?.addEventListener('scroll', fitViewport)
+    element.showModal()
+    layout.current.focus({ preventScroll: true })
+    return () => {
+      viewport?.removeEventListener('resize', fitViewport)
+      viewport?.removeEventListener('scroll', fitViewport)
+      element.close()
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    const output = log.current
+    output.scrollTop = output.scrollHeight
+  }, [greeting, messages, busy])
+
+  function dismiss(next) {
+    if (!dialog.current.open) return
+    dialog.current.close()
+    next()
+  }
+
+  function send(value, questionId) {
+    const message = value.trim()
+    if (!message || busy) return
+    setDraft('')
+    ask(message, {
+      question_id: questionId,
+      place_id: Number(place?.params.placeId) || undefined,
+      lat: coords?.lat,
+      lng: coords?.lng,
+    })
+  }
+
+  function go(path) {
+    dismiss(() => navigate(path, { replace: true }))
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      id="haechiPanel"
+      className="haechi-dialog"
+      aria-labelledby="haechiPanelTitle"
+      onCancel={(event) => {
+        event.preventDefault()
+        dismiss(onClose)
+      }}
+    >
+      <div ref={layout} className="haechi-layout" tabIndex={-1}>
+        <header className="haechi-header">
+          <button
+            className="haechi-back"
+            type="button"
+            aria-label={t('이전 화면', 'Back')}
+            onClick={() => dismiss(onClose)}
+          >
+            <Icon name="back" />
+          </button>
+          <div className="haechi-identity">
+            <img
+              src="/assets/haechi-reading.webp"
+              alt={t('상소문을 읽는 도승지 해치', 'Haechi reading a scroll')}
+            />
+            <div>
+              <h2 id="haechiPanelTitle">{t('도승지 해치', 'Haechi assistant')}</h2>
+              <span className="haechi-status" data-working={busy || undefined} role="status">
+                {busy ? t('해치 업무 중', 'Haechi is working') : t('서울·수원 여행 가이드', 'Seoul & Suwon travel guide')}
+              </span>
+            </div>
+          </div>
+          <button className="haechi-hide" type="button" onClick={() => dismiss(onHide)}>
+            {t('숨기기', 'Hide')}
+          </button>
+        </header>
+
+        <div ref={log} className="haechi-log" role="log" aria-label={t('해치와의 대화', 'Conversation with Haechi')}>
+          <HaechiMessage message={{ text: greeting }} onNavigate={go} />
+          {messages.map((message, index) => (
+            <HaechiMessage key={index} message={message} onNavigate={go} />
+          ))}
+          {busy && <div className="haechi-typing" aria-hidden="true"><span /><span /><span /></div>}
+        </div>
+
+        <div className="haechi-prompts" aria-label={t('추천 질문', 'Suggested questions')}>
+          {questions.map((question) => (
+            <button
+              key={question.question_id}
+              type="button"
+              disabled={busy}
+              onClick={() => send(question.text, question.question_id)}
+            >
+              {question.text}
+            </button>
+          ))}
+        </div>
+
+        <form
+          className="haechi-form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            send(draft)
+          }}
+        >
+          <input
+            type="text"
+            value={draft}
+            enterKeyHint="send"
+            maxLength={HAECHI_MESSAGE_LIMIT}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder={t('해치에게 물어보세요', 'Ask Haechi')}
+            aria-label={t('메시지 입력', 'Message')}
+          />
+          <button type="submit" aria-label={t('전송', 'Send')} disabled={busy || !draft.trim()}>
+            <Icon name="arrow" />
+          </button>
+        </form>
+      </div>
+    </dialog>
+  )
+}
