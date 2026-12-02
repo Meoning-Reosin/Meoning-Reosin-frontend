@@ -2,7 +2,6 @@
  * S07-E 서울 행사 소식. 카드를 누르면 서울문화포털 공식 안내가 새 창으로 열린다.
  * 데이터: GET /events (서울시 문화행사 정보). 못 받으면 앱에 넣어 둔 기본 행사.
  */
-import BottomNav from '../components/BottomNav.jsx'
 import EventMeta from '../components/EventMeta.jsx'
 import Header from '../components/Header.jsx'
 import { CULTURE_CALENDAR_URL } from '../data/events.js'
@@ -15,7 +14,7 @@ export default function Events() {
 
   return (
     <>
-      <Header />
+      <Header title={t('서울 행사 소식', 'Seoul events')} />
       <main className="pad bottomspace">
         <h1>{t('서울 행사 소식', 'Seoul events')}</h1>
         <p className="small">
@@ -50,7 +49,6 @@ export default function Events() {
           {t('서울문화포털 전체 행사 일정', 'Official Seoul culture calendar')}
         </a>
       </main>
-      <BottomNav />
     </>
   )
 }

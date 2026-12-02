@@ -28,7 +28,7 @@ export default function Credits() {
 
   return (
     <>
-      <Header />
+      <Header title={t('콘텐츠 출처', 'Content credits')} />
       <div className="pad">
         <h1>{t('콘텐츠 출처', 'Content credits')}</h1>
 

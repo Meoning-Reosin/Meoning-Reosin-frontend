@@ -44,7 +44,7 @@ export default function Relation() {
 
   return (
     <>
-      <Header />
+      <Header title={t('장소 연결 이야기', 'Stories between places')} />
       <div className="pad">
         {!ready && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
         {ready && state.error && <p>{t('정보를 불러오지 못했어요.', 'Could not load the information.')}</p>}

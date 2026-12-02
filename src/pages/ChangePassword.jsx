@@ -46,7 +46,7 @@ export default function ChangePassword() {
 
   return (
     <>
-      <Header />
+      <Header title={t('비밀번호 바꾸기', 'Change password')} />
       <main className="pad bottomspace">
         <h1>{t('비밀번호 바꾸기', 'Change password')}</h1>
         <p>{t('바꾸면 이 기기 말고 다른 기기에서는 로그아웃돼요.', 'Other devices will be signed out after the change.')}</p>

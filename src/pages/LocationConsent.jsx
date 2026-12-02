@@ -30,7 +30,7 @@ export default function LocationConsent() {
 
   return (
     <>
-      <Header />
+      <Header title={t('위치 사용 동의', 'Location consent')} />
       <main className="pad sw-location-consent">
         <div className="geo-symbol">
           <Icon name="focus" />

@@ -12,7 +12,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getRecommendations } from '../api/recommendations.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
@@ -61,7 +60,7 @@ export default function RelatedPlaces() {
 
   return (
     <>
-      <Header />
+      <Header title={t('관련 장소', 'Related places')} />
       <div className="pad bottomspace">
         <div className="eyebrow">ONE STORY TO THE NEXT</div>
         {error && <p>{t('정보를 불러오지 못했어요.', 'Could not load the information.')}</p>}
@@ -139,7 +138,6 @@ export default function RelatedPlaces() {
         )}
       </div>
       {picking && <ItineraryPicker placeId={picking} onClose={() => setPicking(null)} />}
-      <BottomNav />
     </>
   )
 }

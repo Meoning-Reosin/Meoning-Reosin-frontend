@@ -8,7 +8,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listBookmarkedCourses, listPublicCourses } from '../api/publicCourses.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import PublicCourseCard from '../components/PublicCourseCard.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
@@ -77,13 +76,12 @@ export default function PublicCourses({ saved = false }) {
 
   return (
     <>
-      <Header />
+      <Header title={saved ? t('찜한 여행 코스', 'Saved walks') : t('전체 공개 코스', 'Public walks')} />
       <main className="pad bottomspace">
         <h1>{saved ? t('찜한 여행 코스', 'Saved walks') : t('전체 공개 코스', 'Public walks')}</h1>
         {!saved && <p className="small">{t('이용자가 공개한 여행 코스를 둘러보세요.', 'Explore walks published by the community.')}</p>}
         {body}
       </main>
-      <BottomNav />
     </>
   )
 }

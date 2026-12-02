@@ -5,7 +5,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { updateItineraryItem } from '../api/itineraries.js'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import RouteStops from '../components/RouteStops.jsx'
@@ -67,13 +66,12 @@ export default function Journey() {
   const { itineraryId } = useParams()
   return (
     <>
-      <Header />
+      <Header title={t('오늘의 여행', 'Today’s walk')} />
       <main className="pad bottomspace sw-walk-map-page">
         <LoginGate next={`/itineraries/${itineraryId}/journey`}>
           <Progress itineraryId={itineraryId} />
         </LoginGate>
       </main>
-      <BottomNav />
     </>
   )
 }

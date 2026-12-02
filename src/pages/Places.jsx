@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { listPlaces } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import PlaceDiscovery from '../components/PlaceDiscovery.jsx'
 import { useGoBack } from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
@@ -249,7 +248,6 @@ export default function Places() {
           </section>
         </main>
       </div>
-      <BottomNav />
     </>
   )
 }

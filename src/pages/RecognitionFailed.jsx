@@ -28,7 +28,7 @@ export default function RecognitionFailed() {
 
   return (
     <>
-      <Header title="PHOTO DISCOVERY" />
+      <Header title={t('사진 인식 결과', 'Photo search result')} />
       <div className="pad">
         {photo ? (
           <div className="photo wide loaded">

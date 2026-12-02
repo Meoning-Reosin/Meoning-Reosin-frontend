@@ -20,7 +20,6 @@ import {
 import { createInvite, leaveItinerary, listMembers } from '../api/invites.js'
 import { publishItinerary, unpublishItinerary } from '../api/publicCourses.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import RouteStops from '../components/RouteStops.jsx'
@@ -326,16 +325,16 @@ function Plan({ itineraryId }) {
 }
 
 export default function ItineraryDetail() {
+  const { t } = useLanguage()
   const { itineraryId } = useParams()
   return (
     <>
-      <Header />
+      <Header title={t('일정 상세', 'Walk details')} />
       <main className="pad bottomspace">
         <LoginGate next={`/itineraries/${itineraryId}`}>
           <Plan itineraryId={itineraryId} />
         </LoginGate>
       </main>
-      <BottomNav />
     </>
   )
 }

@@ -15,7 +15,6 @@ import { useNavigate } from 'react-router-dom'
 import { getConsents, updateConsents } from '../api/auth.js'
 import { getNotificationSettings, updateNotificationSettings } from '../api/notifications.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import MenuRow from '../components/MenuRow.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
@@ -118,7 +117,7 @@ export default function Settings() {
 
   return (
     <>
-      <Header />
+      <Header title={t('서비스 설정', 'Settings')} />
       <main className="pad bottomspace">
         <h1>{t('서비스 설정', 'Settings')}</h1>
 
@@ -177,7 +176,6 @@ export default function Settings() {
         <MenuRow label={t('내 계정 관리', 'Manage my account')} onClick={() => navigate('/account')} />
         <MenuRow label={t('콘텐츠 출처', 'Content credits')} onClick={() => navigate('/credits')} />
       </main>
-      <BottomNav />
     </>
   )
 }

@@ -3,11 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { listCourses, listPlaces } from '../api/places.js'
 import { listPublicCourses } from '../api/publicCourses.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import CardRail from '../components/CardRail.jsx'
 import EventMeta from '../components/EventMeta.jsx'
 import Footer from '../components/Footer.jsx'
-import { BRAND_LOGO, MenuButton, NotificationBell } from '../components/Header.jsx'
+import Header, { BRAND_LOGO } from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import LocationStatus from '../components/LocationStatus.jsx'
@@ -76,23 +75,6 @@ async function loadRankedCourses(period) {
         .slice(0, RANKING_COUNT)
       : [],
   }
-}
-
-function HomeHeader({ showNotifications }) {
-  const { t } = useLanguage()
-  return (
-    <header className="s25-home-bar">
-      <Link to="/" className="s25-home-brand" aria-label={t('홈으로', 'Home')}>
-        <span><img src={BRAND_LOGO} alt="" /></span>
-        <strong lang="en">WALK CREATOR CREW</strong>
-      </Link>
-      <Link id="swSearch" to="/search" className="s25-home-icon" aria-label={t('장소 검색', 'Search for a place')}>
-        <Icon name="search" />
-      </Link>
-      {showNotifications && <NotificationBell className="s25-home-icon" />}
-      <MenuButton className="s25-home-icon" />
-    </header>
-  )
 }
 
 function moveStory(track, direction, count) {
@@ -333,7 +315,23 @@ export default function Home() {
 
   return (
     <>
-      <HomeHeader showNotifications={Boolean(user)} />
+      <Header
+        brand={
+          <Link to="/" className="s25-home-brand">
+            <span className="s25-home-brand-mark">
+              <img src={BRAND_LOGO} alt="" width="190" height="170" />
+            </span>
+            <span lang="en">WALK CREATOR CREW</span>
+          </Link>
+        }
+        bell
+        menu
+        actions={
+          <Link id="swSearch" to="/search" className="icon" aria-label={t('장소 검색', 'Search for a place')}>
+            <Icon name="search" />
+          </Link>
+        }
+      />
       <main className="s25-home">
         <StoryBanner places={popularPlaces.items} />
 
@@ -417,7 +415,6 @@ export default function Home() {
         </section>
         <Footer />
       </main>
-      <BottomNav />
       {pickingPlace != null && <ItineraryPicker placeId={pickingPlace} onClose={() => setPickingPlace(null)} />}
       {showCoach && (
         <OnboardingCoach onFinish={(skipNextTime) => {

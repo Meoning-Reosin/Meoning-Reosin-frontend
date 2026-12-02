@@ -8,7 +8,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listBookmarks } from '../api/bookmarks.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import MenuRow from '../components/MenuRow.jsx'
 import Photo from '../components/Photo.jsx'
@@ -88,12 +87,11 @@ export default function Favorites() {
 
   return (
     <>
-      <Header />
+      <Header title={t('내 찜 목록', 'My favorites')} />
       <main className="pad bottomspace">
         <h1>{t('내 찜 목록', 'My favorites')}</h1>
         {body}
       </main>
-      <BottomNav />
     </>
   )
 }

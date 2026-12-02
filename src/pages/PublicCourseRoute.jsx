@@ -3,7 +3,6 @@
  *   예상 시간 요약 → 번호 핀 지도 → 장소 순서
  */
 import { useParams } from 'react-router-dom'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import RouteMap from '../components/RouteMap.jsx'
 import RouteStops from '../components/RouteStops.jsx'
@@ -20,7 +19,7 @@ export default function PublicCourseRoute() {
 
   return (
     <>
-      <Header />
+      <Header title={t('코스 동선', 'Walk route')} />
       <main className="pad bottomspace sw-walk-map-page">
         {loading && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
         {error && <p>{t('코스를 불러오지 못했어요.', 'Could not load the walk.')}</p>}
@@ -41,7 +40,6 @@ export default function PublicCourseRoute() {
           </>
         )}
       </main>
-      <BottomNav />
     </>
   )
 }

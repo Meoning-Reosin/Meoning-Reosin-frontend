@@ -9,7 +9,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listNotifications, readAllNotifications, readNotification } from '../api/notifications.js'
 import { useAuth } from '../auth/AuthContext.jsx'
-import BottomNav from '../components/BottomNav.jsx'
 import Header from '../components/Header.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
@@ -158,14 +157,13 @@ export default function Notifications() {
   const { t } = useLanguage()
   return (
     <>
-      <Header bell={false} />
+      <Header title={t('알림', 'Notifications')} bell={false} />
       <main className="pad bottomspace">
         <h1>{t('알림', 'Notifications')}</h1>
         <LoginGate next="/notifications">
           <List />
         </LoginGate>
       </main>
-      <BottomNav />
     </>
   )
 }
