@@ -1,290 +1,430 @@
-/**
- * S07 홈.
- *   검색창 → 현재 위치 상태 → 배너(표지 + 서울 행사) → 인기 여행 코스 → 추천 역사 명소 → 하단 약관(S07-F)
- * 처음 들어왔으면 온보딩(S03~S05)을 위에 띄운다.
- *
- * 백엔드 연결
- * - 인기 여행 코스: 이용자 공개 코스(GET /public-courses, 찜 많은 순)를 먼저, 모자라면 추천 코스(GET /courses)로 채운다 (HOME-03)
- * - 추천 역사 명소: GET /places (위치가 있으면 가까운 순, 없으면 찜 많은 순) 3곳
- */
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { listCourses, listPlaces } from '../api/places.js'
 import { listPublicCourses } from '../api/publicCourses.js'
+import { useAuth } from '../auth/AuthContext.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 import CardRail from '../components/CardRail.jsx'
 import EventMeta from '../components/EventMeta.jsx'
 import Footer from '../components/Footer.jsx'
-import Header from '../components/Header.jsx'
+import { BRAND_LOGO } from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
+import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import LocationStatus from '../components/LocationStatus.jsx'
 import OnboardingCoach from '../components/OnboardingCoach.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { coachPending, finishCoach } from '../lib/entryFlow.js'
+import { coachPending, finishCoach, locationAllowed } from '../lib/entryFlow.js'
+import useBookmark from '../lib/useBookmark.js'
+import useCourseBookmark from '../lib/useCourseBookmark.js'
 import useCurrentPosition from '../lib/useCurrentPosition.js'
 import useEvents from '../lib/useEvents.js'
 
-const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth')
-
-function SearchBar({ located }) {
-  const { t } = useLanguage()
-  const navigate = useNavigate()
-  const inputRef = useRef(null)
-  const [value, setValue] = useState('')
-  const [editing, setEditing] = useState(false)
-
-  function submit(event) {
-    event.preventDefault()
-    const q = value.trim()
-    if (!q) return inputRef.current.focus()
-    navigate(`/search?q=${encodeURIComponent(q)}`)
-  }
-
-  return (
-    <form id="swSearch" className="sw-search" onSubmit={submit} role="search">
-      <button
-        type="button"
-        className={located ? 'located' : undefined}
-        onClick={() => navigate('/places')}
-        aria-label={t('내 위치 지도', 'My location on the map')}
-      >
-        <Icon name="focus" />
-      </button>
-      <input
-        ref={inputRef}
-        type="search"
-        enterKeyHint="search"
-        placeholder={t('어느 장소를 찾고 계신가요?', 'Which place are you looking for?')}
-        aria-label={t('장소 검색', 'Search for a place')}
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        onFocus={() => setEditing(true)}
-        onBlur={() => setEditing(Boolean(value))}
-      />
-      <button
-        type="submit"
-        aria-label={editing ? t('검색 실행', 'Run search') : t('검색 입력', 'Focus search')}
-        onPointerDown={(event) => !value && event.preventDefault()}
-      >
-        <Icon name={editing ? 'arrow' : 'search'} />
-      </button>
-    </form>
-  )
+const CARD_COUNT = 5
+const RANKING_COUNT = 10
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const storyCopy = {
+  Hwangudan: {
+    headline: ['고종이 황제가 된 날', 'The day Gojong became emperor'],
+    lead: ['1897년, 고종이 황제 즉위를 하늘에 알린 곳이에요.', 'In 1897, Gojong announced his enthronement to the heavens here.'],
+  },
+  Gwanghwamun: {
+    headline: ['조선의 중심 거리와 마주하다', 'Looking out onto the heart of Joseon'],
+    lead: ['경복궁의 정문 너머로 조선의 육조거리가 펼쳐졌어요.', 'The main gate of Gyeongbokgung once looked out onto Joseon’s main street.'],
+  },
+  'Ujeongchongguk (Post Office)': {
+    headline: ['편지가 오가기 시작한 곳', 'Where the modern post began'],
+    lead: ['1884년, 근대 우편 업무가 시작되고 갑신정변이 일어났어요.', 'Korea’s modern postal service opened here in 1884, the year of the Gapsin Coup.'],
+  },
+  'Tapgol Park Palgakjeong': {
+    headline: ['이곳에서 만세가 시작됐어요', 'Where the cry for independence began'],
+    lead: ['1919년 3월 1일, 이곳에서 독립선언서를 낭독했어요.', 'The Declaration of Independence was read here on March 1, 1919.'],
+  },
+  'Daehan Uiwon': {
+    headline: ['시계탑에 남은 대한제국의 시간', 'The Korean Empire’s clock tower'],
+    lead: ['대한제국이 세운 근대식 국립병원의 시계탑이 남아 있어요.', 'The clock tower still stands at the site of the Korean Empire’s modern national hospital.'],
+  },
 }
 
-
-function Banners() {
-  const { t } = useLanguage()
-  const navigate = useNavigate()
-  const trackRef = useRef(null)
-  const [index, setIndex] = useState(0)
-  const { events } = useEvents()
-  const total = events.length ? events.length + 1 : 2
-
-  function onScroll() {
-    const track = trackRef.current
-    if (track.clientWidth) setIndex(Math.round(track.scrollLeft / track.clientWidth))
-  }
-
-  function move(direction) {
-    const track = trackRef.current
-    const next = (Math.round(track.scrollLeft / track.clientWidth) + direction + total) % total
-    track.scrollTo({ left: next * track.clientWidth, behavior: smooth() })
-  }
-
-  return (
-    <div className="sw-carousel">
-      <div ref={trackRef} className="sw-track" aria-label={t('서울 이야기와 행사', 'Seoul stories and events')} onScroll={onScroll}>
-        <section className="sw-slide sw-cover">
-          <Photo src="/assets/hanok.jpg" label={t('서울의 한옥', 'Hanok in Seoul')} />
-          <span className="cover-frame" aria-hidden="true"></span>
-          <span className="cover-brand" lang="en">
-            ㅇㅋㅋ-Walk Creator Crew
-          </span>
-          <div className="sw-slide-copy">
-            <h1>
-              {t('옛것을 벗 삼아,', 'Walk Seoul,')}
-              <br />
-              {t('서울을 걷다.', 'with the past.')}
-            </h1>
-            <button className="cover-cta" type="button" onClick={() => navigate('/places')}>
-              {t('역사 명소 둘러보기', 'Explore historic places')}
-              <Icon name="arrow" />
-            </button>
-          </div>
-        </section>
-
-        {events.map((event) => (
-          <button key={event.key} className="sw-slide" onClick={() => navigate('/events')}>
-            <Photo src={event.image} label={t('서울 풍경', 'A view of Seoul')} />
-            <div className="sw-slide-copy">
-              <p>{t('서울 행사 소식', 'Seoul events')}</p>
-              <h2>{t(event.ko, event.en)}</h2>
-              <EventMeta event={event} />
-            </div>
-          </button>
-        ))}
-
-        {!events.length && (
-          <button className="sw-slide" onClick={() => navigate('/events')}>
-            <Photo src="/assets/palace.jpg" />
-            <div className="sw-slide-copy">
-              <h2>{t('서울 행사 소식', 'Seoul events')}</h2>
-              <p>{t('서울문화포털 공식 일정 보기', 'See the official calendar')}</p>
-            </div>
-          </button>
-        )}
-      </div>
-      <button type="button" className="sw-side-arrow prev" aria-label={t('이전', 'Previous')} onClick={() => move(-1)}>
-        ‹
-      </button>
-      <button type="button" className="sw-side-arrow next" aria-label={t('다음', 'Next')} onClick={() => move(1)}>
-        ›
-      </button>
-      <span className="sw-banner-counter">
-        {index + 1} / {total}
-      </span>
-    </div>
-  )
-}
-
-/** 백엔드에서 목록을 받아 온다. 언어나 조건이 바뀌면 다시 받는다. */
 function useList(load, deps) {
-  const [items, setItems] = useState([])
-  const [error, setError] = useState(null)
+  const [list, setList] = useState({ items: [], error: null, loading: true })
   useEffect(() => {
     let cancelled = false
     load()
-      .then((data) => !cancelled && (setItems(data.items ?? []), setError(null)))
-      .catch((err) => !cancelled && setError(err))
+      .then((data) => !cancelled && setList({ ...data, items: data.items ?? [], error: null, loading: false }))
+      .catch((error) => !cancelled && setList({ items: [], error, loading: false }))
     return () => {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
-  return { items, error }
+  return list
 }
 
-const POPULAR_COUNT = 5 // 홈 인기 여행 코스 카드 수
+async function loadRankedCourses(period) {
+  const response = await listPublicCourses({ period, size: RANKING_COUNT })
+  const items = response.items ?? []
+  const ranked = response.ranking_period === period && items.every(
+    (course) => Number.isInteger(course.period_bookmark_count) && course.period_bookmark_count >= 0,
+  )
+  return {
+    period,
+    ranked,
+    items: ranked
+      ? items.filter((course) => course.period_bookmark_count > 0)
+        .toSorted((a, b) => b.period_bookmark_count - a.period_bookmark_count)
+        .slice(0, RANKING_COUNT)
+      : [],
+  }
+}
 
-function formatKm(meters) {
-  return (meters / 1000).toFixed(1) + ' km'
+function HomeHeader() {
+  const { t } = useLanguage()
+  return (
+    <header className="s25-home-bar">
+      <Link to="/" className="s25-home-brand" aria-label={t('홈으로', 'Home')}>
+        <span><img src={BRAND_LOGO} alt="" /></span>
+        <strong lang="en">WALK CREATOR CREW</strong>
+      </Link>
+      <Link id="swSearch" to="/search" className="s25-home-icon" aria-label={t('장소 검색', 'Search for a place')}>
+        <Icon name="search" />
+      </Link>
+      <Link to="/menu" className="s25-home-icon" aria-label={t('전체 메뉴', 'Menu')}>
+        <Icon name="menu" />
+      </Link>
+    </header>
+  )
+}
+
+function moveStory(track, direction, count) {
+  if (!track?.clientWidth) return
+  const current = Math.round(track.scrollLeft / track.clientWidth)
+  const next = (current + direction + count) % count
+  track.scrollTo({ left: next * track.clientWidth, behavior: reducedMotion() ? 'instant' : 'smooth' })
+}
+
+function StoryBanner({ places }) {
+  const { t } = useLanguage()
+  const track = useRef(null)
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const timer = useRef(null)
+  const stories = places.map((place) => {
+    const name = t(place.name, place.name_en)
+    const copy = storyCopy[place.name_en]
+    return {
+      key: place.place_id,
+      name,
+      caption: copy ? [place.area, name].filter(Boolean).join(' · ') : place.area,
+      headline: copy ? t(...copy.headline) : name,
+      lead: copy ? t(...copy.lead) : null,
+      image: place.thumbnail_url,
+      to: '/places/' + place.place_id,
+    }
+  })
+  const active = Math.min(index, Math.max(0, stories.length - 1))
+
+  useEffect(() => {
+    if (paused || stories.length < 2) return
+    timer.current = window.setInterval(() => {
+      if (!document.hidden) moveStory(track.current, 1, stories.length)
+    }, 6500)
+    return () => window.clearInterval(timer.current)
+  }, [active, paused, stories.length])
+
+  function togglePlayback() {
+    window.clearInterval(timer.current)
+    setPaused((value) => !value)
+  }
+
+  function synchronize(event) {
+    const { scrollLeft, clientWidth } = event.currentTarget
+    if (clientWidth) setIndex(Math.round(scrollLeft / clientWidth))
+  }
+
+  return (
+    <section className="s25-home-hero" aria-label={t('인기 역사 명소', 'Popular historic places')}>
+      <div className="s25-home-track" ref={track} onScroll={synchronize}>
+        {stories.length ? stories.map((story, position) => (
+          <article key={story.key} className="s25-home-story" aria-hidden={position !== active}>
+            <Photo key={story.image ?? story.key} src={story.image} label={story.name} />
+            <div className="s25-home-story-copy">
+              <small>{story.caption}</small>
+              {position === 0 ? <h1>{story.headline}</h1> : <h2>{story.headline}</h2>}
+              {story.lead && <p>{story.lead}</p>}
+            </div>
+          </article>
+        )) : (
+          <article className="s25-home-story">
+            <Photo src="/assets/hanok.jpg" label={t('서울의 한옥', 'Hanok in Seoul')} />
+            <div className="s25-home-story-copy">
+              <h1>{t('옛것을 벗 삼아, 서울을 걷다.', 'Walk Seoul, with the past.')}</h1>
+            </div>
+          </article>
+        )}
+      </div>
+      <div className="s25-home-hero-controls">
+        <Link to={stories[active]?.to ?? '/places'}>
+          {stories.length ? t('이야기 읽기', 'Read the story') : t('역사 명소 둘러보기', 'Explore historic places')}
+          <Icon name="arrow" />
+        </Link>
+        {stories.length > 1 && (
+          <div className="s25-home-pager">
+            <button type="button" onClick={togglePlayback}
+              aria-label={paused ? t('자동 넘김 시작', 'Play slides') : t('자동 넘김 일시정지', 'Pause slides')}>
+              <span aria-hidden="true">{paused ? '▶' : 'Ⅱ'}</span>
+            </button>
+            <button type="button" onClick={() => moveStory(track.current, -1, stories.length)}
+              aria-label={t('이전 관광지', 'Previous place')}>
+              <Icon name="back" />
+            </button>
+            <span aria-live={paused ? 'polite' : 'off'}>{active + 1} / {stories.length}</span>
+            <button type="button" className="s25-home-next" onClick={() => moveStory(track.current, 1, stories.length)}
+              aria-label={t('다음 관광지', 'Next place')}>
+              <Icon name="back" />
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function SectionHead({ id, title, to, action }) {
+  const { t } = useLanguage()
+  return (
+    <div className="s25-home-section-head">
+      <div className="s25-home-section-title">
+        <h2 id={id}>{title}</h2>
+        {action}
+      </div>
+      <Link to={to}>{t('전체 보기', 'See all')}<Icon name="arrow" /></Link>
+    </div>
+  )
+}
+
+function LocationPin({ allowed, status, onClick }) {
+  const { t } = useLanguage()
+  const label = allowed
+    ? status === 'denied'
+      ? t('위치 사용에 동의했어요 · 브라우저 위치 권한 확인', 'Location consent is on · Check browser permission')
+      : t('위치 사용에 동의했어요 · 현재 위치 확인', 'Location consent is on · Find your location')
+    : t('위치 사용에 동의하지 않았어요 · 위치 권한 설정', 'Location consent is off · Set location permission')
+
+  return (
+    <button type="button" className="s25-home-location-pin" data-location-consent={allowed ? 'allowed' : 'off'}
+      aria-label={label} title={label} onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z" />
+        <circle cx="12" cy="10" r="2.2" />
+        {!allowed && <path d="m4 3 16 18" />}
+      </svg>
+    </button>
+  )
+}
+
+function ListStatus({ list, empty }) {
+  const { t } = useLanguage()
+  if (list.items.length) return null
+  const text = list.loading
+    ? t('불러오는 중…', 'Loading…')
+    : list.error ? t('목록을 불러오지 못했어요.', 'Could not load the list.') : empty
+  return <p className="s25-home-list-status" role="status">{text}</p>
+}
+
+function CourseCard({ course, shared, onBookmarkChange }) {
+  const { t } = useLanguage()
+  const title = shared ? course.title : t(course.title, course.title_en)
+  const bookmark = useCourseBookmark(shared ? course : null, { next: '/', onChange: onBookmarkChange })
+  const visitMinutes = course.total_visit_minutes
+  const minutes = visitMinutes ?? course.total_minutes
+  return (
+    <article className="sw-card s25-home-card">
+      <Link to={(shared ? '/community/' : '/courses/') + course.course_id} className="s25-home-media">
+        <Photo src={course.thumbnail_url} />
+        <h3>{title}</h3>
+      </Link>
+      {shared && (
+        <button type="button" className="s25-home-card-action" disabled={bookmark.busy}
+          aria-label={t(title + ' 찜', 'Save ' + title)} aria-pressed={bookmark.saved} onClick={bookmark.toggle}>
+          <Icon name="heart" />
+        </button>
+      )}
+      <p className="s25-home-meta">
+        {minutes != null && (
+          <span>{visitMinutes != null ? t('관람시간 약 ', 'Visit time about ') : t('총 소요 약 ', 'Total time about ')}{minutes}{t('분', ' min')}</span>
+        )}
+        {shared && <span>{t('기간 찜 ', 'Saves this period ')}{course.period_bookmark_count}</span>}
+      </p>
+    </article>
+  )
+}
+
+function PlaceCard({ place, onAdd }) {
+  const { t } = useLanguage()
+  const title = t(place.name, place.name_en)
+  const bookmark = useBookmark(place, { next: '/' })
+  const distance = place.distance_m == null ? '' : place.distance_m < 1000
+    ? place.distance_m + ' m' : (place.distance_m / 1000).toFixed(1) + ' km'
+  return (
+    <article className="sw-card s25-home-card">
+      <Link to={'/places/' + place.place_id} className="s25-home-media">
+        <Photo src={place.thumbnail_url} />
+        <h3>{title}</h3>
+      </Link>
+      <div className="s25-home-card-actions">
+        <button type="button" className="s25-home-card-action" disabled={bookmark.busy}
+          aria-label={t(title + ' 찜', 'Save ' + title)} aria-pressed={bookmark.saved} onClick={bookmark.toggle}>
+          <Icon name="heart" />
+        </button>
+        <button type="button" className="s25-home-card-action"
+          aria-label={t(title + ' 일정에 담기', 'Add ' + title + ' to a walk')} onClick={() => onAdd(place.place_id)}>
+          <Icon name="plan" />
+        </button>
+      </div>
+      <p className="s25-home-meta">{[place.area, distance].filter(Boolean).join(' · ')}</p>
+    </article>
+  )
 }
 
 export default function Home() {
   const { lang, t } = useLanguage()
+  const { user, requireLogin } = useAuth()
   const navigate = useNavigate()
-  const { coords, status } = useCurrentPosition()
+  const { coords, status, refresh } = useCurrentPosition()
+  const [coursePeriod, setCoursePeriod] = useState('daily')
+  const [rankingRevision, setRankingRevision] = useState(0)
+  const [placeSort, setPlaceSort] = useState(null)
+  const [pickingPlace, setPickingPlace] = useState(null)
   const [showCoach, setShowCoach] = useState(coachPending)
-
-  // 공개 코스와 추천 코스를 한 줄로: {key, title, thumbnail_url, place_count, meta, to}
-  const courses = useList(async () => {
-    const [shared, curated] = await Promise.all([
-      listPublicCourses({ size: POPULAR_COUNT }).catch(() => ({ items: [] })),
-      listCourses({ size: POPULAR_COUNT }),
-    ])
-    const items = [
-      ...shared.items.map((c) => ({
-        key: `p${c.course_id}`,
-        title: c.title,
-        thumbnail_url: c.thumbnail_url,
-        place_count: c.place_count,
-        meta: `${c.author.nickname} · ${t('찜', 'Saves')} ${c.bookmark_count}`,
-        to: `/community/${c.course_id}`,
-      })),
-      ...curated.items.map((c) => ({
-        key: `c${c.course_id}`,
-        title: t(c.title, c.title_en),
-        thumbnail_url: c.thumbnail_url,
-        place_count: c.place_count,
-        meta: `${c.total_minutes}${t('분', ' min')}`,
-        to: `/courses/${c.course_id}`,
-      })),
-    ]
-    return { items: items.slice(0, POPULAR_COUNT) }
-  }, [lang])
-  const places = useList(
-    () =>
-      listPlaces(coords ? { sort: 'distance', lat: coords.lat, lng: coords.lng, size: 3 } : { sort: 'bookmarks', size: 3 }),
-    [lang, coords?.lat, coords?.lng],
+  const { events } = useEvents()
+  const nearby = placeSort !== 'bookmarks' && Boolean(coords)
+  const popularPlaces = useList(() => listPlaces({ sort: 'bookmarks', size: CARD_COUNT }), [lang, user?.id])
+  const nearbyPlaces = useList(
+    () => nearby ? listPlaces({ sort: 'distance', lat: coords.lat, lng: coords.lng, size: CARD_COUNT }) : Promise.resolve({ items: [] }),
+    [lang, user?.id, nearby, coords?.lat, coords?.lng],
   )
+  const curated = useList(() => listCourses({ size: CARD_COUNT }), [lang])
+  const shared = useList(() => loadRankedCourses(coursePeriod), [coursePeriod, lang, user?.id, rankingRevision])
 
-  const loadFailed = t('목록을 불러오지 못했어요.', 'Could not load the list.')
+  const places = nearby ? nearbyPlaces : popularPlaces
+  const activeRanking = shared.period === coursePeriod && shared.ranked
+  const rankingLoading = shared.period !== coursePeriod && !shared.error
+  const hasPeriodCourses = activeRanking && shared.items.length > 0
+  const courses = hasPeriodCourses ? shared.items : curated.items
+  const courseStatus = {
+    items: courses, loading: rankingLoading || curated.loading, error: shared.error || curated.error,
+  }
+  const allCourses = hasPeriodCourses ? '/community' : '/courses'
+  const featured = curated.items[0]
+  const rankingNote = rankingLoading
+    ? t('순위를 불러오는 동안 추천 코스를 보여드려요.', 'Showing recommended walks while ranking loads.')
+    : activeRanking
+      ? t('이 기간의 찜이 없어 추천 코스를 보여드려요.', 'Showing recommended walks while this period has no saves.')
+      : t('기간별 찜 순위 준비 중 · 추천 코스', 'Period rankings are coming · Recommended walks')
+
+  function chooseDistance() {
+    if (!locationAllowed()) {
+      navigate('/location')
+      return
+    }
+    setPlaceSort('distance')
+    if (!coords && status !== 'pending') refresh()
+  }
 
   return (
     <>
-      <Header isHome menu />
-      <main className="sw-home">
-        <SearchBar located={Boolean(coords)} />
-        <LocationStatus status={status} />
-        <Banners />
+      <HomeHeader />
+      <main className="s25-home">
+        <StoryBanner places={popularPlaces.items} />
 
-        <section className="sw-section">
-          <div className="sw-title">
-            <h2>{t('인기 여행 코스', 'Popular walks')}</h2>
-            <button className="section-action" onClick={() => navigate('/community')}>
-              {t('전체 보기', 'See all')}
-            </button>
-          </div>
-          {courses.error && <p className="small">{loadFailed}</p>}
-          <CardRail onMore={() => navigate('/community')}>
-            {courses.items.map((course, index) => (
-              <article key={course.key} className="sw-card">
-                <button className="sw-card-link" onClick={() => navigate(course.to)}>
-                  <Photo src={course.thumbnail_url} label={course.title} />
-                  <span className="sw-rank">{index + 1}</span>
-                  <h3>{course.title}</h3>
-                  <p className="small">
-                    {course.place_count}
-                    {t('곳', ' stops')} · {course.meta}
-                  </p>
-                </button>
-              </article>
+        <section className="s25-home-section" aria-labelledby="home-courses-title">
+          <SectionHead id="home-courses-title" title={t('인기 여행 코스 TOP 10', 'Top 10 walks')} to={allCourses} />
+          <div className="s25-home-chips" role="group" aria-label={t('찜 집계 기간', 'Save ranking period')}>
+            {[
+              ['daily', t('일간', 'Daily')],
+              ['weekly', t('주간', 'Weekly')],
+              ['monthly', t('월간', 'Monthly')],
+            ].map(([period, label]) => (
+              <button key={period} type="button" aria-pressed={coursePeriod === period} onClick={() => setCoursePeriod(period)}>{label}</button>
             ))}
-          </CardRail>
+          </div>
+          {!hasPeriodCourses && courses.length > 0 && (
+            <p className="s25-home-list-status">{rankingNote}</p>
+          )}
+          <ListStatus list={courseStatus} empty={t('표시할 여행 코스가 없어요.', 'No walks to show.')} />
+          {courses.length > 0 && (
+            <CardRail key={coursePeriod} onMore={() => navigate(allCourses)}>
+              {courses.map((course) => (
+                <CourseCard key={(hasPeriodCourses ? 'public-' : 'recommended-') + course.course_id}
+                  course={course} shared={hasPeriodCourses} onBookmarkChange={() => setRankingRevision((value) => value + 1)} />
+              ))}
+            </CardRail>
+          )}
         </section>
 
-        <section className="sw-section">
-          <div className="sw-title">
-            <h2>{t('추천 역사 명소', 'Historic places')}</h2>
-            <button className="section-action" onClick={() => navigate('/places')}>
-              {t('지도 보기', 'Open map')}
+        {featured && (
+          <Link to={'/courses/' + featured.course_id} className="s25-home-feature">
+            <Photo src={featured.thumbnail_url ?? '/assets/wall.jpg'} />
+            <div className="s25-home-feature-copy">
+              <small>{t('추천 산책', 'Recommended walk')}</small>
+              <h2>{t(featured.title, featured.title_en)}</h2>
+              {featured.subtitle && <p>{featured.subtitle}</p>}
+            </div>
+            <Icon name="arrow" />
+          </Link>
+        )}
+
+        <section className="s25-home-section s25-home-places" aria-labelledby="home-places-title">
+          <SectionHead id="home-places-title" title={t('추천 역사 명소', 'Historic places')} to="/places"
+            action={<LocationPin allowed={locationAllowed()} status={status} onClick={chooseDistance} />} />
+          <div className="s25-home-chips" role="group" aria-label={t('역사 명소 정렬', 'Sort historic places')}>
+            <button type="button" aria-pressed={!nearby} onClick={() => setPlaceSort('bookmarks')}>
+              {t('찜 순', 'Most saved')}
+            </button>
+            <button type="button" aria-pressed={nearby} onClick={chooseDistance}>
+              {t('거리순', 'Nearest')}
             </button>
           </div>
-          <p className="small">
-            {coords
-              ? t('현재 위치에서 가까운 순 · 직선거리', 'Nearest to you · straight-line distance')
-              : t(
-                  '서울 도심 추천 · 위치를 허용하면 가까운 곳부터 보여드려요.',
-                  'Central Seoul picks. Enable location to see the nearest places.',
-                )}
-          </p>
-          {places.error && <p className="small">{loadFailed}</p>}
-          <CardRail places onMore={() => navigate('/places')}>
-            {places.items.map((place) => (
-              <article key={place.place_id} className="sw-card">
-                <button className="sw-card-link" onClick={() => navigate(`/places/${place.place_id}`)}>
-                  <Photo src={place.thumbnail_url} label={t(place.name, place.name_en)} />
-                  <h3>{t(place.name, place.name_en)}</h3>
-                  <p className="small">{place.distance_m != null ? formatKm(place.distance_m) : place.area}</p>
-                </button>
-              </article>
-            ))}
-          </CardRail>
+          <LocationStatus status={status} />
+          <ListStatus list={places} empty={t('표시할 장소가 없어요.', 'No places to show.')} />
+          {places.items.length > 0 && (
+            <CardRail key={nearby ? 'distance' : 'bookmarks'} places onMore={() => navigate('/places')}>
+              {places.items.map((place) => (
+                <PlaceCard key={place.place_id} place={place}
+                  onAdd={(id) => requireLogin('/') && setPickingPlace(id)} />
+              ))}
+            </CardRail>
+          )}
         </section>
 
+        <section className="s25-home-section s25-home-events" aria-labelledby="home-events-title">
+          <SectionHead id="home-events-title" title={t('서울 축제·행사', 'Seoul festivals and events')} to="/events" />
+          {events.length > 0 ? (
+            <CardRail onMore={() => navigate('/events')}>
+              {events.map((event) => (
+                <article key={event.key} className="sw-card s25-home-card">
+                  <Link to="/events" className="s25-home-media">
+                    <Photo src={event.image} />
+                    <div>
+                      <h3>{t(event.ko, event.en)}</h3>
+                      <EventMeta event={event} />
+                    </div>
+                  </Link>
+                </article>
+              ))}
+            </CardRail>
+          ) : <p className="s25-home-list-status">{t('행사 목록에서 최신 일정을 확인해 주세요.', 'Check the events page for the latest schedule.')}</p>}
+        </section>
         <Footer />
       </main>
       <BottomNav />
-
+      {pickingPlace != null && <ItineraryPicker placeId={pickingPlace} onClose={() => setPickingPlace(null)} />}
       {showCoach && (
-        <OnboardingCoach
-          onFinish={(skipNextTime) => {
-            finishCoach(skipNextTime)
-            setShowCoach(false)
-          }}
-        />
+        <OnboardingCoach onFinish={(skipNextTime) => {
+          finishCoach(skipNextTime)
+          setShowCoach(false)
+        }} />
       )}
     </>
   )
