@@ -62,14 +62,25 @@ export default function Places() {
 
   useEffect(() => {
     let cancelled = false
-    listPlaces({ sort: lat != null && lng != null ? 'distance' : 'name', lat, lng, size: 100 })
-      .then((result) => {
-        if (!cancelled) {
-          setData(result)
-          setError(false)
-        }
-      })
-      .catch(() => !cancelled && setError(true))
+
+    async function loadPlaces() {
+      const filters = { sort: lat != null && lng != null ? 'distance' : 'name', lat, lng, size: 100 }
+      const result = await listPlaces(filters)
+      const items = [...result.items]
+
+      for (let page = 2; !cancelled && (page - 1) * result.size < result.total; page++) {
+        const next = await listPlaces({ ...filters, page })
+        items.push(...next.items)
+      }
+
+      if (!cancelled) {
+        setData({ ...result, items })
+        setError(false)
+      }
+    }
+
+    loadPlaces().catch(() => !cancelled && setError(true))
+
     return () => {
       cancelled = true
     }
