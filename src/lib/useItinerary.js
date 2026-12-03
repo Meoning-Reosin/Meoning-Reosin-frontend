@@ -11,7 +11,8 @@ import { useLanguage } from '../i18n/LanguageContext.jsx'
 export default function useItinerary(itineraryId) {
   const { lang } = useLanguage()
   const { user } = useAuth()
-  const key = `${itineraryId}|${lang}|${user?.id}`
+  const [revision, setRevision] = useState(0)
+  const key = `${itineraryId}|${lang}|${user?.id}|${revision}`
   const [state, setState] = useState({ key: null, detail: null, error: null })
 
   useEffect(() => {
@@ -31,5 +32,6 @@ export default function useItinerary(itineraryId) {
     error: ready ? state.error : null,
     loading: !ready,
     setDetail: (detail) => setState({ key, detail, error: null }),
+    refresh: () => setRevision((value) => value + 1),
   }
 }
