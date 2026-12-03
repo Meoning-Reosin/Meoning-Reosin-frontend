@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
 
-export default function ShareDialog({ title, url, onClose, heading, note, copied }) {
+export default function ShareDialog({ title, url, onClose, heading, note, copied, copyOnly = false }) {
   const { t } = useLanguage()
   const dialogRef = useRef(null)
   const inputRef = useRef(null)
@@ -48,7 +48,7 @@ export default function ShareDialog({ title, url, onClose, heading, note, copied
       <button type="button" className="primary" onClick={copy}>
         {t('링크 복사', 'Copy link')}
       </button>
-      {'share' in navigator && (
+      {!copyOnly && 'share' in navigator && (
         <button type="button" className="outline" onClick={nativeShare}>
           {t('카카오톡 등으로 공유', 'Share via your apps')}
         </button>
