@@ -250,7 +250,8 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
 
   const name = t(place.name, place.name_en)
   const image = place.images[0]
-  const categories = place.categories.map((category) => category.name)
+  const areaParts = place.area?.split('·').map((part) => part.trim()) ?? []
+  const detailSubtitle = [...new Set([...areaParts, place.categories[0]?.name?.trim()].filter(Boolean))].join(' · ')
   const Heading = fullDetail ? 'h1' : 'h2'
   const Container = fullDetail ? 'main' : 'article'
   const shareUrl = fullDetail
@@ -274,7 +275,7 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
         </button>
       </div>
       <div className="place-detail-meta">
-        <p className="places-detail-area">{[place.area, categories[0]].filter(Boolean).join(' · ')}</p>
+        <p className="places-detail-area">{detailSubtitle}</p>
         {!fullDetail && (
           <Link className="place-detail-link" to={path}>
             {t('상세 보기', 'View details')} <Icon name="arrow" />
@@ -298,7 +299,7 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
                 <section className="place-detail-section">
                   <h2>{t('장소 소개', 'Overview')}</h2>
                   <Overview place={place} />
-                  {categories.length > 0 && (
+                  {place.categories.length > 0 && (
                     <div className="plain-tags">
                       {place.categories.map((category) => <span key={category.category_id}>#{category.name}</span>)}
                     </div>

@@ -63,6 +63,7 @@ function Progress({ itineraryId }) {
 }
 
 export default function Journey() {
+  const { t } = useLanguage()
   const { itineraryId } = useParams()
   return (
     <>

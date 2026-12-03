@@ -5,7 +5,6 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import notify from '../lib/notify.js'
 import useTextPrompt from '../lib/useTextPrompt.jsx'
 import { SavedPlaces } from './Favorites.jsx'
 
@@ -58,20 +57,15 @@ function WalkList() {
   }, [key])
 
   async function newWalk() {
-    const title = await askText({
+    const created = await askText({
       title: t('새 일정 만들기', 'New walk'),
       label: t('일정 이름', 'Walk name'),
       value: t('서울 산책', 'Seoul walk'),
       max: 50,
       confirmText: t('만들기', 'Create'),
+      save: (title) => createItinerary({ title }),
     })
-    if (title === null) return
-    try {
-      const created = await createItinerary({ title })
-      navigate(`/itineraries/${created.itinerary_id}`)
-    } catch (error) {
-      notify(error.message)
-    }
+    if (created) navigate(`/itineraries/${created.itinerary_id}`)
   }
 
   if (state.key !== key) return <p className="small">{t('불러오는 중…', 'Loading…')}</p>

@@ -49,6 +49,7 @@ function Route({ itineraryId }) {
 }
 
 export default function ItineraryRoute() {
+  const { t } = useLanguage()
   const { itineraryId } = useParams()
   return (
     <>

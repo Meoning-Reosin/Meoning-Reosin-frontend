@@ -45,6 +45,7 @@ function Chat({ itineraryId }) {
 }
 
 export default function WalkChatPage() {
+  const { t } = useLanguage()
   const { itineraryId } = useParams()
   return (
     <>

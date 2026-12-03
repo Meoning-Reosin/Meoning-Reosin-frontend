@@ -7,7 +7,7 @@
  *   ...
  *   return <>{...화면}{textDialog}</>   // 화면 어딘가에 textDialog 를 꼭 넣는다
  *
- * 옵션: title, label, value(처음 값), min, max, confirmText(확인 버튼 글자), hint(아래 안내)
+ * save를 넘기면 성공 시 반환값을 돌려주고, 실패 시 입력값과 창을 보존한다.
  */
 import { useCallback, useState } from 'react'
 import TextPromptDialog from '../components/TextPromptDialog.jsx'

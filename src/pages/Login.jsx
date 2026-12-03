@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { emailLogin } from '../api/auth.js'
-import { useAuth } from '../auth/AuthContext.jsx'
+import { getLoginNext, saveLoginNext, takeLoginNext, useAuth } from '../auth/AuthContext.jsx'
 import { AuthEmailField, AuthPasswordField } from '../components/AuthFields.jsx'
 import AuthPage from '../components/AuthPage.jsx'
 import { useGoBack } from '../components/Header.jsx'
@@ -18,7 +18,7 @@ export default function Login() {
   const location = useLocation()
   const navigate = useNavigate()
   const goBack = useGoBack()
-  const next = location.state?.next
+  const next = getLoginNext(location.state?.next)
   const params = new URLSearchParams(location.search)
   const error = params.get('login_error')
   const provider = params.get('provider')
@@ -27,7 +27,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(() => error ? loginErrorMessage(error, provider, t) : '')
 
-  if (user) return <Navigate to={next || '/profile'} replace />
+  if (user) return <Navigate to={next} replace />
 
   async function submit(event) {
     event.preventDefault()
@@ -38,7 +38,7 @@ export default function Login() {
       const me = await emailLogin(email.trim(), password)
       setUser(me)
       notify(t('로그인했어요.', 'Signed in.'))
-      navigate(next || '/profile', { replace: true })
+      navigate(takeLoginNext(next), { replace: true })
     } catch (err) {
       setBusy(false)
       setMessage(authErrorMessage(err, t))
@@ -64,7 +64,7 @@ export default function Login() {
 
       <div className="s25-auth-links s25-auth-shortcuts">
         <Link to="/login/reset" state={{ next }}>{t('비밀번호 찾기', 'Forgot password?')}</Link>
-        <Link to="/signup/email" state={{ next }}>{t('회원가입', 'Sign up')}</Link>
+        <Link to="/signup/email" state={{ next }} onClick={() => saveLoginNext(next)}>{t('회원가입', 'Sign up')}</Link>
       </div>
 
       <section className="s25-auth-social" aria-label={t('간편 로그인', 'Social sign-in')}>

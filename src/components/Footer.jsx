@@ -26,14 +26,6 @@ export default function Footer() {
           'SeSAC Mapo Campus · Seoul Startup Hub Gongdeok, Main Building 9F, 21 Baekbeom-ro 31-gil, Mapo-gu, Seoul',
         )}
       </address>
-      <div className="footer-registration">
-        <span>
-          {t('사업자등록번호', 'Business registration')} <bdi>000-00-00000</bdi> {t('(예시)', '(sample)')}
-        </span>
-        <span>
-          TEL <bdi>02-0000-0000</bdi> {t('(예시)', '(sample)')}
-        </span>
-      </div>
       <small>Copyright © 2026 ㅇㅋㅋ-Walk Creator Crew. All rights reserved.</small>
     </footer>
   )
