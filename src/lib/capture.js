@@ -10,6 +10,15 @@ import { local } from './storage.js'
 
 export const MAX_IMAGE_MB = 10 // 백엔드 RECOGNITION_MAX_IMAGE_MB 와 같게
 
+/**
+ * 아이폰 사진(HEIC/HEIF)인지. 백엔드가 JPEG로 바꿔서 인식·저장한다.
+ * 일부 브라우저는 HEIC의 file.type 을 빈 값으로 주므로 확장자도 본다.
+ */
+export const isHeicFile = (file) => /^image\/hei[cf]/.test(file.type) || /\.hei[cf]$/i.test(file.name ?? '')
+
+/** 고른 파일이 사진인지. 진짜 형식 검사는 백엔드가 파일 앞부분으로 한다. */
+export const isImageFile = (file) => file.type.startsWith('image/') || isHeicFile(file)
+
 // --- 고른 사진 ---
 let photo = null // { file: File|Blob, url: string, source: 'camera'|'gallery' }
 
@@ -50,12 +59,12 @@ export function agreePhotoAccess(training) {
 export function openPhotoPicker({ camera = false, onPick, onError }) {
   const input = document.createElement('input')
   input.type = 'file'
-  input.accept = 'image/*'
+  input.accept = 'image/*,.heic,.heif'
   if (camera) input.capture = 'environment'
   input.onchange = () => {
     const file = input.files?.[0]
     if (!file) return
-    if (!file.type.startsWith('image/')) return onError('type')
+    if (!isImageFile(file)) return onError('type')
     if (file.size > MAX_IMAGE_MB * 1024 * 1024) return onError('size')
     onPick(file)
   }
