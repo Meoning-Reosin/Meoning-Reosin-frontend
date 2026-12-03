@@ -46,6 +46,7 @@ import Relation from './pages/Relation.jsx'
 import Search from './pages/Search.jsx'
 import Settings from './pages/Settings.jsx'
 import Signup from './pages/Signup.jsx'
+import Suwon from './pages/Suwon.jsx'
 import WalkChatPage from './pages/WalkChatPage.jsx'
 import Notifications from './pages/Notifications.jsx'
 
@@ -78,6 +79,7 @@ export default function App() {
           {/* 탐색, 관광지 상세, 검색, 공개 코스 */}
           <Route path="/events" element={<Events />} />
           <Route path="/search" element={<Search />} />
+          <Route path="/places/suwon" element={<Suwon />} />
           <Route path="/places/:placeId" element={<PlaceDetail />} />
           <Route path="/places/:placeId/related" element={<RelatedPlaces />} />
           <Route path="/courses" element={<Courses />} />
