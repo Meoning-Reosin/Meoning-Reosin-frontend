@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { getCongestion, getOperatingInfo, getPlace, getScript } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -6,10 +6,10 @@ import GuideLine from '../components/GuideLine.jsx'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
 import PlaceDirections from '../components/PlaceDirections.jsx'
-import ShareDialog from '../components/ShareDialog.jsx'
 import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import notify from '../lib/notify.js'
 import useBookmark from '../lib/useBookmark.js'
 
 const CROWD_SOURCE = 'https://data.seoul.go.kr/SeoulRtd/map'
@@ -33,19 +33,56 @@ function useLazy(load, enabled, deps) {
   return state.key === key ? state : { data: null, error: null }
 }
 
-function Overview({ place }) {
+function PlaceAddress({ address }) {
   const { t } = useLanguage()
-  const summary = place.introduction.summary
+  const addressText = useRef(null)
+  const copyLabel = t('주소 복사', 'Copy address')
+
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(address)
+      notify(t('주소를 복사했어요.', 'Address copied.'))
+    } catch {
+      const text = addressText.current
+      const selection = window.getSelection()
+      if (text && selection) {
+        const range = document.createRange()
+        range.selectNodeContents(text)
+        selection.removeAllRanges()
+        selection.addRange(range)
+      }
+      notify(t('주소를 직접 복사해 주세요.', 'Copy the address manually.'))
+    }
+  }
+
+  return (
+    <p className="place-address">
+      <span ref={addressText}>{address}</span>
+      <button type="button" onClick={copyAddress} aria-label={copyLabel} title={copyLabel}>
+        <Icon name="copy" />
+      </button>
+    </p>
+  )
+}
+
+function Overview({ introduction, preview = false }) {
+  const { t } = useLanguage()
+  const OverviewHeading = preview ? 'h3' : 'h2'
+  const PointsHeading = preview ? 'h4' : 'h3'
+  const { summary, highlights } = introduction
+
   return (
     <>
+      <OverviewHeading className="place-overview-title">{t('장소 소개', 'Overview')}</OverviewHeading>
       <p className="quote">{summary}</p>
-      <h3>{t('관람 포인트', 'What to look for')}</h3>
-      <ul className="sw-visit-points">
-        {place.introduction.highlights.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-      <PlaceDirections place={place} />
+      {highlights.length > 0 && (
+        <>
+          <PointsHeading>{t('관람 포인트', 'What to look for')}</PointsHeading>
+          <ul className="sw-visit-points">
+            {highlights.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        </>
+      )}
     </>
   )
 }
@@ -205,7 +242,6 @@ function DetailTabs({ showGuide, onTabChange }) {
 export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, previewReturnTo, onBookmarkChange }) {
   const { t, lang } = useLanguage()
   const { user, requireLogin } = useAuth()
-  const [sharing, setSharing] = useState(false)
   const [picking, setPicking] = useState(false)
   const path = `/places/${placeId}`
   const returnTo = previewReturnTo ?? (showGuide ? path + '?tab=guide' : path)
@@ -231,12 +267,12 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
   if (!place) return <div className="pad">{loading}</div>
 
   const name = t(place.name, place.name_en)
+  const address = place.address?.trim()
   const image = place.images[0]
   const areaParts = place.area?.split('·').map((part) => part.trim()) ?? []
   const detailSubtitle = [...new Set([...areaParts, place.categories[0]?.name?.trim()].filter(Boolean))].join(' · ')
   const Heading = fullDetail ? 'h1' : 'h2'
   const Container = fullDetail ? 'main' : 'article'
-  const shareUrl = 'https://map.naver.com/p/search/' + encodeURIComponent(place.name)
   const audioUrl = place.audio?.url || script.data?.audio_url
 
   return (
@@ -262,15 +298,18 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
           </Link>
         )}
       </div>
+      {address && <PlaceAddress address={address} />}
       <div className="places-detail-actions">
         <button type="button" onClick={() => requireLogin(returnTo) && setPicking(true)}>
           {t('코스에 추가하기', 'Add to a walk')}
         </button>
-        {!fullDetail && (
-          <button type="button" onClick={() => setSharing(true)}>{t('공유', 'Share')}</button>
-        )}
       </div>
       <Photo src={image?.url} label={name} className="wide" />
+      {!fullDetail && (
+        <section className="place-detail-section">
+          <Overview introduction={place.introduction} preview />
+        </section>
+      )}
 
       {fullDetail && (
         <>
@@ -289,8 +328,8 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
             {!showGuide && (
               <>
                 <section className="place-detail-section">
-                  <h2>{t('장소 소개', 'Overview')}</h2>
-                  <Overview place={place} />
+                  <Overview introduction={place.introduction} />
+                  <PlaceDirections place={place} />
                   {place.categories.length > 0 && (
                     <div className="plain-tags">
                       {place.categories.map((category) => <span key={category.category_id}>#{category.name}</span>)}
@@ -326,7 +365,6 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
       )}
 
       {picking && <ItineraryPicker placeId={place.place_id} onClose={() => setPicking(false)} />}
-      {!fullDetail && sharing && <ShareDialog title={name} url={shareUrl} onClose={() => setSharing(false)} />}
     </Container>
   )
 }

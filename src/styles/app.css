@@ -2094,8 +2094,45 @@ h1,h2,h3{line-height:1.43}
   fill: currentColor;
 }
 
+.place-address {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 6px;
+  color: var(--places-muted, var(--soft));
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.place-address span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.place-address button {
+  display: inline-grid;
+  flex: none;
+  width: 36px;
+  height: 26px;
+  place-items: center;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--app-accent);
+}
+
+.place-address button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
 .places-detail-area {
-  margin: 1px 0 12px;
+  margin: 0;
   color: var(--places-muted);
   font-size: 13px;
 }
@@ -2137,7 +2174,7 @@ h1,h2,h3{line-height:1.43}
 .place-detail-meta {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
 }
 
@@ -2145,7 +2182,7 @@ h1,h2,h3{line-height:1.43}
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 36px;
+  min-height: 26px;
   color: var(--app-accent);
   white-space: nowrap;
   font-weight: 700;
@@ -2192,7 +2229,8 @@ h1,h2,h3{line-height:1.43}
   border-top: 1px solid var(--line);
 }
 
-.place-detail-section h2 {
+.place-detail-section h2,
+.places-detail .place-overview-title {
   margin: 0 0 8px;
   font-size: 19px;
 }
