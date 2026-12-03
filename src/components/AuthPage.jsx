@@ -1,13 +1,13 @@
 import Header from './Header.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
-export default function AuthPage({ title, recovery = false, onBack, children }) {
+export default function AuthPage({ title, headerTitle, recovery = false, onBack, children }) {
   const { t } = useLanguage()
 
   return (
     <>
       <Header
-        title={recovery ? t('비밀번호 찾기', 'Password recovery') : t('계정', 'Account')}
+        title={headerTitle ?? (recovery ? t('비밀번호 찾기', 'Password recovery') : t('계정', 'Account'))}
         bell={false}
         onBack={onBack}
       />

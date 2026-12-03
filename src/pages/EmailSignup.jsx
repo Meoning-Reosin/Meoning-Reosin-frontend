@@ -30,7 +30,8 @@ export default function EmailSignup() {
   const [nicknameError, setNicknameError] = useState('')
   const set = (key) => (value) => setForm((previous) => ({ ...previous, [key]: value }))
   const email = form.email.trim()
-  const nickname = form.nickname.trim()
+  const suggestedNickname = t('부지런한 까치', 'Bright Sparrow')
+  const nickname = form.nickname.trim() || suggestedNickname
   const { request, remaining, cooldown } = useEmailCode(email, sendSignupCode)
   // 이 이메일로 받은 인증번호가 아직 유효하면 가입 정보를 고친 뒤에도 다시 보내지 않고 그 번호를 쓴다.
   const hasValidCode = remaining > 0
@@ -163,13 +164,11 @@ export default function EmailSignup() {
                 id="signup-nickname"
                 name="nickname"
                 type="text"
-                placeholder={t('부지런한 까치', 'Bright Sparrow')}
+                placeholder={suggestedNickname}
                 aria-describedby="signup-nickname-hint"
                 aria-invalid={nicknameError ? true : undefined}
                 autoComplete="nickname"
-                minLength={2}
                 maxLength={20}
-                required
                 value={form.nickname}
                 onChange={(event) => changeNickname(event.target.value)}
               />

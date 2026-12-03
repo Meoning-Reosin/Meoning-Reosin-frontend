@@ -45,8 +45,10 @@ export default function Login() {
     }
   }
 
+  const title = t('로그인', 'Sign in')
+
   return (
-    <AuthPage title={t('로그인', 'Sign in')}>
+    <AuthPage title={title} headerTitle={title}>
       <form className="s25-auth-form" onSubmit={submit}>
         <AuthEmailField value={email} onChange={setEmail} disabled={busy} />
         <AuthPasswordField
