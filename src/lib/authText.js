@@ -19,6 +19,27 @@ export function providerName(provider, t) {
 export const isValidPassword = (password) =>
   password.length >= 8 && password.length <= 64 && /[A-Za-z]/.test(password) && /[0-9]/.test(password)
 
+const NICKNAME_ADJECTIVES = [
+  ['부지런한', 'Diligent'],
+  ['다정한', 'Kind'],
+  ['씩씩한', 'Brave'],
+  ['호기심 많은', 'Curious'],
+]
+
+const NICKNAME_NOUNS = [
+  ['까치', 'Magpie'],
+  ['수달', 'Otter'],
+  ['다람쥐', 'Squirrel'],
+  ['참새', 'Sparrow'],
+  ['고양이', 'Cat'],
+]
+
+export function suggestNickname() {
+  const adjective = NICKNAME_ADJECTIVES[Math.floor(Math.random() * NICKNAME_ADJECTIVES.length)]
+  const noun = NICKNAME_NOUNS[Math.floor(Math.random() * NICKNAME_NOUNS.length)]
+  return [`${adjective[0]} ${noun[0]}`, `${adjective[1]} ${noun[1]}`]
+}
+
 export const PASSWORD_RULE = (t) => t('8~64자, 영문과 숫자를 모두 넣어 주세요.', '8–64 characters with letters and numbers.')
 
 /** 같은 이메일이 다른 방법으로 이미 가입돼 있을 때 */

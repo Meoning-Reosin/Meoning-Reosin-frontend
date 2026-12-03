@@ -5,18 +5,21 @@
  */
 import PolicyButton from './PolicyButton.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { local } from '../lib/storage.js'
+import { photoAccessAgreed, photoTrainingAgreed } from '../lib/capture.js'
 import { locationAllowed, privacyConsent } from '../lib/entryFlow.js'
 
-/** 앞에서 고른 값(첫 진입 개인정보·위치 동의, 사진 접근 동의)으로 미리 체크해 둔다. */
+/** 앞 화면에서 직접 허용한 기록이 있는 항목만 미리 체크한다. */
 // eslint-disable-next-line react/only-export-components
-export const initialConsents = () => ({
-  terms: false,
-  privacy: privacyConsent() === 'agreed',
-  location: locationAllowed(),
-  camera: local.get('photo_access', false),
-  training: local.get('photo_training', false),
-})
+export function initialConsents() {
+  const camera = photoAccessAgreed() === true
+  return {
+    terms: false,
+    privacy: privacyConsent() === 'agreed',
+    location: locationAllowed(),
+    camera,
+    training: camera && photoTrainingAgreed() === true,
+  }
+}
 
 /** 백엔드 가입 요청에 넣을 값 */
 // eslint-disable-next-line react/only-export-components
