@@ -304,8 +304,86 @@ html:has(.sw-category-panel[open]) {
 .sw-segments button{padding:10px 5px;border-bottom:2px solid transparent}
 .sw-segments .active{border-color:var(--green);font-weight:600;color:var(--green)}
 .sw-plan-item{display:block;width:100%;text-align:left;border-bottom:1px solid var(--line);padding:15px 0}
-.sw-plan-item h2{font-size:20px;margin:0 0 3px}
 .sw-plan-item .small,.sw-route .small{margin:1px 0}
+
+.itinerary-list-page .sw-segments {
+  gap: 4px;
+  margin-top: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--app-accent) 7%, white);
+}
+
+.itinerary-list-page .sw-segments button {
+  min-height: 42px;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+}
+
+.itinerary-list-page .sw-segments .active {
+  background: white;
+}
+
+.itinerary-list-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+#app .itinerary-list-actions button {
+  margin: 0;
+  min-height: 44px;
+}
+
+.itinerary-group {
+  margin-block: 22px;
+}
+
+.itinerary-group > h2 {
+  margin-bottom: 6px;
+  font-size: 17px;
+}
+
+.itinerary-group .sw-plan-item {
+  display: grid;
+  gap: 4px;
+  min-height: 61px;
+  padding: 9px 11px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.itinerary-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.itinerary-heading h1 {
+  overflow-wrap: anywhere;
+}
+
+.itinerary-heading .icon {
+  flex: 0 0 34px;
+  color: var(--app-accent);
+}
+
+.itinerary-remove {
+  color: var(--seal);
+}
+
+.saved-place-row {
+  align-items: center;
+}
+
+.saved-place-row .text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .sw-route{list-style:none;margin:20px 0;padding:0 0 0 7px}
 .sw-route li{position:relative;margin-left:14px;border-left:1px solid var(--line);padding:0 0 8px 21px}
 .sw-route li:last-child{border-color:transparent}
@@ -709,11 +787,11 @@ h1,h2,h3{line-height:1.43}
   color:var(--ink);margin-bottom:13px;
 }
 .footer-policies{display:flex;flex-wrap:wrap;gap:0 15px;}
-.footer-policies button,.inline-policy{
+.footer-policies :is(button, a),.inline-policy{
   min-height:36px;padding:2px 0;color:var(--ink);text-align:left;font-size:12px;font-weight:600;
   text-decoration:underline;text-decoration-color:#91724e75;text-underline-offset:3px;
 }
-.footer-policies button:hover,.inline-policy:hover{text-decoration-color:var(--green)}
+.footer-policies :is(button, a):hover,.inline-policy:hover{text-decoration-color:var(--green)}
 .storywalk-footer address,.storywalk-footer .footer-registration,.storywalk-footer small{
   display:block;margin:5px 0 0;color:var(--soft);font-size:12px;font-style:normal;line-height:1.6;
 }
@@ -744,6 +822,157 @@ h1,h2,h3{line-height:1.43}
 .sw-account-dialog p{margin:0 0 12px}
 .sw-account-dialog .account-delete{background:var(--seal);border-color:var(--seal);color:var(--paper);border-radius:9px}
 .sw-account-dialog .outline{border-radius:9px}
+
+.account-details {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: white;
+}
+
+.account-details > div,
+#app .account-details .listbutton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.account-details > div + div,
+#app .account-details .listbutton + .listbutton {
+  border-top: 1px solid var(--line);
+}
+
+.account-details dt {
+  flex: none;
+  color: var(--soft);
+}
+
+.account-details dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+#screen .profile-page .profile-cover {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(8px, 2.8vw, 12px);
+  margin: 0;
+  padding: 20px var(--gutter);
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: clamp(48px, 15vw, 60px);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--app-accent) 7%, white);
+  color: var(--app-accent);
+  object-fit: cover;
+}
+
+.profile-avatar svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+}
+
+#screen .profile-page #profile-name {
+  margin: 0;
+  font-size: clamp(18px, 5.25vw, 22px);
+  line-height: 1.24;
+  overflow-wrap: anywhere;
+}
+
+#screen .profile-page :is(.profile-login, .profile-edit) {
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+#screen .profile-page .profile-login {
+  background: var(--app-accent);
+  color: white;
+}
+
+#screen .profile-page .profile-edit,
+.profile-photo-actions button {
+  background: color-mix(in srgb, var(--app-accent) 7%, white);
+  color: var(--app-accent);
+}
+
+#screen .profile-page .profile-account {
+  padding-top: 0;
+}
+
+.profile-page .profile-account .account-section:first-child {
+  margin-top: 0;
+}
+
+.profile-photo-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.profile-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.profile-photo-actions button {
+  min-height: 38px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-weight: 650;
+}
+
+.profile-edit-dialog label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+#profileNickname {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.profile-edit-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.profile-edit-error {
+  color: var(--seal);
+}
 .detail-summary .walk-status button{
   min-height:25px;color:var(--green);padding:0 0 0 3px;
   text-decoration:underline;text-underline-offset:3px;font-size:12px;
@@ -1060,7 +1289,7 @@ h1,h2,h3{line-height:1.43}
 .s25-home-card > .s25-home-card-action,
 .s25-home-card-actions { position: absolute; top: 1px; right: 2px; }
 .s25-home-card-actions { display: flex; }
-.s25-home-card-action {
+:is(.s25-home-card-action, .s25-home-card-actions .icon) {
   display: grid;
   place-items: center;
   width: 36px;
@@ -1070,9 +1299,9 @@ h1,h2,h3{line-height:1.43}
   border-radius: 8px;
   filter: drop-shadow(0 1px 2px #111c32);
 }
-.s25-home-card-action svg { width: 18px; height: 18px; }
-.s25-home-card-action[aria-pressed='true'] { color: #ffccad; }
-.s25-home-card-action[aria-pressed='true'] svg { fill: currentColor; }
+:is(.s25-home-card-action, .s25-home-card-actions .icon) svg { width: 18px; height: 18px; }
+:is(.s25-home-card-action, .s25-home-card-actions .icon)[aria-pressed='true'] { color: #ffccad; }
+:is(.s25-home-card-action, .s25-home-card-actions .icon)[aria-pressed='true'] svg { fill: currentColor; }
 .s25-home-meta { min-height: 19px; margin: 5px 1px 0; color: var(--home-soft); font-size: 12px; line-height: 1.45; }
 .s25-home-meta > span { display: block; }
 
@@ -1138,7 +1367,7 @@ h1,h2,h3{line-height:1.43}
 .pin-label{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);white-space:nowrap;background:var(--paper);color:var(--ink,#29251f);border:1px solid var(--line);border-radius:3px;padding:2px 7px;font:12px/1.4 var(--app-font-family);box-shadow:0 1px 3px #29251f33}
 
 /* 관광지 탭과 여기서 연 장소 검색 */
-#app:has(.places-route, .places-search-page) {
+#app:has(.places-route, .places-search-page, .place-detail-page) {
   --places-paper: var(--paper);
   --places-ink: var(--ink);
   --places-muted: var(--soft);
@@ -1567,27 +1796,47 @@ h1,h2,h3{line-height:1.43}
   line-height: 1.45;
 }
 
-.places-heart {
+.place-quick-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  color: var(--app-accent);
+}
+
+.place-quick-actions:not(.s25-home-card-actions) .icon {
+  width: 35px;
+  height: 42px;
+  border-radius: 8px;
+}
+
+.place-quick-actions:not(.s25-home-card-actions) .icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.place-quick-actions:not(.s25-home-card-actions) .icon[aria-pressed="true"] {
+  color: var(--seal);
+}
+
+.place-quick-actions:not(.s25-home-card-actions) .icon[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.places-card-actions {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 30px;
-  height: 31px;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+}
+
+.places-rank-card .places-card-actions .icon {
+  width: 28px;
+  height: 32px;
   color: white;
   filter: drop-shadow(0 1px 3px #111a29);
 }
 
-.places-heart svg {
-  width: 17px;
-  height: 17px;
-}
-
-.places-heart[aria-pressed='true'] {
+.places-rank-card .places-card-actions .icon[aria-pressed="true"] {
   color: #ff9bb0;
-}
-
-.places-heart[aria-pressed='true'] svg {
-  fill: currentColor;
 }
 
 .places-topics {
@@ -1676,17 +1925,8 @@ h1,h2,h3{line-height:1.43}
   border-radius: 7px;
 }
 
-.places-theme-card .places-heart {
-  color: var(--places-accent);
-  filter: none;
-}
-
-.places-theme-card .places-heart[aria-pressed='true'] {
-  color: #a8364f;
-}
-
 .places-theme-card .places-card-caption {
-  padding-right: 28px;
+  padding-inline-end: 70px;
 }
 
 .places-theme-card .places-card-caption p {
@@ -1696,12 +1936,18 @@ h1,h2,h3{line-height:1.43}
   line-height: 1.35;
 }
 
+.places-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
 .places-search-result {
   display: flex;
   align-items: center;
   gap: 5px;
   padding-block: 8px;
-  border-bottom: 1px solid var(--places-line);
 }
 
 .places-list-entry {
@@ -1755,7 +2001,8 @@ h1,h2,h3{line-height:1.43}
   align-items: center;
 }
 
-.places-detail-heading h2 {
+.places-detail-heading :is(h1, h2) {
+  margin: 0;
   font-size: 26px;
   line-height: 1.15;
 }
@@ -1802,16 +2049,8 @@ h1,h2,h3{line-height:1.43}
   background: var(--places-accent);
 }
 
-.places-detail-actions svg {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-}
-
-.places-detail .photo.wide {
+.places-detail .photo.wide,
+.place-detail-page .photo.wide {
   margin: 14px 0 10px;
   aspect-ratio: 1.9;
   border-radius: 15px;
@@ -1821,60 +2060,71 @@ h1,h2,h3{line-height:1.43}
   aspect-ratio: 1.65;
 }
 
+.place-detail-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.place-detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  color: var(--app-accent);
+  white-space: nowrap;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.place-detail-link svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
 .places-detail-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-bottom: 1px solid var(--places-line);
+  gap: 4px;
+  margin: 16px 0;
+  padding: 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--app-accent) 7%, white);
 }
 
 .places-detail-tabs button {
   min-height: 44px;
-  color: var(--places-muted);
+  border-radius: 8px;
+  color: var(--soft);
   font-size: 14px;
   font-weight: 700;
 }
 
-.places-detail-tabs button[aria-selected='true'] {
-  color: var(--places-accent);
-  background: color-mix(in srgb, var(--places-accent) 8%, white);
+.places-detail-tabs button[aria-selected="true"] {
+  color: var(--app-accent);
+  background: white;
 }
 
-.places-detail-panel {
-  padding: 12px 0 6px;
+.place-detail-section {
+  margin-block: 16px;
 }
 
-.places-detail-panel h3 {
-  font-size: 18px;
-  line-height: 1.2;
+.place-detail-section + .place-detail-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 
-.places-detail-panel p {
-  margin: 9px 0 0;
-  color: var(--places-ink);
-  font-size: 14px;
-  line-height: 1.63;
+.place-detail-section h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
 }
 
-.places-detail-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0;
-}
-
-.places-detail-tags span,
-.places-listen {
-  padding: 6px 11px;
-  border: 1px solid var(--places-line);
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.places-listen {
-  min-height: 44px;
-  border-radius: 10px;
-  font-size: 14px;
+.place-detail-section .guide-line {
+  padding-inline: 0;
 }
 
 .places-search-page {
@@ -1933,6 +2183,8 @@ h1,h2,h3{line-height:1.43}
 
 .places-search-result > span {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .places-search-page .places-section-heading button {
@@ -1948,4 +2200,33 @@ h1,h2,h3{line-height:1.43}
   .places-chips button {
     padding-inline: 7px;
   }
+}
+
+.public-card-actions {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.public-course-copy {
+  min-height: 38px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--app-accent) 7%, white);
+  color: var(--app-accent);
+  text-align: left;
+  font-weight: 650;
+}
+
+/* 콘텐츠 출처 */
+.credits-section + .credits-section {
+  margin-top: 18px;
+}
+
+.credits-section ul {
+  margin: 6px 0;
+  padding-inline-start: 18px;
+}
+
+.credits-section li + li {
+  margin-top: 5px;
 }

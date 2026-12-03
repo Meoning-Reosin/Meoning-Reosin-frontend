@@ -1,17 +1,5 @@
-/**
- * S12-1~4 장소 상세. 주소: /places/3?tab=0
- *   사진 → 해설 재생 줄 → 이름·지역·카테고리 → 탭 4개 → '관련 이야기 계속보기'(S14)
- *   탭: 0 장소 소개(S12-1) · 1 운영 정보(S12-2) · 2 혼잡도(S12-3) · 3 해설 대본(S12-4)
- *
- * 백엔드: GET /places/{id}, /places/{id}/operating-info, /places/{id}/congestion, /places/{id}/script
- * - 운영 정보: TourAPI 값이 오면 출처·기준 시각을 함께, 아니면 '임시 정보' 안내
- * - 혼잡도: 서울시 실시간 도시데이터 (지역 단위). 못 받으면 '지금은 받아 오지 못했어요'
- * - 해설: 오디 대본·음원이 오면 재생 줄이 오디 음원을 틀고, 아니면 기기 음성으로 소개를 읽는다
- * 찜(♥): 로그인 안 했으면 로그인 안내 창. 로그인 상태가 바뀌면 상세를 다시 받아 찜 여부를 맞춘다.
- * 일정에 담기(책갈피 버튼): 로그인 안 했으면 로그인 안내 창, 했으면 '어느 일정에 담을까요?' 창.
- */
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { getCongestion, getOperatingInfo, getPlace, getScript } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import GuideLine from '../components/GuideLine.jsx'
@@ -26,12 +14,6 @@ import useBookmark from '../lib/useBookmark.js'
 
 const CROWD_SOURCE = 'https://data.seoul.go.kr/SeoulRtd/map'
 const ODII_HOME = 'https://www.odii.kr/smarttour_web/home/main'
-
-const ShareIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 14V3m-4 4 4-4 4 4M7 10H5v10h14V10h-2" />
-  </svg>
-)
 
 /** 탭을 열 때 한 번 불러오는 데이터 */
 function useLazy(load, enabled, deps) {
@@ -175,212 +157,195 @@ export default function PlaceDetail() {
   const { t } = useLanguage()
   const { placeId } = useParams()
   const [params, setParams] = useSearchParams()
-  const index = Number(params.get('tab'))
-  const tab = Number.isInteger(index) && index >= 0 && index < 4 ? index : 0
+  const tab = params.get('tab')
+  const showGuide = tab === 'guide' || tab === '3'
 
-  function changeTab(next) {
-    setParams(next ? { tab: String(next) } : {}, { replace: true })
+  function selectTab(guide) {
+    const next = new URLSearchParams(params)
+    if (guide) next.set('tab', 'guide')
+    else next.delete('tab')
+    setParams(next, { replace: true })
   }
 
   return (
     <>
       <Header title={t('장소 상세', 'Place details')} />
-      <PlaceDetailContent placeId={placeId} tab={tab} onTabChange={changeTab} />
+      <PlaceDetailContent placeId={placeId} showGuide={showGuide} onTabChange={selectTab} />
     </>
   )
 }
 
-export function PlaceDetailContent({ placeId, tab, onTabChange, onShowMap, onBookmarkChange }) {
-  const { t, lang } = useLanguage()
-  const navigate = useNavigate()
-  const [sharing, setSharing] = useState(false)
-  const [picking, setPicking] = useState(false)
-  const inMap = Boolean(onShowMap)
-  const returnTo = inMap ? '/places?focus=' + placeId : '/places/' + placeId
+function DetailTabs({ showGuide, onTabChange }) {
+  const { t } = useLanguage()
 
-  const { user, requireLogin } = useAuth()
-  // user?.id 를 넣어서 로그인·로그아웃하면 찜 여부(is_bookmarked)를 다시 받는다.
-  const detail = useLazy(() => getPlace(placeId), true, [placeId, lang, user?.id ?? 'guest'])
-  const bookmark = useBookmark(detail.data, { next: returnTo, onChange: onBookmarkChange })
-  const operating = useLazy(() => getOperatingInfo(placeId), tab === 1, [placeId, lang])
-  // 해설 대본은 소개 탭의 재생 줄(오디 음원)에도 쓰므로 0번 탭에서도 받는다.
-  const script = useLazy(() => getScript(placeId), tab === 0 || tab === 3, [placeId, lang])
-  const crowd = useLazy(() => getCongestion(placeId), tab === 2, [placeId, lang])
+  function moveFocus(event) {
+    const target = {
+      ArrowLeft: !showGuide,
+      ArrowRight: !showGuide,
+      Home: false,
+      End: true,
+    }[event.key]
+    if (target === undefined) return
 
-  const tabs = [t('장소 소개', 'Overview'), t('운영 정보', 'Visiting')]
-  if (!inMap) tabs.push(t('혼잡도', 'Crowd level'), t('해설 대본', 'Transcript'))
-  const place = detail.data
-  const failed = t('정보를 불러오지 못했어요.', 'Could not load the information.')
-  const loading = <p className="small">{t('불러오는 중…', 'Loading…')}</p>
-
-  if (detail.error) {
-    const Heading = inMap ? 'h2' : 'h1'
-    return (
-      <div className="pad" role="status">
-        <Heading>{detail.error.status === 404 ? t('장소를 찾을 수 없어요.', 'Place not found.') : failed}</Heading>
-        {!inMap && (
-          <button className="outline" onClick={() => navigate('/places')}>
-            {t('관광지 목록으로', 'Back to places')}
-          </button>
-        )}
-      </div>
-    )
-  }
-
-  if (!place) return <div className="pad" role="status">{loading}</div>
-
-  const name = t(place.name, place.name_en)
-  const otherName = lang === 'en' ? place.name : place.name_en
-  const image = place.images[0]
-  function addToWalk() {
-    if (requireLogin(returnTo)) setPicking(true)
-  }
-
-  let panel
-  if (tab === 0) panel = <Overview place={place} />
-  else if (tab === 1) panel = operating.error ? <p>{failed}</p> : operating.data ? <OperatingInfo info={operating.data} /> : loading
-  else if (tab === 2) panel = crowd.error ? <p>{failed}</p> : crowd.data ? <Crowd crowd={crowd.data} /> : loading
-  else panel = script.error ? <p>{failed}</p> : script.data ? <Script script={script.data} /> : loading
-
-  const shareUrl = inMap
-    ? 'https://map.naver.com/p/search/' + encodeURIComponent(place.name)
-    : window.location.origin + '/places/' + place.place_id
-  const dialogs = (
-    <>
-      {picking && <ItineraryPicker placeId={place.place_id} onClose={() => setPicking(false)} />}
-      {sharing && <ShareDialog title={name} url={shareUrl} onClose={() => setSharing(false)} />}
-    </>
-  )
-
-  if (inMap) {
-    return (
-      <>
-        <div className="places-detail">
-          <div className="places-detail-heading">
-            <h2>{name}</h2>
-            <button
-              type="button"
-              className="places-icon places-detail-heart"
-              aria-label={bookmark.saved ? t('찜 해제', 'Remove from saves') : t('찜하기', 'Save place')}
-              aria-pressed={bookmark.saved}
-              disabled={bookmark.busy}
-              onClick={bookmark.toggle}
-            >
-              <Icon name="heart" />
-            </button>
-          </div>
-          <p className="places-detail-area">{place.area}</p>
-          <div className="places-detail-actions">
-            <button type="button" onClick={onShowMap}>
-              <Icon name="pin" />
-              {t('지도 보기', 'See map')}
-            </button>
-            <button type="button" onClick={addToWalk}>{t('일정 추가', 'Add to walk')}</button>
-            <button type="button" onClick={() => setSharing(true)}>{t('공유', 'Share')}</button>
-          </div>
-          <Photo src={image?.url} label={name} className="wide" />
-          <div className="places-detail-tabs" role="tablist" aria-label={t('장소 상세 메뉴', 'Place details')}>
-            {tabs.map((label, index) => (
-              <button key={label} type="button" role="tab"
-                aria-selected={tab === index} onClick={() => onTabChange(index)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <section className="places-detail-panel" role="tabpanel">
-            <h3>{tabs[tab]}</h3>
-            {tab === 0 ? (
-              <>
-                <p>{place.introduction.summary}</p>
-                <div className="places-detail-tags">
-                  {place.categories.map((category) => (
-                    <span key={category.category_id}>#{category.name}</span>
-                  ))}
-                </div>
-                <GuideLine
-                  compact
-                  audioUrl={place.audio?.url || script.data?.audio_url}
-                  text={place.introduction.summary}
-                />
-              </>
-            ) : panel}
-          </section>
-        </div>
-        {dialogs}
-      </>
-    )
+    event.preventDefault()
+    onTabChange(target)
+    event.currentTarget.querySelectorAll('button')[target ? 1 : 0].focus()
   }
 
   return (
-    <>
-      <div className="bottomspace">
-        <Photo src={image?.url} label={name} className="wide" />
-        <GuideLine audioUrl={place.audio?.url || script.data?.audio_url} text={place.introduction.summary} />
+    <div className="places-detail-tabs" role="tablist" aria-label={t('명소 상세', 'Place details')} onKeyDown={moveFocus}>
+      <button
+        type="button"
+        role="tab"
+        id="place-info-tab"
+        aria-controls="place-info"
+        aria-selected={!showGuide}
+        tabIndex={showGuide ? -1 : 0}
+        onClick={() => onTabChange(false)}
+      >
+        {t('명소 정보', 'Place information')}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="place-guide-tab"
+        aria-controls="place-guide"
+        aria-selected={showGuide}
+        tabIndex={showGuide ? 0 : -1}
+        onClick={() => onTabChange(true)}
+      >
+        {t('해설', 'Audio guide')}
+      </button>
+    </div>
+  )
+}
 
-        <div className="pad detail-summary">
-          <div className="eyebrow">{place.area}</div>
-          <div className="row detail-heading">
-            <h1 style={{ margin: '6px 0' }}>{name}</h1>
-            <div className="detail-actions">
-              <button className="icon" aria-label={t('장소 공유', 'Share place')} onClick={() => setSharing(true)}>
-                <ShareIcon />
-              </button>
-              <button
-                className="icon"
-                aria-label={bookmark.saved ? t('찜 해제', 'Remove from saves') : t('찜하기', 'Save place')}
-                aria-pressed={bookmark.saved}
-                disabled={bookmark.busy}
-                onClick={bookmark.toggle}
-                style={{ color: bookmark.saved ? '#9b604d' : 'inherit' }}
-              >
-                {bookmark.saved ? '♥' : <Icon name="heart" />}
-              </button>
-              <button
-                className="icon bookmark"
-                aria-label={t('내 일정에 추가', 'Add to walk')}
-                title={t('내 일정에 추가', 'Add to walk')}
-                onClick={addToWalk}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 3h12v18l-6-4-6 4z" />
-                  <path d="M9 10h6m-3-3v6" />
-                </svg>
-              </button>
-            </div>
-          </div>
-          <div className="small">
-            {otherName} · {t('찜', 'Saves')} {bookmark.count}
-          </div>
-          <div className="plain-tags">
-            {place.categories.map((category) => (
-              <span key={category.category_id}>#{category.name}</span>
-            ))}
-          </div>
-        </div>
+export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, previewReturnTo, onBookmarkChange }) {
+  const { t, lang } = useLanguage()
+  const { user, requireLogin } = useAuth()
+  const [sharing, setSharing] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const path = `/places/${placeId}`
+  const returnTo = previewReturnTo ?? (showGuide ? path + '?tab=guide' : path)
+  const fullDetail = !previewReturnTo
 
-        <div className="tabs" role="tablist">
-          {tabs.map((label, index) => (
-            <button
-              key={label}
-              role="tab"
-              aria-selected={tab === index}
-              className={tab === index ? 'active' : undefined}
-              onClick={() => onTabChange(index)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+  const detail = useLazy(() => getPlace(placeId), true, [placeId, lang, user?.id ?? 'guest'])
+  const bookmark = useBookmark(detail.data, { next: returnTo, onChange: onBookmarkChange })
+  const operating = useLazy(() => getOperatingInfo(placeId), fullDetail && !showGuide, [placeId, lang])
+  const crowd = useLazy(() => getCongestion(placeId), fullDetail && !showGuide, [placeId, lang])
+  const script = useLazy(() => getScript(placeId), fullDetail && showGuide, [placeId, lang])
+  const place = detail.data
+  const failed = t('정보를 불러오지 못했어요.', 'Could not load the information.')
+  const loading = <p className="small" role="status">{t('불러오는 중…', 'Loading…')}</p>
 
-        <section className="pad">
-          <h2>{tabs[tab]}</h2>
-          {panel}
-          <button className="primary" onClick={() => navigate(`/places/${place.place_id}/related`)}>
-            {t('관련 이야기 계속보기', 'Continue the story')}
-          </button>
-        </section>
+  if (detail.error) {
+    return (
+      <div className="pad" role="status">
+        <p>{detail.error.status === 404 ? t('장소를 찾을 수 없어요.', 'Place not found.') : failed}</p>
+        {fullDetail && <Link className="outline" to="/places">{t('관광지 목록으로', 'Back to places')}</Link>}
       </div>
-      {dialogs}
-    </>
+    )
+  }
+  if (!place) return <div className="pad">{loading}</div>
+
+  const name = t(place.name, place.name_en)
+  const image = place.images[0]
+  const categories = place.categories.map((category) => category.name)
+  const Heading = fullDetail ? 'h1' : 'h2'
+  const Container = fullDetail ? 'main' : 'article'
+  const shareUrl = fullDetail
+    ? window.location.origin + path
+    : 'https://map.naver.com/p/search/' + encodeURIComponent(place.name)
+  const audioUrl = place.audio?.url || script.data?.audio_url
+
+  return (
+    <Container className={fullDetail ? 'pad bottomspace place-detail-page' : 'places-detail'}>
+      <div className="places-detail-heading">
+        <Heading>{name}</Heading>
+        <button
+          type="button"
+          className="places-icon places-detail-heart"
+          aria-label={bookmark.saved ? t('찜 해제', 'Remove from saves') : t('찜하기', 'Save place')}
+          aria-pressed={bookmark.saved}
+          disabled={bookmark.busy}
+          onClick={bookmark.toggle}
+        >
+          <Icon name="heart" />
+        </button>
+      </div>
+      <div className="place-detail-meta">
+        <p className="places-detail-area">{[place.area, categories[0]].filter(Boolean).join(' · ')}</p>
+        {!fullDetail && (
+          <Link className="place-detail-link" to={path}>
+            {t('상세 보기', 'View details')} <Icon name="arrow" />
+          </Link>
+        )}
+      </div>
+      <div className="places-detail-actions">
+        <button type="button" onClick={() => requireLogin(returnTo) && setPicking(true)}>
+          {t('코스에 추가하기', 'Add to a walk')}
+        </button>
+        <button type="button" onClick={() => setSharing(true)}>{t('공유', 'Share')}</button>
+      </div>
+      <Photo src={image?.url} label={name} className="wide" />
+
+      {fullDetail && (
+        <>
+          <DetailTabs showGuide={showGuide} onTabChange={onTabChange} />
+          <div id="place-info" role="tabpanel" aria-labelledby="place-info-tab" tabIndex={0} hidden={showGuide}>
+            {!showGuide && (
+              <>
+                <section className="place-detail-section">
+                  <h2>{t('장소 소개', 'Overview')}</h2>
+                  <Overview place={place} />
+                  {categories.length > 0 && (
+                    <div className="plain-tags">
+                      {place.categories.map((category) => <span key={category.category_id}>#{category.name}</span>)}
+                    </div>
+                  )}
+                </section>
+                <section className="place-detail-section">
+                  <h2>{t('운영 정보', 'Visiting information')}</h2>
+                  {operating.data ? <OperatingInfo info={operating.data} /> : operating.error ? <p>{failed}</p> : loading}
+                </section>
+                <section className="place-detail-section">
+                  <h2>{t('혼잡도', 'Crowd level')}</h2>
+                  {crowd.data ? <Crowd crowd={crowd.data} /> : crowd.error ? <p>{failed}</p> : loading}
+                </section>
+              </>
+            )}
+          </div>
+          <div id="place-guide" role="tabpanel" aria-labelledby="place-guide-tab" tabIndex={0} hidden={!showGuide}>
+            {showGuide && (
+              <section className="place-detail-section">
+                <h2>{t('장소 해설', 'Place audio guide')}</h2>
+                {(audioUrl || script.data || script.error) && (
+                  <GuideLine
+                    key={audioUrl || 'device-voice'}
+                    audioUrl={audioUrl}
+                    text={script.data?.content || place.introduction.summary}
+                  />
+                )}
+                <h3>{t('해설 대본', 'Transcript')}</h3>
+                {script.data ? <Script script={script.data} /> : script.error ? (
+                  <>
+                    <p>{t('해설 대본을 불러오지 못했어요.', 'Could not load the transcript.')}</p>
+                    <a className="odii-link" href={ODII_HOME} target="_blank" rel="noopener noreferrer">
+                      {t('한국관광공사 오디에서 보기', 'Find the guide on Odii')}
+                    </a>
+                  </>
+                ) : loading}
+              </section>
+            )}
+          </div>
+          <Link className="primary" to={`${path}/related`}>
+            {t('관련 이야기 계속보기', 'Continue the story')}
+          </Link>
+        </>
+      )}
+
+      {picking && <ItineraryPicker placeId={place.place_id} onClose={() => setPicking(false)} />}
+      {sharing && <ShareDialog title={name} url={shareUrl} onClose={() => setSharing(false)} />}
+    </Container>
   )
 }

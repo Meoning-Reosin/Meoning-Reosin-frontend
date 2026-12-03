@@ -31,7 +31,7 @@ export default function Events() {
         <div className="sw-event-list">
           {events.length ? (
             events.map((event) => (
-              <a key={event.key} className="sw-event-card" href={event.url} target="_blank" rel="noopener noreferrer">
+              <a key={event.key} className="sw-event-card" href={event.url || CULTURE_CALENDAR_URL} target="_blank" rel="noopener noreferrer">
                 <h2>{t(event.ko, event.en)}</h2>
                 <EventMeta event={event} />
               </a>

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { listPlaces } from '../api/places.js'
+import { useAuth } from '../auth/AuthContext.jsx'
 import { useGoBack } from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
+import PlaceActions from '../components/PlaceActions.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { local } from '../lib/storage.js'
@@ -43,25 +45,30 @@ function SearchHeader({ fromMap, returnTo }) {
   )
 }
 
-function SearchResult({ place, fromMap, onClick }) {
+function SearchResult({ place, mapReturnTo, onClick }) {
   const { t } = useLanguage()
   const name = t(place.name, place.name_en)
-  const path = fromMap ? '/places?focus=' + place.place_id : '/places/' + place.place_id
+  const mapParams = new URLSearchParams(mapReturnTo?.split('?')[1])
+  mapParams.set('focus', String(place.place_id))
+  const path = mapReturnTo ? '/places?' + mapParams.toString() : '/places/' + place.place_id
 
   return (
-    <Link className="places-search-result places-list-entry" to={path} replace={fromMap} onClick={onClick}>
-      <Photo src={place.thumbnail_url} label={name} />
-      <span>
-        <strong>{name}</strong>
-        <small>{place.area}</small>
-      </span>
-      <Icon name="arrow" />
-    </Link>
+    <div className="places-search-row">
+      <Link className="places-search-result places-list-entry" to={path} replace={Boolean(mapReturnTo)} onClick={onClick}>
+        <Photo src={place.thumbnail_url} label={name} />
+        <span>
+          <strong>{name}</strong>
+          <small>{place.area}</small>
+        </span>
+      </Link>
+      <PlaceActions place={place} />
+    </div>
   )
 }
 
 export default function Search() {
   const { lang, t } = useLanguage()
+  const { user } = useAuth()
   const { state: navigation } = useLocation()
   const [params, setParams] = useSearchParams()
   const fromMap = params.get('from') === 'places'
@@ -70,7 +77,7 @@ export default function Search() {
   const [input, setInput] = useState(q)
   const [recent, setRecent] = useState(() => local.get(HISTORY_KEY, []))
   const [state, setState] = useState({ key: null, items: [], error: false })
-  const key = lang + '|' + group
+  const key = [lang, group, user?.id].join('|')
   const loading = state.key !== key
 
   useEffect(() => {
@@ -205,7 +212,7 @@ export default function Search() {
             <SearchResult
               key={place.place_id}
               place={place}
-              fromMap={fromMap}
+              mapReturnTo={fromMap ? (navigation?.returnTo ?? '/places') : null}
               onClick={() => remember(input.trim())}
             />
           ))}

@@ -1,9 +1,3 @@
-/**
- * S21 내 찜 목록. 주소: /favorites
- * - 로그인 안 했으면 '로그인하고 내 찜 보기' 버튼 (누르면 로그인 안내 창 S17-P)
- * - 로그인했으면 GET /bookmarks (최근에 찜한 것부터). 줄 오른쪽 ♥ 로 바로 해제할 수 있다.
- * - 아래 '내가 찜한 공개 코스'(S21-A, /favorites/walks)로 이어진다.
- */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listBookmarks } from '../api/bookmarks.js'
@@ -11,37 +5,28 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
 import MenuRow from '../components/MenuRow.jsx'
 import Photo from '../components/Photo.jsx'
+import PlaceActions from '../components/PlaceActions.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import useBookmark from '../lib/useBookmark.js'
 
 function SavedPlace({ place, onRemoved }) {
   const { t } = useLanguage()
   const navigate = useNavigate()
-  const bookmark = useBookmark(place, { onChange: (saved) => !saved && onRemoved(place.place_id) })
   const name = t(place.name, place.name_en)
 
   return (
-    <div className="item">
+    <div className="item saved-place-row">
       <Photo src={place.thumbnail_url} label={name} />
       <button className="text" onClick={() => navigate(`/places/${place.place_id}`)}>
         <div className="eyebrow">{place.area}</div>
         <h3>{name}</h3>
         <div className="small">{place.address}</div>
       </button>
-      <button
-        className="icon"
-        aria-label={`${name} ${t('찜 해제', 'remove from saves')}`}
-        disabled={bookmark.busy}
-        onClick={bookmark.toggle}
-        style={{ color: '#9b604d' }}
-      >
-        ♥
-      </button>
+      <PlaceActions place={place} onBookmarkChange={(saved) => !saved && onRemoved(place.place_id)} />
     </div>
   )
 }
 
-export default function Favorites() {
+export function SavedPlaces({ returnTo = '/favorites' }) {
   const { lang, t } = useLanguage()
   const navigate = useNavigate()
   const { user, loading, requireLogin } = useAuth()
@@ -67,7 +52,7 @@ export default function Favorites() {
   if (loading) body = <p className="small">{t('불러오는 중…', 'Loading…')}</p>
   else if (!user)
     body = (
-      <button className="outline" onClick={() => requireLogin('/favorites')}>
+      <button className="outline" onClick={() => requireLogin(returnTo)}>
         {t('로그인하고 내 찜 보기', 'Sign in to see your saves')}
       </button>
     )
@@ -85,12 +70,18 @@ export default function Favorites() {
       </>
     )
 
+  return body
+}
+
+export default function Favorites() {
+  const { t } = useLanguage()
+
   return (
     <>
       <Header title={t('내 찜 목록', 'My favorites')} />
       <main className="pad bottomspace">
         <h1>{t('내 찜 목록', 'My favorites')}</h1>
-        {body}
+        <SavedPlaces />
       </main>
     </>
   )

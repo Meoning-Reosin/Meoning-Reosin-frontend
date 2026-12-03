@@ -8,6 +8,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx'
 import useCourseBookmark from '../lib/useCourseBookmark.js'
 import Icon from './icons.jsx'
 import Photo from './Photo.jsx'
+import PublicCourseCopyButton from './PublicCourseCopyButton.jsx'
 
 export default function PublicCourseCard({ course, rank, next, onUnsaved }) {
   const { t } = useLanguage()
@@ -31,6 +32,7 @@ export default function PublicCourseCard({ course, rank, next, onUnsaved }) {
           <Icon name="courseBookmark" />
           {t('찜', 'Save')} {bookmark.count}
         </button>
+        <PublicCourseCopyButton course={course} next={next} className="public-course-copy" />
       </div>
     </article>
   )

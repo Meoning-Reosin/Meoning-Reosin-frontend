@@ -4,42 +4,24 @@
  * 데이터: GET /public-courses/{id} (API 54). 찜은 55·56, 따라 걷기는 58 (내 새 일정으로 복사 → 그 일정 화면).
  * 내가 공개한 코스면 '따라 걷기' 대신 '내 일정에서 고치기'를 보여 준다.
  */
-import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { copyCourse } from '../api/publicCourses.js'
-import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
 import Icon from '../components/icons.jsx'
+import PublicCourseCopyButton from '../components/PublicCourseCopyButton.jsx'
 import RouteStops from '../components/RouteStops.jsx'
 import RouteSummary from '../components/RouteSummary.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import notify from '../lib/notify.js'
 import useCourseBookmark from '../lib/useCourseBookmark.js'
 import usePublicCourse from '../lib/usePublicCourse.js'
 
 export default function PublicCourseDetail() {
   const { t } = useLanguage()
   const navigate = useNavigate()
-  const { requireLogin } = useAuth()
   const { courseId } = useParams()
   const { course, route, error, loading } = usePublicCourse(courseId)
   const here = `/community/${courseId}`
   const bookmark = useCourseBookmark(course, { next: here })
-  const [copying, setCopying] = useState(false)
-
-  async function copy() {
-    if (!requireLogin(here)) return
-    setCopying(true)
-    try {
-      const result = await copyCourse(course.course_id)
-      notify(t('내 일정으로 복사했어요.', 'Added to your walks.'))
-      navigate(`/itineraries/${result.itinerary_id}`)
-    } catch (err) {
-      notify(err.message)
-      setCopying(false)
-    }
-  }
 
   return (
     <>
@@ -85,15 +67,12 @@ export default function PublicCourseDetail() {
               <div className="public-route">
                 <RouteStops items={route.items} />
               </div>
-              {course.is_mine ? (
-                <button className="outline" onClick={() => navigate(`/itineraries/${course.course_id}`)}>
-                  {t('내 일정에서 고치기', 'Edit in my walks')}
-                </button>
-              ) : (
-                <button className="primary" disabled={copying} onClick={copy}>
-                  {t('따라 걷기', 'Copy this walk')}
-                </button>
-              )}
+              <PublicCourseCopyButton
+                course={course}
+                next={here}
+                copyLabel={t('따라 걷기', 'Copy this walk')}
+                className={course.is_mine ? 'outline' : 'primary'}
+              />
               <p className="small" style={{ marginTop: 10 }}>
                 {course.is_mine
                   ? t('일정을 고치면 공개 코스에도 바로 반영돼요.', 'Changes to your walk show up here right away.')
