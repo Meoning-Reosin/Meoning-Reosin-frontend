@@ -1,15 +1,15 @@
 /**
  * S19-A 일정 상세. 주소: /itineraries/3
- *   제목·편집 및 지도 → 날짜와 동행자 → 예상 시간·교통비 → 장소 순서 → 장소 더 찾기
+ *   제목·편집 → 날짜와 동행자 → 공개 설정·지도 → 예상 시간·교통비 → 장소 순서
  *   제목·시작일 변경과 초대는 소유자가 하고, 종료일은 참여자별 브라우저에 저장한다.
  * 백엔드: GET/PATCH /itineraries/{id}, PATCH/DELETE /itineraries/{id}/items/{itemId},
  *         POST /itineraries/{id}/invites, GET /itineraries/{id}/members
  */
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useHref, useNavigate, useParams } from 'react-router-dom'
 import { updateItinerary } from '../api/itineraries.js'
 import { createInvite, leaveItinerary, listMembers } from '../api/invites.js'
-import { unpublishItinerary } from '../api/publicCourses.js'
+import { publishItinerary, unpublishItinerary } from '../api/publicCourses.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import CompanionDialog from '../components/CompanionDialog.jsx'
 import Header from '../components/Header.jsx'
@@ -29,9 +29,13 @@ import useTextPrompt from '../lib/useTextPrompt.jsx'
 import useItinerary from '../lib/useItinerary.js'
 import useItineraryEdits from '../lib/useItineraryEdits.js'
 
-function Plan({ itineraryId }) {
+const titleSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null
+
+function Plan({ itineraryId, MapSection }) {
   const { t } = useLanguage()
   const navigate = useNavigate()
+  const detailPath = `/itineraries/${itineraryId}`
+  const publicCourseHref = useHref(`/community/${itineraryId}`)
   const { user } = useAuth()
   const itinerary = useItinerary(itineraryId)
   const { detail, error, loading, setDetail } = itinerary
@@ -39,8 +43,8 @@ function Plan({ itineraryId }) {
   const { busy, run } = edit
   const [companionsOpen, setCompanionsOpen] = useState(false)
   const [askText, textDialog] = useTextPrompt()
-  const [confirmLeave, leaveDialog] = useConfirm()
-  const [invite, setInvite] = useState(null) // {url, expires_at} 초대 링크 공유 창
+  const [confirm, confirmDialog] = useConfirm()
+  const [share, setShare] = useState(null)
   const [members, setMembers] = useState(null)
   const modeStorageKey = `itinerary_modes_${user.id}_${itineraryId}`
   const [selectedModes, setSelectedModes] = useState(() => local.get(modeStorageKey, {}))
@@ -107,15 +111,44 @@ function Plan({ itineraryId }) {
     return run(async () => {
       const created = await createInvite(itineraryId)
       setCompanionsOpen(false)
-      setInvite({ url: created.url || `${window.location.origin}${created.path}`, expires_at: created.expires_at })
+      setShare({
+        kind: 'invite',
+        url: created.url || new URL(created.path, window.location.href).href,
+        expiresAt: created.expires_at,
+      })
     })
   }
 
-  const makePrivate = () =>
+  function shareWalk() {
+    if (!canSharePublicCourse) return shareInvite()
+    setShare({
+      kind: 'public',
+      url: new URL(publicCourseHref, window.location.href).href,
+    })
+  }
+
+  const toggleVisibility = () =>
     run(async () => {
-      await unpublishItinerary(itineraryId)
-      setDetail({ ...detail, is_public: false })
-      notify(t('비공개로 바꿨어요.', 'The walk is now private.'))
+      if (detail.is_public) {
+        await unpublishItinerary(itineraryId)
+        setDetail({ ...detail, is_public: false })
+        notify(t('비공개로 바꿨어요.', 'The walk is now private.'))
+        return
+      }
+
+      const agreed = await confirm({
+        title: t('공개 코스에 올릴까요?', 'Publish this walk?'),
+        message: t(
+          '일정 이름, 장소 순서, 닉네임이 모두에게 보여요.',
+          'Everyone can see the walk name, the order of stops, and your nickname.',
+        ),
+        confirmText: t('공개하기', 'Publish'),
+      })
+      if (!agreed) return
+
+      await publishItinerary(itineraryId)
+      setDetail({ ...detail, is_public: true })
+      notify(t('공개 코스에 올렸어요.', 'The walk is now public.'))
     })
 
   function leave() {
@@ -124,7 +157,7 @@ function Plan({ itineraryId }) {
       return
     }
     return run(async () => {
-      const confirmed = await confirmLeave({
+      const confirmed = await confirm({
         title: t('이 일정에서 나갈까요?', 'Leave this walk?'),
         message: t('다시 참여하려면 초대 링크가 필요해요.', 'You need an invite link to join again.'),
         confirmText: t('나가기', 'Leave'),
@@ -146,6 +179,8 @@ function Plan({ itineraryId }) {
   const hasItems = detail.items.length > 0
   const travel = estimateItineraryTravel(detail.items, selectedModes)
   const isOwner = detail.my_role === 'owner'
+  const canSharePublicCourse = detail.is_public && hasItems
+  const sharingInvite = share?.kind === 'invite'
   const ownerName = members?.items.find((member) => member.role === 'owner')?.nickname || (isOwner ? user.nickname : '')
   const companions = (members?.items ?? []).filter((member) => member.user_id !== user.id)
   const companionNames = companions.map((member) => member.nickname)
@@ -155,31 +190,32 @@ function Plan({ itineraryId }) {
   const startDate = detail.travel_date
   const endDate = savedEndDate && (!startDate || savedEndDate >= startDate) ? savedEndDate : ''
   const companionLabel = t('동행자', 'Companions')
+  const titleEnd = titleSegmenter
+    ? Array.from(titleSegmenter.segment(detail.title)).at(-1)?.segment ?? ''
+    : Array.from(detail.title).at(-1) ?? ''
 
   return (
     <>
-      <div className="sw-route-head">
-        <div className="itinerary-title">
-          <h1>{detail.title}</h1>
-          {isOwner && (
-            <button
-              type="button"
-              className="itinerary-edit-button icon"
-              aria-label={t('일정 이름 편집', 'Edit walk name')}
-              title={t('일정 이름 편집', 'Edit walk name')}
-              disabled={busy}
-              onClick={rename}
-            >
-              <Icon name="pencil" />
-            </button>
-          )}
-        </div>
-        {hasItems && (
-          <button className="route-show-map" type="button" onClick={() => navigate(`/itineraries/${itineraryId}/route`)}>
-            {t('지도에서 보기', 'View on map')}
-          </button>
-        )}
-      </div>
+      <h1 className="itinerary-title">
+        {isOwner ? (
+          <>
+            {detail.title.slice(0, detail.title.length - titleEnd.length)}
+            <span className="itinerary-title-end">
+              {titleEnd}
+              <button
+                type="button"
+                className="itinerary-edit-button icon"
+                aria-label={t('일정 이름 편집', 'Edit walk name')}
+                title={t('일정 이름 편집', 'Edit walk name')}
+                disabled={busy}
+                onClick={rename}
+              >
+                <Icon name="pencil" />
+              </button>
+            </span>
+          </>
+        ) : detail.title}
+      </h1>
       <div className="itinerary-meta small">
         {ownerName && (
           <div className="itinerary-date-field itinerary-meta-text">
@@ -223,14 +259,39 @@ function Plan({ itineraryId }) {
           )}
         </div>
       </div>
-      {detail.is_public && (
-        <div className="row small">
-          <Link className="linkbtn inline" to={`/community/${itineraryId}`}>
-            {t('공개 코스로 보기', 'View public walk')}
-          </Link>
+      {(isOwner || hasItems) && (
+        <div className="itinerary-summary-actions">
+          {(isOwner || canSharePublicCourse) && (
+            <button
+              type="button"
+              className="itinerary-share-button"
+              aria-haspopup="dialog"
+              disabled={busy}
+              onClick={shareWalk}
+            >
+              {t('링크 공유', 'Share link')}
+            </button>
+          )}
           {isOwner && (
-            <button type="button" className="linkbtn inline" disabled={busy} onClick={makePrivate}>
-              {t('비공개로 전환', 'Make private')}
+            <button
+              type="button"
+              className="itinerary-visibility-button"
+              aria-label={t('코스 공개', 'Public walk')}
+              aria-pressed={detail.is_public}
+              disabled={busy || (!hasItems && !detail.is_public)}
+              onClick={toggleVisibility}
+            >
+              {detail.is_public ? t('공개 중', 'Public') : t('비공개', 'Private')}
+            </button>
+          )}
+          {hasItems && (
+            <button
+              className="route-show-map"
+              type="button"
+              aria-expanded={Boolean(MapSection)}
+              onClick={() => navigate(MapSection ? detailPath : `${detailPath}/route`)}
+            >
+              {MapSection ? t('지도 닫기', 'Close map') : t('지도에서 보기', 'View on map')}
             </button>
           )}
         </div>
@@ -240,6 +301,8 @@ function Plan({ itineraryId }) {
           <RouteSummary detail={detail} travel={travel} />
         </div>
       )}
+
+      {MapSection && hasItems && <MapSection itineraryId={itineraryId} items={detail.items} />}
 
       {hasItems ? (
         <RouteStops
@@ -269,7 +332,7 @@ function Plan({ itineraryId }) {
       </button>
 
       {textDialog}
-      {leaveDialog}
+      {confirmDialog}
       {isOwner && companionsOpen && (
         <CompanionDialog
           companions={companions}
@@ -280,34 +343,39 @@ function Plan({ itineraryId }) {
           onClose={() => setCompanionsOpen(false)}
         />
       )}
-      {isOwner && invite && (
+      {share && (
         <ShareDialog
           title={detail.title}
-          url={invite.url}
-          heading={t('동행자 초대', 'Invite companions')}
-          note={t(
-            `링크를 받은 사람은 로그인 후 이 일정에 함께할 수 있어요. ${invite.expires_at.slice(0, 10)}까지 쓸 수 있어요.`,
-            `Anyone with this link can join after signing in. Valid until ${invite.expires_at.slice(0, 10)}.`,
-          )}
-          copied={t('초대 링크를 복사했어요.', 'Invite link copied.')}
+          url={share.url}
+          heading={sharingInvite ? t('동행자 초대', 'Invite companions') : t('공개 코스 공유', 'Share public walk')}
+          note={sharingInvite
+            ? t(
+                `링크를 받은 사람은 로그인 후 이 일정에 함께할 수 있어요. ${share.expiresAt.slice(0, 10)}까지 쓸 수 있어요.`,
+                `Anyone with this link can join after signing in. Valid until ${share.expiresAt.slice(0, 10)}.`,
+              )
+            : t('링크를 받은 사람은 공개 코스를 볼 수 있어요.', 'Anyone with the link can view the public walk.')}
+          copied={sharingInvite
+            ? t('초대 링크를 복사했어요.', 'Invite link copied.')
+            : t('공개 코스 링크를 복사했어요.', 'Public walk link copied.')}
           copyOnly
-          onClose={() => setInvite(null)}
+          onClose={() => setShare(null)}
         />
       )}
     </>
   )
 }
 
-export default function ItineraryDetail() {
+export default function ItineraryDetail({ MapSection }) {
   const { t } = useLanguage()
   const { itineraryId } = useParams()
   const { user } = useAuth()
+  const path = `/itineraries/${itineraryId}${MapSection ? '/route' : ''}`
   return (
     <>
       <Header title={t('일정 상세', 'Walk details')} />
       <main className="pad bottomspace itinerary-detail-page">
-        <LoginGate next={`/itineraries/${itineraryId}`}>
-          <Plan key={`${user?.id}:${itineraryId}`} itineraryId={itineraryId} />
+        <LoginGate next={path}>
+          <Plan key={`${user?.id}:${itineraryId}`} itineraryId={itineraryId} MapSection={MapSection} />
         </LoginGate>
       </main>
     </>

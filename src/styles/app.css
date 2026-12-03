@@ -379,8 +379,7 @@ html:has(.sw-category-panel[open]) {
   font-weight: 650;
 }
 
-.itinerary-delete-button.icon,
-.itinerary-edit-button.icon {
+.itinerary-delete-button.icon {
   display: grid;
   flex: none;
   place-items: center;
@@ -391,7 +390,14 @@ html:has(.sw-category-panel[open]) {
 }
 
 .itinerary-edit-button.icon {
+  display: inline-grid;
+  place-content: center start;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  padding-inline-start: 4px;
   color: var(--app-accent);
+  vertical-align: middle;
 }
 
 .itinerary-delete-button svg,
@@ -400,22 +406,70 @@ html:has(.sw-category-panel[open]) {
   height: 16px;
 }
 
-.itinerary-title {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-}
-
 .itinerary-detail-page {
   --itinerary-label-inset: 5px;
 }
 
-.itinerary-detail-page .sw-route-head h1 {
+.itinerary-detail-page .itinerary-title {
   margin: 0;
   font-family: var(--app-font-family);
   font-size: clamp(24px, 6.6vw, 32px);
   font-weight: 720;
   line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.itinerary-title-end {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.itinerary-summary-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-inline-end: 6px;
+}
+
+.itinerary-summary-actions :is(.itinerary-visibility-button, .route-show-map, .itinerary-share-button) {
+  min-height: 34px;
+  margin: 0;
+  padding: 4px 0;
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.itinerary-visibility-button {
+  color: var(--soft);
+}
+
+.itinerary-visibility-button[aria-pressed='true'],
+.itinerary-share-button {
+  color: var(--app-accent);
+}
+
+.itinerary-map-section {
+  margin-block-start: 8px;
+}
+
+.itinerary-map-section .sw-map-wrap {
+  margin-block: 0;
+}
+
+.itinerary-map-caption {
+  gap: 8px;
+  margin-block-start: 4px;
+}
+
+.itinerary-map-caption p {
+  margin: 0;
+}
+
+.itinerary-map-section + .sw-route {
+  margin-block-start: 10px;
 }
 
 .itinerary-route-fare {
@@ -512,6 +566,11 @@ html:has(.sw-category-panel[open]) {
   padding: 7px 0;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
+}
+
+.itinerary-detail-page .sw-route {
+  /* 목록 항목 들여쓰기 때문에 번호 원이 2px 안쪽에서 시작한다. */
+  padding-inline-start: calc(var(--itinerary-label-inset) - 2px);
 }
 
 .itinerary-detail-page .sw-route .item > .photo {
