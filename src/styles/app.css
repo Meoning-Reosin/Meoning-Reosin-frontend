@@ -1584,6 +1584,11 @@ h1,h2,h3{line-height:1.43}
   gap: 4px;
 }
 
+.s25-home-sorts button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
 .s25-home-sorts button {
   padding-inline: clamp(5px, 1.7vw, 8px);
   font-size: clamp(11px, 3vw, 13px);
