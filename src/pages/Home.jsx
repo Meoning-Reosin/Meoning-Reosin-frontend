@@ -9,16 +9,13 @@ import Footer from '../components/Footer.jsx'
 import Header, { BRAND_LOGO } from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
-import LocationStatus from '../components/LocationStatus.jsx'
 import OnboardingCoach from '../components/OnboardingCoach.jsx'
 import Photo from '../components/Photo.jsx'
-import PlaceActions from '../components/PlaceActions.jsx'
 import PublicCourseCopyButton from '../components/PublicCourseCopyButton.jsx'
 import { CULTURE_CALENDAR_URL } from '../data/events.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { coachPending, finishCoach, locationAllowed } from '../lib/entryFlow.js'
+import { coachPending, finishCoach } from '../lib/entryFlow.js'
 import useCourseBookmark from '../lib/useCourseBookmark.js'
-import useCurrentPosition from '../lib/useCurrentPosition.js'
 import useEvents from '../lib/useEvents.js'
 
 const CARD_COUNT = 5
@@ -126,7 +123,7 @@ function StoryBanner({ places }) {
   }
 
   return (
-    <section className="s25-home-hero" aria-label={t('인기 역사 명소', 'Popular historic places')}>
+    <section className="s25-home-hero" aria-label={t('인기 여행지', 'Popular destinations')}>
       <div className="s25-home-track" ref={track} onScroll={synchronize}>
         {stories.length ? stories.map((story, position) => (
           <article key={story.key} className="s25-home-story" aria-hidden={position !== active}>
@@ -173,14 +170,11 @@ function StoryBanner({ places }) {
   )
 }
 
-function SectionHead({ id, title, to, action, externalHref }) {
+function SectionHead({ id, title, to, externalHref }) {
   const { t } = useLanguage()
   return (
     <div className="s25-home-section-head">
-      <div className="s25-home-section-title">
-        <h2 id={id}>{title}</h2>
-        {action}
-      </div>
+      <h2 id={id}>{title}</h2>
       {externalHref ? (
         <a href={externalHref} target="_blank" rel="noopener noreferrer">
           {t('행사 더 보기', 'Event calendar')} <Icon name="arrow" />
@@ -189,26 +183,6 @@ function SectionHead({ id, title, to, action, externalHref }) {
         <Link to={to}>{t('전체 보기', 'See all')} <Icon name="arrow" /></Link>
       )}
     </div>
-  )
-}
-
-function LocationPin({ allowed, status, onClick }) {
-  const { t } = useLanguage()
-  const label = allowed
-    ? status === 'denied'
-      ? t('위치 사용에 동의했어요 · 브라우저 위치 권한 확인', 'Location consent is on · Check browser permission')
-      : t('위치 사용에 동의했어요 · 현재 위치 확인', 'Location consent is on · Find your location')
-    : t('위치 사용에 동의하지 않았어요 · 위치 권한 설정', 'Location consent is off · Set location permission')
-
-  return (
-    <button type="button" className="s25-home-location-pin" data-location-consent={allowed ? 'allowed' : 'off'}
-      aria-label={label} title={label} onClick={onClick}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z" />
-        <circle cx="12" cy="10" r="2.2" />
-        {!allowed && <path d="m4 3 16 18" />}
-      </svg>
-    </button>
   )
 }
 
@@ -267,20 +241,19 @@ function CourseCard({ course, shared, onAdd, onBookmarkChange }) {
   )
 }
 
-function PlaceCard({ place }) {
+function SuwonBanner() {
   const { t } = useLanguage()
-  const title = t(place.name, place.name_en)
-  const distance = place.distance_m == null ? '' : place.distance_m < 1000
-    ? place.distance_m + ' m' : (place.distance_m / 1000).toFixed(1) + ' km'
+
   return (
-    <article className="sw-card s25-home-card">
-      <Link to={'/places/' + place.place_id} className="s25-home-media">
-        <Photo src={place.thumbnail_url} />
-        <h3>{title}</h3>
-      </Link>
-      <PlaceActions place={place} className="s25-home-card-actions" />
-      <p className="s25-home-meta">{[place.area, distance].filter(Boolean).join(' · ')}</p>
-    </article>
+    <Link to="/places/suwon" className="s25-home-feature">
+      <Photo src="/assets/suwon-janganmun.jpg" />
+      <div className="s25-home-feature-copy">
+        <small lang="en">NEW PLACE</small>
+        <h2>{t('새로 만나는 수원', 'Discover Suwon')}</h2>
+        <p>{t('수원화성에서 정조의 도시를 걸어보세요.', 'Walk through King Jeongjo’s city at Suwon Hwaseong.')}</p>
+      </div>
+      <Icon name="arrow" />
+    </Link>
   )
 }
 
@@ -288,23 +261,15 @@ export default function Home() {
   const { lang, t } = useLanguage()
   const { user, requireLogin } = useAuth()
   const navigate = useNavigate()
-  const { coords, status, refresh } = useCurrentPosition()
   const [coursePeriod, setCoursePeriod] = useState('daily')
   const [rankingRevision, setRankingRevision] = useState(0)
-  const [placeSort, setPlaceSort] = useState(null)
   const [pickingCourse, setPickingCourse] = useState(null)
   const [showCoach, setShowCoach] = useState(coachPending)
   const { events } = useEvents()
-  const nearby = placeSort !== 'bookmarks' && Boolean(coords)
   const popularPlaces = useList(() => listPlaces({ sort: 'bookmarks', size: CARD_COUNT }), [lang, user?.id])
-  const nearbyPlaces = useList(
-    () => nearby ? listPlaces({ sort: 'distance', lat: coords.lat, lng: coords.lng, size: CARD_COUNT }) : Promise.resolve({ items: [] }),
-    [lang, user?.id, nearby, coords?.lat, coords?.lng],
-  )
   const curated = useList(() => listCourses({ size: CARD_COUNT }), [lang])
   const shared = useList(() => loadRankedCourses(coursePeriod), [coursePeriod, lang, user?.id, rankingRevision])
 
-  const places = nearby ? nearbyPlaces : popularPlaces
   const activeRanking = shared.period === coursePeriod && shared.ranked
   const rankingLoading = shared.period !== coursePeriod && !shared.error
   const hasPeriodCourses = activeRanking && shared.items.length > 0
@@ -313,21 +278,11 @@ export default function Home() {
     items: courses, loading: rankingLoading || curated.loading, error: shared.error || curated.error,
   }
   const allCourses = hasPeriodCourses ? '/community' : '/courses'
-  const featured = curated.items[0]
   const rankingNote = rankingLoading
     ? t('순위를 불러오는 동안 추천 코스를 보여드려요.', 'Showing recommended walks while ranking loads.')
     : activeRanking
       ? t('이 기간의 찜이 없어 추천 코스를 보여드려요.', 'Showing recommended walks while this period has no saves.')
       : t('기간별 찜 순위 준비 중 · 추천 코스', 'Period rankings are coming · Recommended walks')
-
-  function chooseDistance() {
-    if (!locationAllowed()) {
-      navigate('/location')
-      return
-    }
-    setPlaceSort('distance')
-    if (!coords && status !== 'pending') refresh()
-  }
 
   return (
     <>
@@ -380,39 +335,7 @@ export default function Home() {
           )}
         </section>
 
-        {featured && (
-          <Link to={'/courses/' + featured.course_id} className="s25-home-feature">
-            <Photo src={featured.thumbnail_url ?? '/assets/wall.jpg'} />
-            <div className="s25-home-feature-copy">
-              <small>{t('추천 산책', 'Recommended walk')}</small>
-              <h2>{t(featured.title, featured.title_en)}</h2>
-              {featured.subtitle && <p>{featured.subtitle}</p>}
-            </div>
-            <Icon name="arrow" />
-          </Link>
-        )}
-
-        <section className="s25-home-section s25-home-places" aria-labelledby="home-places-title">
-          <SectionHead id="home-places-title" title={t('추천 역사 명소', 'Historic places')} to="/places"
-            action={<LocationPin allowed={locationAllowed()} status={status} onClick={chooseDistance} />} />
-          <div className="s25-home-chips" role="group" aria-label={t('역사 명소 정렬', 'Sort historic places')}>
-            <button type="button" aria-pressed={!nearby} onClick={() => setPlaceSort('bookmarks')}>
-              {t('찜 순', 'Most saved')}
-            </button>
-            <button type="button" aria-pressed={nearby} onClick={chooseDistance}>
-              {t('거리순', 'Nearest')}
-            </button>
-          </div>
-          <LocationStatus status={status} />
-          <ListStatus list={places} empty={t('표시할 장소가 없어요.', 'No places to show.')} />
-          {places.items.length > 0 && (
-            <CardRail key={nearby ? 'distance' : 'bookmarks'} places onMore={() => navigate('/places')}>
-              {places.items.map((place) => (
-                <PlaceCard key={place.place_id} place={place} />
-              ))}
-            </CardRail>
-          )}
-        </section>
+        <SuwonBanner />
 
         <section className="s25-home-section s25-home-events" aria-labelledby="home-events-title">
           <SectionHead
