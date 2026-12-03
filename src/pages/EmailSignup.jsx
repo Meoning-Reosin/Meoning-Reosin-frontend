@@ -27,19 +27,34 @@ export default function EmailSignup() {
   }))
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [nicknameError, setNicknameError] = useState('')
   const set = (key) => (value) => setForm((previous) => ({ ...previous, [key]: value }))
   const email = form.email.trim()
   const nickname = form.nickname.trim()
   const { request, remaining, cooldown } = useEmailCode(email, sendSignupCode)
+  // 이 이메일로 받은 인증번호가 아직 유효하면 가입 정보를 고친 뒤에도 다시 보내지 않고 그 번호를 쓴다.
+  const hasValidCode = remaining > 0
 
   const detailsValid = Boolean(email) && isValidPassword(form.password)
     && form.password === form.confirm && nickname.length >= 2 && nickname.length <= 20
   const canSubmit = detailsValid && /^\d{6}$/.test(form.code) && form.terms && form.privacy && !busy
-  const actionLabel = verifying ? t('가입 완료', 'Finish signing up') : t('이메일 인증번호 받기', 'Get email verification code')
+  const actionLabel = verifying
+    ? t('가입 완료', 'Finish signing up')
+    : hasValidCode ? t('다음', 'Next') : t('이메일 인증번호 받기', 'Get email verification code')
   const pendingLabel = verifying ? t('가입하는 중…', 'Joining…') : t('보내는 중…', 'Sending…')
 
-  async function requestCode(event) {
-    event?.preventDefault()
+  function goToVerification(event) {
+    event.preventDefault()
+    if (busy || !detailsValid) return
+    if (hasValidCode) {
+      setMessage('')
+      setVerifying(true)
+      return
+    }
+    requestCode()
+  }
+
+  async function requestCode() {
     if (busy || !detailsValid) return
     setBusy(true)
     setMessage('')
@@ -74,6 +89,13 @@ export default function EmailSignup() {
       navigate(takeLoginNext(location.state?.next), { replace: true })
     } catch (error) {
       setBusy(false)
+      if (error.code === 'INAPPROPRIATE_TEXT' && error.detail?.field === 'nickname') {
+        // 닉네임 칸이 있는 첫 단계로 돌아간다. 서버는 닉네임을 인증번호보다 먼저 검사하므로 번호는 그대로 쓸 수 있다.
+        setMessage('')
+        setNicknameError(authErrorMessage(error, t))
+        setVerifying(false)
+        return
+      }
       setMessage(authErrorMessage(error, t))
     }
   }
@@ -82,7 +104,16 @@ export default function EmailSignup() {
     if (busy) return
     setVerifying(false)
     setMessage('')
-    set('code')('')
+  }
+
+  function changeEmail(value) {
+    // 인증번호는 이메일마다 따로 나오므로, 이메일을 바꾸면 입력해 둔 번호를 비운다.
+    setForm((previous) => ({ ...previous, email: value, code: '' }))
+  }
+
+  function changeNickname(value) {
+    setNicknameError('')
+    set('nickname')(value)
   }
 
   return (
@@ -90,7 +121,7 @@ export default function EmailSignup() {
       title={verifying ? t('이메일 인증과 약관 동의', 'Email verification and agreements') : t('회원가입', 'Sign up')}
       onBack={verifying ? editDetails : undefined}
     >
-      <form className="s25-auth-form" onSubmit={verifying ? submit : requestCode}>
+      <form className="s25-auth-form" onSubmit={verifying ? submit : goToVerification}>
         {verifying ? (
           <>
             <AuthCodeField
@@ -119,7 +150,7 @@ export default function EmailSignup() {
           </>
         ) : (
           <>
-            <AuthEmailField value={form.email} onChange={set('email')} disabled={busy} />
+            <AuthEmailField value={form.email} onChange={changeEmail} disabled={busy} />
             <AuthNewPasswordFields
               password={form.password}
               confirmation={form.confirm}
@@ -134,14 +165,19 @@ export default function EmailSignup() {
                 type="text"
                 placeholder={t('부지런한 까치', 'Bright Sparrow')}
                 aria-describedby="signup-nickname-hint"
+                aria-invalid={nicknameError ? true : undefined}
                 autoComplete="nickname"
                 minLength={2}
                 maxLength={20}
                 required
                 value={form.nickname}
-                onChange={(event) => set('nickname')(event.target.value)}
+                onChange={(event) => changeNickname(event.target.value)}
               />
-              <small id="signup-nickname-hint">{t('2~20자', '2–20 characters')}</small>
+              {nicknameError ? (
+                <small id="signup-nickname-hint" className="s25-auth-field-error" role="alert">{nicknameError}</small>
+              ) : (
+                <small id="signup-nickname-hint">{t('2~20자', '2–20 characters')}</small>
+              )}
             </div>
           </>
         )}

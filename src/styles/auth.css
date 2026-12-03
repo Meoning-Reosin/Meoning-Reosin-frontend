@@ -88,6 +88,10 @@
   font-weight: 520;
 }
 
+.s25-auth-field small.s25-auth-field-error {
+  color: #873328;
+}
+
 #app .s25-auth-page > .primary,
 #app .s25-auth-form .primary {
   width: 100%;
