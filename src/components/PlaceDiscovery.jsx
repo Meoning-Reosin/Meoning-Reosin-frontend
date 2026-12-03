@@ -5,7 +5,7 @@ import CardRail from './CardRail.jsx'
 import PlaceActions from './PlaceActions.jsx'
 import Photo from './Photo.jsx'
 
-const TOPIC_PREVIEW_COUNT = 3
+const PLACE_PREVIEW_COUNT = 3
 
 const PLACE_RANKS = [
   { key: 'recent', title: ['지금 인기', 'Trending now'], count: 'recent_bookmark_count' },
@@ -96,33 +96,42 @@ function PlaceCard({ place, ranked = false, onBookmarkChange }) {
   )
 }
 
-function TopicGroup({ group, onBookmarkChange }) {
+function PlacePreviewList({ places, onBookmarkChange }) {
   const { t } = useLanguage()
   const listId = useId()
-  const [expanded, setExpanded] = useState(false)
-  const hasMore = group.places.length > TOPIC_PREVIEW_COUNT
-  const visiblePlaces = expanded ? group.places : group.places.slice(0, TOPIC_PREVIEW_COUNT)
+  const [limit, setLimit] = useState(PLACE_PREVIEW_COUNT)
+  const hasMore = places.length > limit
+
+  return (
+    <>
+      <div id={listId} className="places-preview-cards">
+        {places.slice(0, limit).map((place) => (
+          <PlaceCard key={place.place_id} place={place} onBookmarkChange={onBookmarkChange} />
+        ))}
+      </div>
+      {places.length > PLACE_PREVIEW_COUNT && (
+        <button
+          type="button"
+          className="places-more places-preview-more"
+          aria-controls={listId}
+          aria-expanded={limit > PLACE_PREVIEW_COUNT}
+          onClick={() => setLimit(hasMore ? limit + PLACE_PREVIEW_COUNT : PLACE_PREVIEW_COUNT)}
+        >
+          {hasMore ? t('+ 더보기', '+ Show more') : t('접기', 'Show less')}
+        </button>
+      )}
+    </>
+  )
+}
+
+function TopicGroup({ group, onBookmarkChange }) {
+  const { t } = useLanguage()
 
   return (
     <section className="places-topic-group">
       <h3>{t(...group.title)}</h3>
       <p className="places-note">{t(...group.description)}</p>
-      <div id={listId} className="places-topic-cards">
-        {visiblePlaces.map((place) => (
-          <PlaceCard key={place.place_id} place={place} onBookmarkChange={onBookmarkChange} />
-        ))}
-      </div>
-      {hasMore && (
-        <button
-          type="button"
-          className="places-more places-topic-more"
-          aria-controls={listId}
-          aria-expanded={expanded}
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {expanded ? t('접기', 'Show less') : t('+ 더보기', '+ Show more')}
-        </button>
-      )}
+      <PlacePreviewList places={group.places} onBookmarkChange={onBookmarkChange} />
     </section>
   )
 }
@@ -137,10 +146,12 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
     (place) => Number.isInteger(place[rankField]) && place[rankField] >= 0,
   )
   const orderBy = rankAvailable ? rankField : 'bookmark_count'
+  const compareNames = (first, second) => t(first.name, first.name_en)
+    .localeCompare(t(second.name, second.name_en), useKorean ? 'ko' : 'en')
   const ranked = places.toSorted((a, b) =>
-    (b[orderBy] ?? 0) - (a[orderBy] ?? 0)
-    || t(a.name, a.name_en).localeCompare(t(b.name, b.name_en), useKorean ? 'ko' : 'en'),
+    (b[orderBy] ?? 0) - (a[orderBy] ?? 0) || compareNames(a, b),
   ).slice(0, 3)
+  const alphabetical = places.toSorted(compareNames)
   const dateFormat = new Intl.DateTimeFormat(useKorean ? 'ko-KR' : 'en', {
     dateStyle: 'medium',
     timeZone: 'Asia/Seoul',
@@ -193,11 +204,24 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
           ))}
         </div>
         <p className="places-note">{t(...activeTheme.intro)}</p>
-        {groups.length ? <CardRail key={theme}>
-          {groups.map((group) => (
-            <TopicGroup key={group.title[0]} group={group} onBookmarkChange={onBookmarkChange} />
-          ))}
-        </CardRail> : <p className="places-note">{t('이 주제에 해당하는 관광지가 없어요.', 'There are no places for this theme.')}</p>}
+        {groups.length ? (
+          <CardRail key={theme}>
+            {groups.map((group) => (
+              <TopicGroup key={group.title[0]} group={group} onBookmarkChange={onBookmarkChange} />
+            ))}
+          </CardRail>
+        ) : (
+          <p className="places-note">{t('이 주제에 해당하는 관광지가 없어요.', 'There are no places for this theme.')}</p>
+        )}
+      </section>
+
+      <section className="places-discovery places-all" aria-labelledby="places-all-title">
+        <h2 id="places-all-title">{t('전체 장소', 'All places')}</h2>
+        {alphabetical.length ? (
+          <PlacePreviewList places={alphabetical} onBookmarkChange={onBookmarkChange} />
+        ) : (
+          <p className="places-note">{t('이 지역에 등록된 관광지가 없어요.', 'There are no listed places in this area.')}</p>
+        )}
       </section>
     </>
   )

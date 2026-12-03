@@ -1908,7 +1908,8 @@ h1,h2,h3{line-height:1.43}
   color: #ff9bb0;
 }
 
-.places-topics {
+.places-topics,
+.places-all {
   margin-top: 17px;
   padding-top: 19px;
   border-top: 1px solid var(--places-line);
@@ -1971,7 +1972,11 @@ h1,h2,h3{line-height:1.43}
   margin-bottom: 2px;
 }
 
-.places-topic-cards {
+.places-all > .places-preview-cards {
+  margin-top: 9px;
+}
+
+.places-preview-cards {
   display: grid;
   gap: 7px;
 }
@@ -2049,7 +2054,7 @@ h1,h2,h3{line-height:1.43}
   font-weight: 650;
 }
 
-.places-topic-more {
+.places-preview-more {
   margin-block: 1px 0;
 }
 
