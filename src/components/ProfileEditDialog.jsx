@@ -3,11 +3,14 @@ import { createPortal } from 'react-dom'
 import { deleteProfileImage, updateMe, uploadProfileImage } from '../api/auth.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { isHeicFile } from '../lib/capture.js'
 import notify from '../lib/notify.js'
 import Icon from './icons.jsx'
 
 const MAX_MB = 5
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+// 아이폰 HEIC도 받는다 (백엔드가 JPEG로 바꿔 저장)
+const ACCEPT = [...IMAGE_TYPES, 'image/heic', 'image/heif', '.heic', '.heif'].join(',')
 
 export default function ProfileEditDialog({ onClose }) {
   const { t } = useLanguage()
@@ -33,8 +36,8 @@ export default function ProfileEditDialog({ onClose }) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    if (!IMAGE_TYPES.includes(file.type)) {
-      setError(t('JPG, PNG 또는 WebP 사진을 골라 주세요.', 'Choose a JPG, PNG, or WebP photo.'))
+    if (!IMAGE_TYPES.includes(file.type) && !isHeicFile(file)) {
+      setError(t('JPG, PNG, WebP 또는 HEIC 사진을 골라 주세요.', 'Choose a JPG, PNG, WebP, or HEIC photo.'))
       return
     }
     if (file.size > MAX_MB * 1024 * 1024) {
@@ -84,7 +87,7 @@ export default function ProfileEditDialog({ onClose }) {
             <span className="profile-avatar" aria-hidden="true"><Icon name="person" /></span>
           )}
           <div>
-            <input ref={fileRef} type="file" accept={IMAGE_TYPES.join(',')} hidden onChange={choosePhoto} disabled={busy} />
+            <input ref={fileRef} type="file" accept={ACCEPT} hidden onChange={choosePhoto} disabled={busy} />
             <div className="profile-photo-actions">
               <button type="button" disabled={busy} onClick={() => fileRef.current.click()}>
                 {t('사진 변경', 'Change photo')}
