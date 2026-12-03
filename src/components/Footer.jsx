@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 /**
  * 홈 맨 아래 정보 영역 (S07-F 홈 하단 · 약관). 프로토타입 storywalkFooter.
  */
@@ -17,6 +18,7 @@ export default function Footer() {
         {Object.keys(policies).map((key) => (
           <PolicyButton key={key} policy={key} />
         ))}
+        <Link to="/credits">{t('출처', 'Credits')}</Link>
       </div>
       <address>
         {t(

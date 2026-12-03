@@ -43,6 +43,18 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
       if (course) {
         const result = await addCourseToItinerary({ courseId: course.course_id, itineraryId })
         targetId = result.itinerary_id
+        if (result.added_count === 0) {
+          notify(result.skipped_count
+            ? t('새로 담긴 장소가 없어요. 이미 담긴 장소는 건너뛰었어요.', 'No new stops were added. Existing stops were skipped.')
+            : t('이 코스에 담을 수 있는 장소가 없어요.', 'This walk has no stops to add.'))
+          if (itineraryId == null) {
+            onClose()
+            navigate(`/itineraries/${targetId}`)
+          } else {
+            setBusy(false)
+          }
+          return
+        }
         notify(
           result.skipped_count
             ? t(`${result.added_count}곳을 담았어요. ${result.skipped_count}곳은 이미 있었어요.`, `Added ${result.added_count}. ${result.skipped_count} were already there.`)
@@ -55,6 +67,12 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
       onClose()
       navigate(`/itineraries/${targetId}`)
     } catch (error) {
+      if (!course && error.status === 409) {
+        setState((previous) => ({
+          ...previous,
+          items: previous.items.map((walk) => walk.itinerary_id === itineraryId ? { ...walk, contains_place: true } : walk),
+        }))
+      }
       setBusy(false)
       notify(error.status === 409 ? t('이미 이 일정에 있는 장소예요.', 'This place is already in that walk.') : error.message)
     }
@@ -86,10 +104,10 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
 
   return createPortal(
     <>
-      <dialog ref={ref} className="walk-dialog" aria-labelledby="walkPickerTitle" onClose={onClose}>
+      <dialog ref={ref} className="walk-dialog" aria-labelledby="walkPickerTitle" onClose={onClose} onCancel={(event) => busy && event.preventDefault()}>
         <div className="sw-title">
           <h2 id="walkPickerTitle">{t('어느 일정에 담을까요?', 'Add to which walk?')}</h2>
-          <button onClick={onClose} aria-label={t('닫기', 'Close')}>
+          <button type="button" disabled={busy} onClick={onClose} aria-label={t('닫기', 'Close')}>
             {t('닫기', 'Close')}
           </button>
         </div>

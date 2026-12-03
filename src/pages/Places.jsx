@@ -53,7 +53,6 @@ export default function Places() {
   const [error, setError] = useState(false)
   const [revision, setRevision] = useState(0)
   const [expanded, setExpanded] = useState(false)
-  const [detailTab, setDetailTab] = useState(0)
   const [locateRequest, setLocateRequest] = useState(0)
   const sheetContent = useRef(null)
   const gesture = useRef(null)
@@ -91,7 +90,6 @@ export default function Places() {
     else next.set('focus', String(id))
     setParams(next, { replace: true })
     setExpanded(false)
-    setDetailTab(0)
     sheetContent.current?.scrollTo({ top: 0 })
   }
 
@@ -136,9 +134,9 @@ export default function Places() {
   }
 
   const expandLabel = selection
-    ? t('장소 상세 전체 화면', 'Expand place details')
+    ? t('장소 미리보기 펼치기', 'Expand place preview')
     : t('목록 펼치기', 'Expand list')
-  const collapseLabel = selection ? t('장소 상세 접기', 'Collapse place details') : t('목록 접기', 'Collapse list')
+  const collapseLabel = selection ? t('장소 미리보기 접기', 'Collapse place preview') : t('목록 접기', 'Collapse list')
   const searchReturnTo = params.size ? '/places?' + params.toString() : '/places'
 
   let sheetBody
@@ -148,10 +146,8 @@ export default function Places() {
       <PlaceDetailContent
         key={selection.place_id}
         placeId={selection.place_id}
-        tab={detailTab}
-        onTabChange={setDetailTab}
+        previewReturnTo={searchReturnTo}
         onBookmarkChange={refreshPlaces}
-        onShowMap={() => setExpanded(false)}
       />
     )
   } else if (error) {

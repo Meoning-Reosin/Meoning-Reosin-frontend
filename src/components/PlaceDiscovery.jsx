@@ -1,9 +1,8 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import useBookmark from '../lib/useBookmark.js'
 import CardRail from './CardRail.jsx'
-import Icon from './icons.jsx'
+import PlaceActions from './PlaceActions.jsx'
 import Photo from './Photo.jsx'
 
 const TOPIC_PREVIEW_COUNT = 3
@@ -80,8 +79,6 @@ function PlaceCard({ place, ranked = false, onBookmarkChange }) {
   const { t } = useLanguage()
   const name = t(place.name, place.name_en)
   const detail = '/places/' + place.place_id
-  const bookmark = useBookmark(place, { next: '/places', onChange: onBookmarkChange })
-  const bookmarkLabel = bookmark.saved ? t('찜 해제', 'remove save') : t('찜하기', 'save')
   const categories = (place.categories ?? []).slice(0, 2).map((category) => category.name)
 
   return (
@@ -94,16 +91,7 @@ function PlaceCard({ place, ranked = false, onBookmarkChange }) {
         <small>{place.area}</small>
         {!ranked && categories.length > 0 && <p>{categories.join(' · ')}</p>}
       </div>
-      <button
-        type="button"
-        className="places-icon places-heart"
-        aria-label={name + ' ' + bookmarkLabel}
-        disabled={bookmark.busy}
-        aria-pressed={bookmark.saved}
-        onClick={bookmark.toggle}
-      >
-        <Icon name="heart" />
-      </button>
+      <PlaceActions place={place} className="places-card-actions" onBookmarkChange={onBookmarkChange} />
     </article>
   )
 }

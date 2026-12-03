@@ -21,6 +21,7 @@ import { createInvite, leaveItinerary, listMembers } from '../api/invites.js'
 import { publishItinerary, unpublishItinerary } from '../api/publicCourses.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
+import Icon from '../components/icons.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import RouteStops from '../components/RouteStops.jsx'
 import RouteSummary from '../components/RouteSummary.jsx'
@@ -184,7 +185,14 @@ function Plan({ itineraryId }) {
   return (
     <>
       <div className="sw-route-head">
-        <h1>{detail.title}</h1>
+        <div className="itinerary-heading">
+          <h1>{detail.title}</h1>
+          {isOwner && (
+            <button className="icon" type="button" disabled={busy} onClick={rename} aria-label={t('이름 변경', 'Rename')}>
+              <Icon name="pencil" />
+            </button>
+          )}
+        </div>
         {hasItems && (
           <button className="route-show-map" type="button" onClick={() => navigate(`/itineraries/${itineraryId}/route`)}>
             {t('지도에서 보기', 'View on map')}
@@ -208,21 +216,9 @@ function Plan({ itineraryId }) {
         <button className="chip" aria-expanded={chatOpen} onClick={() => setChatOpen((open) => !open)}>
           {t('일정 대화', 'Chat')}
         </button>
-        {isOwner ? (
-          <>
-            <button className="chip" disabled={busy} onClick={rename}>
-              {t('이름 변경', 'Rename')}
-            </button>
-            <button className="chip" disabled={busy} onClick={shareInvite}>
-              {t('초대 링크 공유', 'Share invite')}
-            </button>
-            <button className="chip" disabled={busy} onClick={remove}>
-              {t('일정 삭제', 'Delete walk')}
-            </button>
-          </>
-        ) : (
-          <button className="chip" disabled={busy} onClick={leave}>
-            {t('일정에서 나가기', 'Leave walk')}
+        {isOwner && (
+          <button className="chip" disabled={busy} onClick={shareInvite}>
+            {t('초대 링크 공유', 'Share invite')}
           </button>
         )}
         {isOwner && (
@@ -240,6 +236,9 @@ function Plan({ itineraryId }) {
             {detail.is_public ? t('비공개', 'Make private') : t('공개', 'Publish')}
           </button>
         )}
+        <button className="chip itinerary-remove" disabled={busy} onClick={isOwner ? remove : leave}>
+          {isOwner ? t('일정 삭제', 'Delete walk') : t('일정 나가기', 'Leave walk')}
+        </button>
       </div>
       {chatOpen && <WalkChat key={itineraryId} itineraryId={itineraryId} />}
       <label className="row small sw-trip-date">

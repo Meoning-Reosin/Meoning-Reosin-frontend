@@ -12,9 +12,11 @@ import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import LocationStatus from '../components/LocationStatus.jsx'
 import OnboardingCoach from '../components/OnboardingCoach.jsx'
 import Photo from '../components/Photo.jsx'
+import PlaceActions from '../components/PlaceActions.jsx'
+import PublicCourseCopyButton from '../components/PublicCourseCopyButton.jsx'
+import { CULTURE_CALENDAR_URL } from '../data/events.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { coachPending, finishCoach, locationAllowed } from '../lib/entryFlow.js'
-import useBookmark from '../lib/useBookmark.js'
 import useCourseBookmark from '../lib/useCourseBookmark.js'
 import useCurrentPosition from '../lib/useCurrentPosition.js'
 import useEvents from '../lib/useEvents.js'
@@ -171,7 +173,7 @@ function StoryBanner({ places }) {
   )
 }
 
-function SectionHead({ id, title, to, action }) {
+function SectionHead({ id, title, to, action, externalHref }) {
   const { t } = useLanguage()
   return (
     <div className="s25-home-section-head">
@@ -179,7 +181,13 @@ function SectionHead({ id, title, to, action }) {
         <h2 id={id}>{title}</h2>
         {action}
       </div>
-      <Link to={to}>{t('전체 보기', 'See all')}<Icon name="arrow" /></Link>
+      {externalHref ? (
+        <a href={externalHref} target="_blank" rel="noopener noreferrer">
+          {t('행사 더 보기', 'Event calendar')} <Icon name="arrow" />
+        </a>
+      ) : (
+        <Link to={to}>{t('전체 보기', 'See all')} <Icon name="arrow" /></Link>
+      )}
     </div>
   )
 }
@@ -213,7 +221,7 @@ function ListStatus({ list, empty }) {
   return <p className="s25-home-list-status" role="status">{text}</p>
 }
 
-function CourseCard({ course, shared, onBookmarkChange }) {
+function CourseCard({ course, shared, onAdd, onBookmarkChange }) {
   const { t } = useLanguage()
   const title = shared ? course.title : t(course.title, course.title_en)
   const bookmark = useCourseBookmark(shared ? course : null, { next: '/', onChange: onBookmarkChange })
@@ -225,10 +233,28 @@ function CourseCard({ course, shared, onBookmarkChange }) {
         <Photo src={course.thumbnail_url} />
         <h3>{title}</h3>
       </Link>
-      {shared && (
-        <button type="button" className="s25-home-card-action" disabled={bookmark.busy}
-          aria-label={t(title + ' 찜', 'Save ' + title)} aria-pressed={bookmark.saved} onClick={bookmark.toggle}>
-          <Icon name="heart" />
+      {shared ? (
+        <div className="s25-home-card-actions">
+          <button
+            type="button"
+            className="s25-home-card-action"
+            disabled={bookmark.busy}
+            aria-label={t(title + ' 찜', 'Save ' + title)}
+            aria-pressed={bookmark.saved}
+            onClick={bookmark.toggle}
+          >
+            <Icon name="heart" />
+          </button>
+          <PublicCourseCopyButton course={course} next="/" className="s25-home-card-action" iconOnly />
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="s25-home-card-action"
+          aria-label={t(`${title} 일정에 추가`, `Add ${title} to a walk`)}
+          onClick={() => onAdd({ course_id: course.course_id, title })}
+        >
+          <Icon name="plan" />
         </button>
       )}
       <p className="s25-home-meta">
@@ -241,10 +267,9 @@ function CourseCard({ course, shared, onBookmarkChange }) {
   )
 }
 
-function PlaceCard({ place, onAdd }) {
+function PlaceCard({ place }) {
   const { t } = useLanguage()
   const title = t(place.name, place.name_en)
-  const bookmark = useBookmark(place, { next: '/' })
   const distance = place.distance_m == null ? '' : place.distance_m < 1000
     ? place.distance_m + ' m' : (place.distance_m / 1000).toFixed(1) + ' km'
   return (
@@ -253,16 +278,7 @@ function PlaceCard({ place, onAdd }) {
         <Photo src={place.thumbnail_url} />
         <h3>{title}</h3>
       </Link>
-      <div className="s25-home-card-actions">
-        <button type="button" className="s25-home-card-action" disabled={bookmark.busy}
-          aria-label={t(title + ' 찜', 'Save ' + title)} aria-pressed={bookmark.saved} onClick={bookmark.toggle}>
-          <Icon name="heart" />
-        </button>
-        <button type="button" className="s25-home-card-action"
-          aria-label={t(title + ' 일정에 담기', 'Add ' + title + ' to a walk')} onClick={() => onAdd(place.place_id)}>
-          <Icon name="plan" />
-        </button>
-      </div>
+      <PlaceActions place={place} className="s25-home-card-actions" />
       <p className="s25-home-meta">{[place.area, distance].filter(Boolean).join(' · ')}</p>
     </article>
   )
@@ -276,7 +292,7 @@ export default function Home() {
   const [coursePeriod, setCoursePeriod] = useState('daily')
   const [rankingRevision, setRankingRevision] = useState(0)
   const [placeSort, setPlaceSort] = useState(null)
-  const [pickingPlace, setPickingPlace] = useState(null)
+  const [pickingCourse, setPickingCourse] = useState(null)
   const [showCoach, setShowCoach] = useState(coachPending)
   const { events } = useEvents()
   const nearby = placeSort !== 'bookmarks' && Boolean(coords)
@@ -354,7 +370,11 @@ export default function Home() {
             <CardRail key={coursePeriod} onMore={() => navigate(allCourses)}>
               {courses.map((course) => (
                 <CourseCard key={(hasPeriodCourses ? 'public-' : 'recommended-') + course.course_id}
-                  course={course} shared={hasPeriodCourses} onBookmarkChange={() => setRankingRevision((value) => value + 1)} />
+                  course={course}
+                  shared={hasPeriodCourses}
+                  onAdd={(selected) => requireLogin('/') && setPickingCourse(selected)}
+                  onBookmarkChange={() => setRankingRevision((value) => value + 1)}
+                />
               ))}
             </CardRail>
           )}
@@ -388,26 +408,29 @@ export default function Home() {
           {places.items.length > 0 && (
             <CardRail key={nearby ? 'distance' : 'bookmarks'} places onMore={() => navigate('/places')}>
               {places.items.map((place) => (
-                <PlaceCard key={place.place_id} place={place}
-                  onAdd={(id) => requireLogin('/') && setPickingPlace(id)} />
+                <PlaceCard key={place.place_id} place={place} />
               ))}
             </CardRail>
           )}
         </section>
 
         <section className="s25-home-section s25-home-events" aria-labelledby="home-events-title">
-          <SectionHead id="home-events-title" title={t('서울 축제·행사', 'Seoul festivals and events')} to="/events" />
+          <SectionHead
+            id="home-events-title"
+            title={t('서울 축제·행사', 'Seoul festivals and events')}
+            externalHref={CULTURE_CALENDAR_URL}
+          />
           {events.length > 0 ? (
             <CardRail onMore={() => navigate('/events')}>
               {events.map((event) => (
                 <article key={event.key} className="sw-card s25-home-card">
-                  <Link to="/events" className="s25-home-media">
+                  <a href={event.url || CULTURE_CALENDAR_URL} target="_blank" rel="noopener noreferrer" className="s25-home-media">
                     <Photo src={event.image} />
                     <div>
                       <h3>{t(event.ko, event.en)}</h3>
                       <EventMeta event={event} />
                     </div>
-                  </Link>
+                  </a>
                 </article>
               ))}
             </CardRail>
@@ -415,7 +438,7 @@ export default function Home() {
         </section>
         <Footer />
       </main>
-      {pickingPlace != null && <ItineraryPicker placeId={pickingPlace} onClose={() => setPickingPlace(null)} />}
+      {pickingCourse && <ItineraryPicker course={pickingCourse} onClose={() => setPickingCourse(null)} />}
       {showCoach && (
         <OnboardingCoach onFinish={(skipNextTime) => {
           finishCoach(skipNextTime)

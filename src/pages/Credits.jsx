@@ -1,12 +1,35 @@
-/**
- * S20-A 콘텐츠 출처. 주소: /credits
- * - 장소 사진: 백엔드 장소 상세(images)의 작가·라이선스·출처를 모아 보여 준다.
- * - 앱에 들어 있는 배너·오프닝 영상은 AI 예시라는 안내를 붙인다.
- */
 import { useEffect, useState } from 'react'
 import { getPlace, listPlaces } from '../api/places.js'
 import Header from '../components/Header.jsx'
+import { CULTURE_CALENDAR_URL } from '../data/events.js'
+import policies from '../data/policies.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+
+const GUIDE_SOURCES = [
+  ['서울문화포털 행사 일정', 'Seoul culture calendar', CULTURE_CALENDAR_URL],
+  ['궁능유적본부 관람 정보', 'Royal palaces visitor information', 'https://royal.khs.go.kr/ROYAL/contents/R702000000.do'],
+  ['수원화성 관람 정보', 'Suwon Hwaseong visitor information', 'https://www.suwon.go.kr/sw-www/sw-visitsuwon/sw-visitsuwon-01/sw-visitsuwon-01-01/sw-visitsuwon-01-01-01.jsp'],
+  ['한국관광공사 오디 해설', 'Odii audio guides', 'https://www.odii.kr/smarttour_web/home/main'],
+  ['서울시 실시간 도시데이터', 'Seoul real-time city data', 'https://data.seoul.go.kr/SeoulRtd/map'],
+]
+
+const POLICY_SOURCES = [...new Map(
+  Object.values(policies).flatMap((policy) => policy.sources.map((item) => [item[2], item])),
+).values()]
+
+function SourceList({ title, sources }) {
+  const { t } = useLanguage()
+  return (
+    <section className="credits-section">
+      <h2>{title}</h2>
+      <ul>
+        {sources.map(([ko, en, url]) => (
+          <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{t(ko, en)}</a></li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
 export default function Credits() {
   const { lang, t } = useLanguage()
@@ -15,10 +38,13 @@ export default function Credits() {
   useEffect(() => {
     let cancelled = false
     listPlaces({ size: 100 })
-      .then((data) => Promise.all((data.items ?? []).map((place) => getPlace(place.place_id))))
+      .then((data) => Promise.allSettled((data.items ?? []).map((place) => getPlace(place.place_id))))
       .then((details) => {
-        const entries = details.flatMap((place) => place.images.map((image) => ({ place, image })))
-        if (!cancelled) setState({ key: lang, entries, error: null })
+        const entries = details
+          .filter((result) => result.status === 'fulfilled')
+          .flatMap(({ value: place }) => place.images.map((image) => ({ place, image })))
+        const error = details.some((result) => result.status === 'rejected')
+        if (!cancelled) setState({ key: lang, entries, error })
       })
       .catch((error) => !cancelled && setState({ key: lang, entries: [], error }))
     return () => {
@@ -29,47 +55,49 @@ export default function Credits() {
   return (
     <>
       <Header title={t('콘텐츠 출처', 'Content credits')} />
-      <div className="pad">
+      <main className="pad bottomspace credits-page">
         <h1>{t('콘텐츠 출처', 'Content credits')}</h1>
 
-        <h2>{t('장소 사진', 'Place photos')}</h2>
-        {state.key !== lang && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
-        {state.error && <p>{t('정보를 불러오지 못했어요.', 'Could not load the information.')}</p>}
-        {state.key === lang && !state.error && !state.entries.length && (
-          <p>{t('아직 등록된 장소 사진이 없어요.', 'No place photos have been added yet.')}</p>
-        )}
-        {state.entries.map(({ place, image }) => (
-          <div key={image.image_id} className="item">
-            <div className="text">
-              <a href={image.url} target="_blank" rel="noopener noreferrer">
-                {t(place.name, place.name_en)}
-              </a>
-              <div className="small">
-                {[image.author, image.source].filter(Boolean).join(' · ')}
-                {image.license && (
-                  <>
-                    {' · '}
-                    {image.license_url ? (
-                      <a href={image.license_url} target="_blank" rel="noopener noreferrer">
-                        {image.license}
-                      </a>
-                    ) : (
-                      image.license
-                    )}
-                  </>
-                )}
+        <section className="credits-section">
+          <h2>{t('장소 사진', 'Place photos')}</h2>
+          {state.key !== lang && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
+          {state.error && <p>{t('일부 사진 출처를 불러오지 못했어요.', 'Some photo credits could not be loaded.')}</p>}
+          {state.key === lang && !state.error && !state.entries.length && (
+            <p>{t('아직 등록된 장소 사진이 없어요.', 'No place photos have been added yet.')}</p>
+          )}
+          {state.entries.map(({ place, image }) => (
+            <div key={`${place.place_id}-${image.image_id}`} className="item">
+              <div className="text">
+                <a href={image.url} target="_blank" rel="noopener noreferrer">
+                  {t(place.name, place.name_en)}
+                </a>
+                <div className="small">
+                  {[image.author, image.source].filter(Boolean).join(' · ')}
+                  {image.license && (
+                    <>
+                      {' · '}
+                      {image.license_url ? (
+                        <a href={image.license_url} target="_blank" rel="noopener noreferrer">
+                          {image.license}
+                        </a>
+                      ) : (
+                        image.license
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          ))}
 
-        <h2>{t('해설과 장소 정보', 'Guides and place information')}</h2>
-        <p>
-          {t(
-            '해설 대본과 음성은 한국관광공사 오디, 운영 정보는 한국관광공사 TourAPI를 출처로 합니다. 지금은 연동 전이라 임시 문구가 들어 있어요.',
-            'Guides and audio come from Korea Tourism Organization’s Odii, and visiting information from TourAPI. Temporary text is shown until they are connected.',
-          )}
-        </p>
+        </section>
+
+        <SourceList title={t('관람·해설·행사 정보', 'Visiting, guides, and events')} sources={GUIDE_SOURCES} />
+        <SourceList title={t('약관 참고 자료', 'Policy references')} sources={POLICY_SOURCES} />
+        <SourceList
+          title={t('글꼴', 'Fonts')}
+          sources={[['Pretendard · SIL Open Font License 1.1', 'Pretendard · SIL Open Font License 1.1', 'https://github.com/orioncactus/pretendard/blob/main/LICENSE']]}
+        />
 
         <h2>{t('배너와 오프닝 영상', 'Banners and opening film')}</h2>
         <p>
@@ -78,7 +106,7 @@ export default function Credits() {
             'Home banner images and the opening film are AI-generated for the demo, not actual photographs of the landmarks.',
           )}
         </p>
-      </div>
+      </main>
     </>
   )
 }
