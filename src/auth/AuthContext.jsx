@@ -10,25 +10,40 @@
  * 액세스 토큰이 만료되면 api/client.js 가 /auth/refresh 로 알아서 새로 받는다.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import * as authApi from '../api/auth.js'
 import LoginRequiredDialog from '../components/LoginRequiredDialog.jsx'
 import { session } from '../lib/storage.js'
 
 const AuthContext = createContext(null)
 
-// 로그인 후 돌아갈 주소. Google 화면을 다녀오는 동안 페이지가 새로 열리므로 탭 저장소에 둔다.
+function internalLoginDestination(next) {
+  if (typeof next !== 'string' || !next.startsWith('/')) return null
+  try {
+    const url = new URL(next, window.location.origin)
+    return url.origin === window.location.origin ? url.pathname + url.search + url.hash : null
+  } catch {
+    return null
+  }
+}
+
+// 외부 로그인으로 페이지를 떠나거나 가입 중 새로고침해도 복귀 주소를 보존한다.
 // eslint-disable-next-line react/only-export-components
-export const saveLoginNext = (next) => session.set('login_next', next || '/profile')
+export const saveLoginNext = (next) => session.set('login_next', internalLoginDestination(next) || '/profile')
 // eslint-disable-next-line react/only-export-components
-export function takeLoginNext() {
-  const next = session.get('login_next', '/profile')
+export function getLoginNext(next) {
+  return internalLoginDestination(next) || internalLoginDestination(session.get('login_next', '')) || '/profile'
+}
+// eslint-disable-next-line react/only-export-components
+export function takeLoginNext(next) {
+  const destination = getLoginNext(next)
   session.set('login_next', '')
-  return next || '/profile'
+  return destination
 }
 
 export function AuthProvider({ children }) {
   const navigate = useNavigate()
+  const { pathname, search, hash } = useLocation()
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [askNext, setAskNext] = useState(null) // 로그인 안내 창에 넘길 next. null 이면 창 닫힘
@@ -72,10 +87,10 @@ export function AuthProvider({ children }) {
   const requireLogin = useCallback(
     (next) => {
       if (user) return true
-      setAskNext(next || window.location.pathname)
+      setAskNext(internalLoginDestination(next) || pathname + search + hash)
       return false
     },
-    [user],
+    [user, pathname, search, hash],
   )
 
   const value = useMemo(
@@ -90,6 +105,7 @@ export function AuthProvider({ children }) {
         <LoginRequiredDialog
           onLogin={() => {
             const next = askNext
+            saveLoginNext(next)
             setAskNext(null)
             navigate('/login', { state: { next } })
           }}

@@ -81,15 +81,16 @@ function Plan({ itineraryId }) {
 
   const rename = () =>
     run(async () => {
-      const title = await askText({
+      await askText({
         title: t('일정 이름 바꾸기', 'Rename walk'),
         label: t('일정 이름', 'Walk name'),
         value: detail.title,
         max: 50,
         confirmText: t('저장', 'Save'),
+        save: async (title) => {
+          if (title !== detail.title) setDetail(await updateItinerary(itineraryId, { title }))
+        },
       })
-      if (title === null || title === detail.title) return
-      setDetail(await updateItinerary(itineraryId, { title }))
     })
 
   const remove = () =>
@@ -117,16 +118,19 @@ function Plan({ itineraryId }) {
 
   const editMemo = (item) =>
     run(async () => {
-      const memo = await askText({
+      await askText({
         title: t('메모', 'Note'),
         label: t(`${item.place.name} 메모 (200자까지, 비우면 삭제)`, `Note for ${item.place.name_en} (up to 200 characters, leave empty to delete)`),
         value: item.memo || '',
         min: 0,
         max: 200,
         confirmText: t('저장', 'Save'),
+        save: async (memo) => {
+          if (memo !== (item.memo || '')) {
+            setDetail(await updateItineraryItem(itineraryId, item.item_id, { memo: memo || null }))
+          }
+        },
       })
-      if (memo === null || memo === (item.memo || '')) return
-      setDetail(await updateItineraryItem(itineraryId, item.item_id, { memo: memo || null }))
     })
 
   const removeItem = (item) =>

@@ -792,11 +792,9 @@ h1,h2,h3{line-height:1.43}
   text-decoration:underline;text-decoration-color:#91724e75;text-underline-offset:3px;
 }
 .footer-policies :is(button, a):hover,.inline-policy:hover{text-decoration-color:var(--green)}
-.storywalk-footer address,.storywalk-footer .footer-registration,.storywalk-footer small{
+.storywalk-footer address,.storywalk-footer small{
   display:block;margin:5px 0 0;color:var(--soft);font-size:12px;font-style:normal;line-height:1.6;
 }
-.storywalk-footer .footer-registration{display:flex;flex-wrap:wrap;column-gap:11px;}
-.storywalk-footer .footer-registration bdi{white-space:nowrap}
 .storywalk-footer small{margin-top:9px}
 .sw-policy-dialog{
   width:min(440px,calc(100vw - 24px));padding:0;

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { emailSignup, sendSignupCode } from '../api/auth.js'
-import { saveLoginNext, takeLoginNext, useAuth } from '../auth/AuthContext.jsx'
+import { takeLoginNext, useAuth } from '../auth/AuthContext.jsx'
 import { AuthCodeField, AuthEmailField, AuthNewPasswordFields } from '../components/AuthFields.jsx'
 import AuthPage from '../components/AuthPage.jsx'
 import ConsentChecks, { consentBody, initialConsents } from '../components/ConsentChecks.jsx'
@@ -71,8 +71,7 @@ export default function EmailSignup() {
       })
       setUser(user)
       notify(t('가입을 마쳤어요. 환영해요!', 'You’re all set. Welcome!'))
-      saveLoginNext(location.state?.next)
-      navigate(takeLoginNext(), { replace: true })
+      navigate(takeLoginNext(location.state?.next), { replace: true })
     } catch (error) {
       setBusy(false)
       setMessage(authErrorMessage(error, t))

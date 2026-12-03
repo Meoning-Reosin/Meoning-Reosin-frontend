@@ -2,7 +2,6 @@
  * 약관 4종 문구 (S25 약관·개인정보 열람). 프로토타입 v4.2 의 storywalkPolicies 를 그대로 옮겼다.
  * 각 항목: title [한, 영], sections [[제목 [한, 영]], [본문 [한, 영]]], sources [한, 영, 주소]
  *
- * TODO: 문구가 아직 '브라우저에만 저장' 기준의 시연판 초안이다. 백엔드 저장으로 바뀐 내용에 맞게 기획과 함께 고친다.
  */
 const policies = {
   terms: {
@@ -32,8 +31,8 @@ const policies = {
       [
         ["변경 안내", "Changes"],
         [
-          "기능과 약관에 변경이 생기면 이 화면의 적용 범위와 관련 안내를 업데이트합니다. 시연용으로 저장한 일정과 대화는 현재 브라우저에 보관됩니다.",
-          "We update this page when functionality or the scope of these terms changes. Demo walks and messages are stored in the current browser.",
+          "기능과 약관에 변경이 생기면 적용 범위와 관련 안내를 업데이트합니다.",
+          "We update this page when functionality or the scope of these terms changes.",
         ],
       ],
     ],
@@ -45,15 +44,15 @@ const policies = {
       [
         ["처리 항목과 목적", "Data and purposes"],
         [
-          "이 프로토타입은 언어와 권한 선택, 체험 로그인 상태, 프로필 이름과 사진, 일정·찜·일정 대화를 브라우저에 저장할 수 있습니다. 기기에서 설정과 작업 내용을 다시 불러오는 데 사용합니다.",
-          "This prototype can store language and permission preferences, demo sign-in, profile name and photo, walks, favorites, and walk messages in your browser so you can resume work on the device.",
+          "가입과 로그인을 위해 이메일과 소셜 로그인 제공자 및 계정 식별 정보를 처리합니다. 닉네임, 프로필 사진, 일정·찜·일정 대화는 계정과 함께 서버에서 관리합니다. 장소 인식을 요청하면 직접 고른 사진과, 위치 사용을 허용한 경우 현재 좌표를 처리합니다. 언어와 권한 선택 등 일부 설정은 브라우저에 저장합니다.",
+          "We process your email address and, for social sign-in, your provider and account identifier. We store your nickname, profile photo, walks, favorites and walk messages with your account on our servers. When you request place recognition, we process your selected photo and your coordinates if you allowed location access. Some settings, such as language and permissions, are stored in your browser.",
         ],
       ],
       [
         ["보관과 삭제", "Retention and deletion"],
         [
-          "로컬 데이터는 브라우저에서 사이트 데이터를 지울 때까지 남을 수 있습니다. 현재 위치와 장소 확인을 위해 고른 사진은 페이지 메모리에서 사용합니다. 시연판의 체험 로그인은 Google 계정 정보를 요청하지 않습니다.",
-          "Local records may remain until you clear the browser’s site data. The current location and photos selected for place discovery are used in page memory. Demo sign-in does not request Google account information.",
+          "계정 탈퇴 시 계정 정보, 올린 프로필 사진, 내가 만든 일정과 찜 등 계정 데이터가 삭제됩니다. 다른 사람의 일정에 남긴 대화는 탈퇴한 사용자로 표시될 수 있습니다. 장소 인식 결과와 선택 기록은 계정과의 연결을 끊은 뒤 남을 수 있습니다.",
+          "Deleting your account removes your account information, uploaded profile photos, walks you created and favorites. Messages you left in other users’ walks may remain under a deleted-user label. Place recognition results and selections may remain after being unlinked from your account.",
         ],
       ],
       [
@@ -66,8 +65,8 @@ const policies = {
       [
         ["열람과 설정 변경", "Review and controls"],
         [
-          "프로필과 일정은 앱에서 확인하거나 수정할 수 있습니다. 권한은 브라우저의 사이트 설정에서 변경할 수 있고, 로컬 데이터는 브라우저 설정에서 삭제할 수 있습니다.",
-          "You can inspect or edit profiles and walks in the app, change permissions in your browser’s site settings, and erase local records through browser settings.",
+          "앱에서 프로필과 일정을 확인하거나 수정할 수 있고, 마이페이지에서 계정 탈퇴를 요청할 수 있습니다. 기기 권한은 브라우저의 사이트 설정에서 변경할 수 있습니다.",
+          "You can review and edit your profile and walks in the app and request account deletion from My Page. Manage device permissions in your browser’s site settings.",
         ],
       ],
     ],
@@ -93,8 +92,8 @@ const policies = {
       [
         ["권한과 처리 범위", "Permission and processing"],
         [
-          "위치 동의 화면에서 선택할 수 있으며 브라우저가 허용 여부를 별도로 확인합니다. 현재 좌표는 페이지 메모리에서 사용합니다. 내 위치 주변으로 지도를 이동하면 그 화면 범위의 지도 타일을 외부 지도 제공자에게 요청합니다.",
-          "You can choose on the location consent screen. Your browser asks separately for permission. Coordinates are used in page memory. Centering the map on your location requests tiles for that view from the map provider.",
+          "브라우저에서 위치 사용을 허용하면 주변 장소 검색과 사진 인식 요청에 현재 좌표를 사용할 수 있습니다. 내 위치 주변으로 지도를 이동하면 그 화면 범위의 지도 타일을 외부 지도 제공자에게 요청합니다.",
+          "With browser permission, your coordinates may be used in nearby place searches and photo recognition requests. Centering the map on your location requests tiles for that view from the map provider.",
         ],
       ],
       [
@@ -126,8 +125,8 @@ const policies = {
       [
         ["사진 사용과 보관", "Photo use and storage"],
         [
-          "장소 사진은 이 프로토타입에서 미리보기와 장소 선택에 사용하고 서버로 전송하지 않습니다. 프로필 사진으로 저장한 이미지는 현재 브라우저에 남을 수 있습니다. 학습 선택 항목은 동의 여부만 기록하며 실제 학습을 수행하지 않습니다.",
-          "Place photos are used for preview and place selection in this prototype and are not uploaded. A saved profile image can remain in the current browser. The training choice records a preference only. No training runs in this prototype.",
+          "장소 인식을 요청하면 고른 사진을 처리하기 위해 서버로 전송합니다. 프로필 사진은 계정에 저장되며 프로필에서 삭제하거나 바꿀 수 있습니다. 사진 학습 이용은 앱에서 별도로 선택합니다.",
+          "When you request place recognition, your selected photo is sent to the server for processing. Your profile photo is stored with your account and can be removed or changed from your profile. Photo training consent is a separate choice in the app.",
         ],
       ],
       [

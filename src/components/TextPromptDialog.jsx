@@ -9,20 +9,22 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
-export default function TextPromptDialog({ title, label, value = '', min = 1, max = 50, confirmText, hint, onDone }) {
+export default function TextPromptDialog({ title, label, value = '', min = 1, max = 50, confirmText, hint, save, onDone }) {
   const { t } = useLanguage()
   const dialogRef = useRef(null)
   const inputRef = useRef(null)
   const [text, setText] = useState(value)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (!dialogRef.current.open) dialogRef.current.showModal()
     inputRef.current?.select()
   }, [])
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
+    if (saving) return
     const trimmed = text.trim()
     if (trimmed.length < min || trimmed.length > max) {
       setError(
@@ -35,7 +37,20 @@ export default function TextPromptDialog({ title, label, value = '', min = 1, ma
       inputRef.current?.focus()
       return
     }
-    onDone(trimmed)
+    if (!save) {
+      onDone(trimmed)
+      return
+    }
+    setError('')
+    setSaving(true)
+    try {
+      const result = await save(trimmed)
+      onDone(result)
+    } catch (reason) {
+      setError(reason?.message || t('저장하지 못했어요. 다시 시도해 주세요.', 'Could not save. Try again.'))
+      setSaving(false)
+      inputRef.current?.focus()
+    }
   }
 
   return createPortal(
@@ -45,10 +60,10 @@ export default function TextPromptDialog({ title, label, value = '', min = 1, ma
       aria-labelledby="textPromptTitle"
       onCancel={(event) => {
         event.preventDefault() // Esc: 브라우저가 닫기 전에 우리가 정리한다
-        onDone(null)
+        if (!saving) onDone(null)
       }}
     >
-      <form onSubmit={submit} noValidate>
+      <form onSubmit={submit} noValidate aria-busy={saving}>
         <h2 id="textPromptTitle">{title}</h2>
         <label className="small" htmlFor="textPromptInput">
           {label}
@@ -59,6 +74,7 @@ export default function TextPromptDialog({ title, label, value = '', min = 1, ma
           className="search"
           value={text}
           maxLength={max}
+          readOnly={saving}
           autoComplete="off"
           aria-invalid={Boolean(error)}
           aria-describedby="textPromptHelp"
@@ -70,10 +86,10 @@ export default function TextPromptDialog({ title, label, value = '', min = 1, ma
         <p id="textPromptHelp" className="small" role={error ? 'alert' : undefined} style={error ? { color: 'var(--seal)' } : undefined}>
           {error || hint || `${text.trim().length} / ${max}`}
         </p>
-        <button type="submit" className="primary">
-          {confirmText || t('확인', 'OK')}
+        <button type="submit" className="primary" disabled={saving}>
+          {saving ? t('저장 중…', 'Saving…') : confirmText || t('확인', 'OK')}
         </button>
-        <button type="button" className="outline" onClick={() => onDone(null)}>
+        <button type="button" className="outline" disabled={saving} onClick={() => onDone(null)}>
           {t('취소', 'Cancel')}
         </button>
       </form>

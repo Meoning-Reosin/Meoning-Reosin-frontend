@@ -1,6 +1,6 @@
 /**
  * S06-A 개인정보 수집·이용 동의 (첫 진입 마지막 단계). 동의하든 안 하든 홈으로 간다.
- * 고른 값은 브라우저에 기억해 두고, 로그인 후 가입 마치기(auth 브랜치)에서 백엔드로 보낸다.
+ * 첫 방문의 선택은 브라우저에 기억하고 가입할 때 서버에 전달한다.
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -30,8 +30,8 @@ export default function PrivacyConsent() {
         <h1>{t('개인정보 수집·이용 동의', 'Personal data collection and use')}</h1>
         <p>
           {t(
-            '일정과 프로필 기능에서 어떤 정보를 사용하는지 확인해 주세요.',
-            'Review what information the profile and itinerary features use.',
+            '계정과 여행 기능에서 사용하는 정보를 확인해 주세요.',
+            'Review the information used for your account and travel features.',
           )}
         </p>
         <dl className="privacy-consent-summary">
@@ -39,17 +39,21 @@ export default function PrivacyConsent() {
             <dt>{t('수집 항목', 'Data used')}</dt>
             <dd>
               {t(
-                '사용자가 입력한 프로필 이름·사진, 일정·찜·일정 대화',
-                'Profile name and photo, walks, favorites, and walk messages that you provide',
+                '이메일, 소셜 로그인 이용 시 제공자와 계정 식별 정보, 닉네임, 일정·찜·일정 대화',
+                'Email address, sign-in provider and account identifier when using social sign-in, nickname, walks, favorites and walk messages',
               )}
             </dd>
+          </div>
+          <div>
+            <dt>{t('선택 기능', 'Optional features')}</dt>
+            <dd>{t('프로필 사진, 장소 인식에 직접 고른 사진, 허용한 경우 현재 위치', 'Profile photo, a photo you select for place recognition, and your current location if permitted')}</dd>
           </div>
           <div>
             <dt>{t('이용 목적', 'Purpose')}</dt>
             <dd>
               {t(
-                '이 기기에서 프로필과 여행 기록을 저장하고 다시 불러오기',
-                'Save and restore your profile and trip records on this device',
+                '가입과 로그인, 프로필·여행 기록의 서버 저장, 사진으로 장소 찾기와 주변 명소 안내',
+                'Sign-up and sign-in, storing profiles and travel records on our servers, identifying places from photos, and finding nearby places',
               )}
             </dd>
           </div>
@@ -57,8 +61,8 @@ export default function PrivacyConsent() {
             <dt>{t('보관 기간', 'Retention')}</dt>
             <dd>
               {t(
-                '계정 메뉴에서 체험 데이터를 삭제하거나 브라우저의 사이트 데이터를 지울 때까지',
-                'Until you delete demo data in account settings or clear the browser’s site data',
+                '계정 정보와 내가 만든 일정 등은 계정 탈퇴 시 삭제돼요. 다른 사람의 일정에 남긴 대화와 계정 연결을 해제한 장소 인식 기록은 남을 수 있어요.',
+                'Account information and data such as walks you created are deleted when you delete your account. Messages in other users’ walks and place recognition records unlinked from your account may remain.',
               )}
             </dd>
           </div>

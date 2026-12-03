@@ -79,27 +79,21 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
   }
 
   async function createAndAdd() {
-    const title = await askText({
+    const created = await askText({
       title: t('새 일정 만들기', 'New walk'),
       label: t('일정 이름', 'Walk name'),
       value: t('서울 산책', 'Seoul walk'),
       max: 50,
       confirmText: t('만들고 담기', 'Create and add'),
+      save: (title) => createItinerary({ title }),
     })
-    if (title === null) return
-    setBusy(true)
-    try {
-      const created = await createItinerary({ title })
-      // 담기가 실패해도 새 일정이 목록에 보이게 먼저 넣어 둔다 (다시 눌러 담을 수 있게)
-      setState((prev) => ({
-        ...prev,
-        items: [{ itinerary_id: created.itinerary_id, title: created.title, item_count: 0, contains_place: false }, ...prev.items],
-      }))
-      await addTo(created.itinerary_id)
-    } catch (error) {
-      setBusy(false)
-      notify(error.message)
-    }
+    if (!created) return
+    // 담기에 실패해도 이미 만든 일정으로 다시 시도할 수 있다.
+    setState((prev) => ({
+      ...prev,
+      items: [{ itinerary_id: created.itinerary_id, title: created.title, item_count: 0, contains_place: false }, ...prev.items],
+    }))
+    await addTo(created.itinerary_id)
   }
 
   return createPortal(
