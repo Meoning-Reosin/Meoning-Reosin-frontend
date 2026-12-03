@@ -46,13 +46,7 @@ export default function Login() {
   }
 
   return (
-    <AuthPage
-      title={t('로그인', 'Sign in')}
-      description={t(
-        '일정 저장과 프로필 편집은 로그인 후 이용할 수 있어요.',
-        'Sign in to save walks and edit your profile.',
-      )}
-    >
+    <AuthPage title={t('로그인', 'Sign in')}>
       <form className="s25-auth-form" onSubmit={submit}>
         <AuthEmailField value={email} onChange={setEmail} disabled={busy} />
         <AuthPasswordField

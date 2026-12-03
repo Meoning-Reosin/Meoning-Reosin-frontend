@@ -21,12 +21,15 @@ export default function Signup() {
   const { setUser } = useAuth()
   const [form, setForm] = useState(() => ({ ...initialConsents(), nickname: '' }))
   const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
   const set = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }))
   const nicknameOk = !form.nickname.trim() || (form.nickname.trim().length >= 2 && form.nickname.trim().length <= 20)
   const canSubmit = form.terms && form.privacy && nicknameOk && !busy
 
   async function submit() {
+    if (!canSubmit) return
     setBusy(true)
+    setMessage('')
     try {
       const user = await signup({
         ...consentBody(form),
@@ -41,15 +44,14 @@ export default function Signup() {
       if (error.code === 'SIGNUP_TOKEN_INVALID') {
         notify(t('가입 시간이 지났어요. 다시 로그인해 주세요.', 'Sign-up timed out. Please sign in again.'))
         navigate('/login', { replace: true })
-      } else notify(authErrorMessage(error, t))
+        return
+      }
+      setMessage(authErrorMessage(error, t))
     }
   }
 
   return (
-    <AuthPage
-      title={t('가입 마치기', 'Finish signing up')}
-      description={t('약관에 동의하면 가입이 끝나요.', 'Agree to the terms to finish joining.')}
-    >
+    <AuthPage title={t('가입 마치기', 'Finish signing up')}>
       <div className="s25-auth-form">
         <label className="s25-auth-field">
           <span>{t('닉네임 (비우면 계정 이름, 2~20자)', 'Nickname (blank = account name, 2–20 chars)')}</span>
@@ -64,6 +66,7 @@ export default function Signup() {
         <div className="s25-auth-consents">
           <ConsentChecks form={form} set={set} />
         </div>
+        {message && <p className="s25-auth-error" role="alert">{message}</p>}
         <button className="primary" type="button" disabled={!canSubmit} onClick={submit}>
           {busy ? t('가입하는 중…', 'Joining…') : t('동의하고 시작하기', 'Agree and start')}
         </button>

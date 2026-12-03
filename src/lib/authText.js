@@ -47,6 +47,8 @@ export function authErrorMessage(error, t) {
       `${error.detail.retry_after}초 뒤에 다시 받을 수 있어요.`,
       `You can request a new code in ${error.detail.retry_after}s.`,
     )
+  if (error.code === 'INAPPROPRIATE_TEXT' && error.detail?.field === 'nickname')
+    return t('닉네임에 사용할 수 없는 표현이 들어 있어요.', 'Some words in this nickname aren’t allowed.')
   if (error.code === 'VALIDATION_ERROR') return t('입력한 내용을 다시 확인해 주세요.', 'Please check what you entered.')
   return error.message
 }
