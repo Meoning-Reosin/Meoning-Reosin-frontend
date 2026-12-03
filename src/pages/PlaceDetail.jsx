@@ -125,24 +125,6 @@ function Crowd({ crowd }) {
   )
 }
 
-function Script({ script }) {
-  const { t } = useLanguage()
-  return (
-    <>
-      {script.title && <h3>{script.title}</h3>}
-      <p className="quote" style={{ whiteSpace: 'pre-line' }}>
-        {script.content}
-      </p>
-      {script.source === 'sample' && (
-        <p className="small">{t('오디 대본을 받아 오기 전 임시 대본이에요.', 'Sample transcript — the Odii guide isn’t available yet.')}</p>
-      )}
-      <a className="odii-link" href={ODII_HOME} target="_blank" rel="noopener noreferrer">
-        {t('한국관광공사 오디 · 출처', 'Korea Tourism Organization · Odii')}
-      </a>
-    </>
-  )
-}
-
 /** '2026-11-29T17:25:00' → '17:25' (서울시 기준 시각은 한국 시간이라 시간대 없이 옴) */
 function formatTime(iso) {
   return iso.slice(11, 16)
@@ -233,7 +215,7 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
   const bookmark = useBookmark(detail.data, { next: returnTo, onChange: onBookmarkChange })
   const operating = useLazy(() => getOperatingInfo(placeId), fullDetail && !showGuide, [placeId, lang])
   const crowd = useLazy(() => getCongestion(placeId), fullDetail && !showGuide, [placeId, lang])
-  const script = useLazy(() => getScript(placeId), fullDetail && showGuide, [placeId, lang])
+  const script = useLazy(() => getScript(placeId), fullDetail, [placeId, lang])
   const place = detail.data
   const failed = t('정보를 불러오지 못했어요.', 'Could not load the information.')
   const loading = <p className="small" role="status">{t('불러오는 중…', 'Loading…')}</p>
@@ -254,9 +236,7 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
   const detailSubtitle = [...new Set([...areaParts, place.categories[0]?.name?.trim()].filter(Boolean))].join(' · ')
   const Heading = fullDetail ? 'h1' : 'h2'
   const Container = fullDetail ? 'main' : 'article'
-  const shareUrl = fullDetail
-    ? window.location.origin + path
-    : 'https://map.naver.com/p/search/' + encodeURIComponent(place.name)
+  const shareUrl = 'https://map.naver.com/p/search/' + encodeURIComponent(place.name)
   const audioUrl = place.audio?.url || script.data?.audio_url
 
   return (
@@ -286,12 +266,24 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
         <button type="button" onClick={() => requireLogin(returnTo) && setPicking(true)}>
           {t('코스에 추가하기', 'Add to a walk')}
         </button>
-        <button type="button" onClick={() => setSharing(true)}>{t('공유', 'Share')}</button>
+        {!fullDetail && (
+          <button type="button" onClick={() => setSharing(true)}>{t('공유', 'Share')}</button>
+        )}
       </div>
       <Photo src={image?.url} label={name} className="wide" />
 
       {fullDetail && (
         <>
+          {(audioUrl || script.data || script.error) && (
+            <GuideLine
+              key={audioUrl || 'device-voice'}
+              audioUrl={audioUrl}
+              text={script.data?.content || place.introduction.summary}
+            />
+          )}
+          <Link className="primary place-related-link" to={`${path}/related`}>
+            {t('관련 이야기 계속보기', 'Continue the story')}
+          </Link>
           <DetailTabs showGuide={showGuide} onTabChange={onTabChange} />
           <div id="place-info" role="tabpanel" aria-labelledby="place-info-tab" tabIndex={0} hidden={showGuide}>
             {!showGuide && (
@@ -319,34 +311,22 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
           <div id="place-guide" role="tabpanel" aria-labelledby="place-guide-tab" tabIndex={0} hidden={!showGuide}>
             {showGuide && (
               <section className="place-detail-section">
-                <h2>{t('장소 해설', 'Place audio guide')}</h2>
-                {(audioUrl || script.data || script.error) && (
-                  <GuideLine
-                    key={audioUrl || 'device-voice'}
-                    audioUrl={audioUrl}
-                    text={script.data?.content || place.introduction.summary}
-                  />
-                )}
-                <h3>{t('해설 대본', 'Transcript')}</h3>
-                {script.data ? <Script script={script.data} /> : script.error ? (
-                  <>
-                    <p>{t('해설 대본을 불러오지 못했어요.', 'Could not load the transcript.')}</p>
-                    <a className="odii-link" href={ODII_HOME} target="_blank" rel="noopener noreferrer">
-                      {t('한국관광공사 오디에서 보기', 'Find the guide on Odii')}
-                    </a>
-                  </>
+                <h2>{name}</h2>
+                {script.data?.content ? (
+                  <p className="quote place-transcript">{script.data.content}</p>
+                ) : script.error || script.data ? (
+                  <a className="odii-link" href={ODII_HOME} target="_blank" rel="noopener noreferrer">
+                    {t('한국관광공사 오디에서 보기', 'Find the guide on Odii')}
+                  </a>
                 ) : loading}
               </section>
             )}
           </div>
-          <Link className="primary" to={`${path}/related`}>
-            {t('관련 이야기 계속보기', 'Continue the story')}
-          </Link>
         </>
       )}
 
       {picking && <ItineraryPicker placeId={place.place_id} onClose={() => setPicking(false)} />}
-      {sharing && <ShareDialog title={name} url={shareUrl} onClose={() => setSharing(false)} />}
+      {!fullDetail && sharing && <ShareDialog title={name} url={shareUrl} onClose={() => setSharing(false)} />}
     </Container>
   )
 }

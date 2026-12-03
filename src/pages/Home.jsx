@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { listCourses, listPlaces } from '../api/places.js'
-import { listPublicCourses } from '../api/publicCourses.js'
+import { getWalkRoute } from '../api/directions.js'
+import { getCourse, listCourses, listPlaces } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import CardRail from '../components/CardRail.jsx'
 import EventMeta from '../components/EventMeta.jsx'
@@ -11,15 +11,22 @@ import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import OnboardingCoach from '../components/OnboardingCoach.jsx'
 import Photo from '../components/Photo.jsx'
-import PublicCourseCopyButton from '../components/PublicCourseCopyButton.jsx'
 import { CULTURE_CALENDAR_URL } from '../data/events.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { coachPending, finishCoach } from '../lib/entryFlow.js'
-import useCourseBookmark from '../lib/useCourseBookmark.js'
 import useEvents from '../lib/useEvents.js'
 
 const CARD_COUNT = 5
 const RANKING_COUNT = 10
+const COURSE_PAGE_SIZE = 100
+const MAX_ROUTE_STOPS = 15
+const ROUTE_BATCH_SIZE = 4
+const COURSE_SORTS = [
+  { id: 'newest', label: ['최신순', 'Newest'] },
+  { id: 'added', label: ['담긴순', 'Most added'] },
+  { id: 'walk', label: ['이동시간순', 'Walk time'], metric: 'minutes' },
+  { id: 'distance', label: ['거리순', 'Distance'], metric: 'meters' },
+]
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const storyCopy = {
   Hwangudan: {
@@ -59,21 +66,61 @@ function useList(load, deps) {
   return list
 }
 
-async function loadRankedCourses(period) {
-  const response = await listPublicCourses({ period, size: RANKING_COUNT })
-  const items = response.items ?? []
-  const ranked = response.ranking_period === period && items.every(
-    (course) => Number.isInteger(course.period_bookmark_count) && course.period_bookmark_count >= 0,
-  )
-  return {
-    period,
-    ranked,
-    items: ranked
-      ? items.filter((course) => course.period_bookmark_count > 0)
-        .toSorted((a, b) => b.period_bookmark_count - a.period_bookmark_count)
-        .slice(0, RANKING_COUNT)
-      : [],
+async function loadCuratedCourses() {
+  const first = await listCourses({ page: 1, size: COURSE_PAGE_SIZE })
+  const items = [...first.items]
+  for (let page = 2; (page - 1) * first.size < first.total; page++) {
+    const next = await listCourses({ page, size: COURSE_PAGE_SIZE })
+    items.push(...next.items)
   }
+  return { ...first, items }
+}
+
+async function loadCourseRoute(courseId) {
+  const { places } = await getCourse(courseId)
+  const ids = places.map((place) => place.place_id)
+  if (!ids.length) return null
+
+  let minutes = 0
+  let meters = 0
+  // 경로 API는 최대 15곳을 받는다. 다음 요청은 앞 구간의 마지막 장소에서 시작한다.
+  for (let start = 0; start < ids.length - 1; start += MAX_ROUTE_STOPS - 1) {
+    const route = await getWalkRoute(ids.slice(start, start + MAX_ROUTE_STOPS))
+    minutes += route.total_walk_minutes
+    meters += route.total_distance_m
+  }
+  return { minutes, meters }
+}
+
+function useCourseRoutes(courses, enabled) {
+  const [result, setResult] = useState(null)
+  const routes = result?.courses === courses ? result.routes : null
+
+  useEffect(() => {
+    if (!enabled || !courses.length || routes) return
+    let cancelled = false
+
+    async function load() {
+      const estimates = new Map()
+      for (let index = 0; index < courses.length && !cancelled; index += ROUTE_BATCH_SIZE) {
+        const batch = courses.slice(index, index + ROUTE_BATCH_SIZE)
+        const results = await Promise.allSettled(batch.map(({ course_id }) => loadCourseRoute(course_id)))
+        results.forEach((entry, offset) => {
+          if (entry.status === 'fulfilled' && entry.value) {
+            estimates.set(batch[offset].course_id, entry.value)
+          }
+        })
+      }
+      if (!cancelled) setResult({ courses, routes: estimates })
+    }
+
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [courses, enabled, routes])
+
+  return routes
 }
 
 function moveStory(track, direction, count) {
@@ -195,48 +242,33 @@ function ListStatus({ list, empty }) {
   return <p className="s25-home-list-status" role="status">{text}</p>
 }
 
-function CourseCard({ course, shared, onAdd, onBookmarkChange }) {
+function CourseCard({ course, sort, route, onAdd }) {
   const { t } = useLanguage()
-  const title = shared ? course.title : t(course.title, course.title_en)
-  const bookmark = useCourseBookmark(shared ? course : null, { next: '/', onChange: onBookmarkChange })
-  const visitMinutes = course.total_visit_minutes
-  const minutes = visitMinutes ?? course.total_minutes
+  const title = t(course.title, course.title_en)
+
   return (
-    <article className="sw-card s25-home-card">
-      <Link to={(shared ? '/community/' : '/courses/') + course.course_id} className="s25-home-media">
+    <article className="sw-card s25-home-card s25-home-course-card">
+      <Link to={'/courses/' + course.course_id} className="s25-home-course-link">
         <Photo src={course.thumbnail_url} />
-        <h3>{title}</h3>
-      </Link>
-      {shared ? (
-        <div className="s25-home-card-actions">
-          <button
-            type="button"
-            className="s25-home-card-action"
-            disabled={bookmark.busy}
-            aria-label={t(title + ' 찜', 'Save ' + title)}
-            aria-pressed={bookmark.saved}
-            onClick={bookmark.toggle}
-          >
-            <Icon name="heart" />
-          </button>
-          <PublicCourseCopyButton course={course} next="/" className="s25-home-card-action" iconOnly />
+        <div className="s25-home-course-copy">
+          <h3>{title}</h3>
+          {course.subtitle && <p>{course.subtitle}</p>}
+          {sort === 'distance' && route && (
+            <p>{t('이동 거리 약 ', 'Distance about ')}{(route.meters / 1000).toFixed(1)} km</p>
+          )}
+          {sort === 'walk' && route && (
+            <p>{t('이동 약 ', 'Walk about ')}{route.minutes}{t('분', ' min')}</p>
+          )}
         </div>
-      ) : (
-        <button
-          type="button"
-          className="s25-home-card-action"
-          aria-label={t(`${title} 일정에 추가`, `Add ${title} to a walk`)}
-          onClick={() => onAdd({ course_id: course.course_id, title })}
-        >
-          <Icon name="plan" />
-        </button>
-      )}
-      <p className="s25-home-meta">
-        {minutes != null && (
-          <span>{visitMinutes != null ? t('관람시간 약 ', 'Visit time about ') : t('총 소요 약 ', 'Total time about ')}{minutes}{t('분', ' min')}</span>
-        )}
-        {shared && <span>{t('기간 찜 ', 'Saves this period ')}{course.period_bookmark_count}</span>}
-      </p>
+      </Link>
+      <button
+        type="button"
+        className="s25-home-card-action"
+        aria-label={t(`${title} 일정에 추가`, `Add ${title} to a walk`)}
+        onClick={() => onAdd({ course_id: course.course_id, title })}
+      >
+        <Icon name="plan" />
+      </button>
     </article>
   )
 }
@@ -261,28 +293,29 @@ export default function Home() {
   const { lang, t } = useLanguage()
   const { user, requireLogin } = useAuth()
   const navigate = useNavigate()
-  const [coursePeriod, setCoursePeriod] = useState('daily')
-  const [rankingRevision, setRankingRevision] = useState(0)
+  const [courseSort, setCourseSort] = useState('added')
   const [pickingCourse, setPickingCourse] = useState(null)
   const [showCoach, setShowCoach] = useState(coachPending)
   const { events } = useEvents()
   const popularPlaces = useList(() => listPlaces({ sort: 'bookmarks', size: CARD_COUNT }), [lang, user?.id])
-  const curated = useList(() => listCourses({ size: CARD_COUNT }), [lang])
-  const shared = useList(() => loadRankedCourses(coursePeriod), [coursePeriod, lang, user?.id, rankingRevision])
+  const curated = useList(loadCuratedCourses, [lang])
+  const { metric } = COURSE_SORTS.find(({ id }) => id === courseSort)
+  const routes = useCourseRoutes(curated.items, Boolean(metric))
+  // 경로를 받지 못한 코스는 거리나 시간을 0으로 처리하지 않고 뒤에 둔다.
+  const sortValue = (course) => routes?.get(course.course_id)?.[metric] ?? Number.MAX_VALUE
+  const orderedCourses = metric && routes
+    ? curated.items.toSorted((first, second) => sortValue(first) - sortValue(second))
+    : curated.items
+  const courses = orderedCourses.slice(0, RANKING_COUNT)
 
-  const activeRanking = shared.period === coursePeriod && shared.ranked
-  const rankingLoading = shared.period !== coursePeriod && !shared.error
-  const hasPeriodCourses = activeRanking && shared.items.length > 0
-  const courses = hasPeriodCourses ? shared.items : curated.items
-  const courseStatus = {
-    items: courses, loading: rankingLoading || curated.loading, error: shared.error || curated.error,
+  let rankingNote = null
+  if (!metric) {
+    rankingNote = t('일정 담기 집계가 준비 중이에요. 추천 코스를 보여드려요.', 'Walk-add rankings are coming. Showing recommended walks.')
+  } else if (!routes) {
+    rankingNote = t('도보 경로를 불러오는 중이에요.', 'Loading walking routes…')
+  } else if (routes.size < curated.items.length) {
+    rankingNote = t('일부 코스의 도보 경로를 불러오지 못했어요.', 'Some walking routes are unavailable.')
   }
-  const allCourses = hasPeriodCourses ? '/community' : '/courses'
-  const rankingNote = rankingLoading
-    ? t('순위를 불러오는 동안 추천 코스를 보여드려요.', 'Showing recommended walks while ranking loads.')
-    : activeRanking
-      ? t('이 기간의 찜이 없어 추천 코스를 보여드려요.', 'Showing recommended walks while this period has no saves.')
-      : t('기간별 찜 순위 준비 중 · 추천 코스', 'Period rankings are coming · Recommended walks')
 
   return (
     <>
@@ -307,28 +340,32 @@ export default function Home() {
         <StoryBanner places={popularPlaces.items} />
 
         <section className="s25-home-section" aria-labelledby="home-courses-title">
-          <SectionHead id="home-courses-title" title={t('인기 여행 코스 TOP 10', 'Top 10 walks')} to={allCourses} />
-          <div className="s25-home-chips" role="group" aria-label={t('찜 집계 기간', 'Save ranking period')}>
-            {[
-              ['daily', t('일간', 'Daily')],
-              ['weekly', t('주간', 'Weekly')],
-              ['monthly', t('월간', 'Monthly')],
-            ].map(([period, label]) => (
-              <button key={period} type="button" aria-pressed={coursePeriod === period} onClick={() => setCoursePeriod(period)}>{label}</button>
+          <SectionHead id="home-courses-title" title={t('인기 여행 코스 TOP 10', 'Top 10 walks')} to="/courses" />
+          <div className="s25-home-chips s25-home-sorts" role="group" aria-label={t('인기 코스 정렬', 'Walk ranking')}>
+            {COURSE_SORTS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={courseSort === id}
+                onClick={() => setCourseSort(id)}
+              >
+                {t(...label)}
+              </button>
             ))}
           </div>
-          {!hasPeriodCourses && courses.length > 0 && (
-            <p className="s25-home-list-status">{rankingNote}</p>
+          {courses.length > 0 && rankingNote && (
+            <p className="s25-home-list-status" role="status">{rankingNote}</p>
           )}
-          <ListStatus list={courseStatus} empty={t('표시할 여행 코스가 없어요.', 'No walks to show.')} />
+          <ListStatus list={curated} empty={t('표시할 여행 코스가 없어요.', 'No walks to show.')} />
           {courses.length > 0 && (
-            <CardRail key={coursePeriod} onMore={() => navigate(allCourses)}>
+            <CardRail key={courseSort} onMore={() => navigate('/courses')}>
               {courses.map((course) => (
-                <CourseCard key={(hasPeriodCourses ? 'public-' : 'recommended-') + course.course_id}
+                <CourseCard
+                  key={course.course_id}
                   course={course}
-                  shared={hasPeriodCourses}
+                  sort={courseSort}
+                  route={routes?.get(course.course_id)}
                   onAdd={(selected) => requireLogin('/') && setPickingCourse(selected)}
-                  onBookmarkChange={() => setRankingRevision((value) => value + 1)}
                 />
               ))}
             </CardRail>
