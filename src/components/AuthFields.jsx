@@ -89,7 +89,7 @@ export function AuthNewPasswordFields({ password, confirmation, onPassword, onCo
   )
 }
 
-export function AuthCodeField({ code, onChange, remaining, cooldown, busy, onResend }) {
+export function AuthCodeField({ email, code, onChange, remaining, cooldown, busy, onResend }) {
   const { t } = useLanguage()
   const countdown = remaining == null
     ? null
@@ -97,6 +97,9 @@ export function AuthCodeField({ code, onChange, remaining, cooldown, busy, onRes
 
   return (
     <div className="s25-auth-code">
+      <p className="s25-auth-code-address">
+        {t('인증 이메일', 'Verification email')} <bdi>{email}</bdi>
+      </p>
       <label className="s25-auth-field">
         <span>{t('이메일 인증번호', 'Email verification code')}</span>
         <input

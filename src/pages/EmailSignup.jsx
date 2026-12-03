@@ -89,15 +89,13 @@ export default function EmailSignup() {
   return (
     <AuthPage
       title={verifying ? t('이메일 인증과 약관 동의', 'Email verification and agreements') : t('회원가입', 'Sign up')}
-      description={verifying
-        ? t(`${email}에 보낸 6자리 인증번호를 입력하세요.`, `Enter the six-digit code sent to ${email}.`)
-        : t('로그인에 사용할 이메일과 비밀번호를 입력하세요.', 'Enter the email and password you’ll use to sign in.')}
       onBack={verifying ? editDetails : undefined}
     >
       <form className="s25-auth-form" onSubmit={verifying ? submit : requestCode}>
         {verifying ? (
           <>
             <AuthCodeField
+              email={email}
               code={form.code}
               onChange={set('code')}
               remaining={remaining}
@@ -129,11 +127,14 @@ export default function EmailSignup() {
               onPassword={set('password')}
               onConfirmation={set('confirm')}
             />
-            <label className="s25-auth-field">
-              <span>{t('닉네임', 'Nickname')}</span>
+            <div className="s25-auth-field">
+              <label htmlFor="signup-nickname">{t('닉네임', 'Nickname')}</label>
               <input
+                id="signup-nickname"
+                name="nickname"
                 type="text"
-                placeholder={t('닉네임을 입력하세요', 'Enter a nickname')}
+                placeholder={t('부지런한 까치', 'Bright Sparrow')}
+                aria-describedby="signup-nickname-hint"
                 autoComplete="nickname"
                 minLength={2}
                 maxLength={20}
@@ -141,7 +142,8 @@ export default function EmailSignup() {
                 value={form.nickname}
                 onChange={(event) => set('nickname')(event.target.value)}
               />
-            </label>
+              <small id="signup-nickname-hint">{t('2~20자', '2–20 characters')}</small>
+            </div>
           </>
         )}
 

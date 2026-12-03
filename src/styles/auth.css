@@ -28,13 +28,6 @@
   letter-spacing: -.035em;
 }
 
-.s25-auth-intro p {
-  margin: 10px 0 0;
-  color: var(--auth-muted);
-  overflow-wrap: anywhere;
-  word-break: keep-all;
-}
-
 .s25-auth-form {
   display: grid;
   gap: 17px;
@@ -225,6 +218,17 @@
 .s25-auth-code {
   border: 0;
   background: #eee9de;
+}
+
+.s25-auth-code-address {
+  margin: 0 0 8px;
+  color: var(--auth-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.s25-auth-code-address bdi {
+  font-weight: 650;
 }
 
 .s25-auth-code-meta {

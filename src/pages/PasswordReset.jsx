@@ -77,7 +77,6 @@ export default function PasswordReset() {
     return (
       <AuthPage
         title={t('비밀번호를 변경했어요', 'Password changed')}
-        description={t('새 비밀번호로 로그인해 주세요.', 'Sign in with your new password.')}
         recovery
         onBack={backToLogin}
       >
@@ -91,12 +90,6 @@ export default function PasswordReset() {
   return (
     <AuthPage
       title={verifying ? t('새 비밀번호 설정', 'Set a new password') : t('비밀번호 찾기', 'Find password')}
-      description={verifying
-        ? t(
-            `${email.trim()}(으)로 이메일 가입한 계정이 있으면 인증번호를 보냈어요.`,
-            `If ${email.trim()} has an email account, we sent a verification code.`,
-          )
-        : t('이메일로 가입했다면, 가입한 이메일을 입력하세요.', 'If you signed up with email, enter that email address.')}
       recovery
       onBack={verifying ? editEmail : undefined}
     >
@@ -111,6 +104,7 @@ export default function PasswordReset() {
         {verifying ? (
           <>
             <AuthCodeField
+              email={email.trim()}
               code={code}
               onChange={setCode}
               remaining={remaining}
