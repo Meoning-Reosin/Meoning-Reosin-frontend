@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { isHeicFile } from '../lib/capture.js'
 import notify from '../lib/notify.js'
-import Icon from './icons.jsx'
+import ProfileAvatar from './ProfileAvatar.jsx'
 
 const MAX_MB = 5
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -81,11 +81,7 @@ export default function ProfileEditDialog({ onClose }) {
       <form onSubmit={save}>
         <h2 id="profileEditTitle">{t('프로필 편집', 'Edit profile')}</h2>
         <div className="profile-photo-field">
-          {preview ? (
-            <img className="profile-avatar" src={preview} alt={t('프로필 사진 미리보기', 'Profile photo preview')} />
-          ) : (
-            <span className="profile-avatar" aria-hidden="true"><Icon name="person" /></span>
-          )}
+          <ProfileAvatar src={preview} alt={t('프로필 사진 미리보기', 'Profile photo preview')} />
           <div>
             <input ref={fileRef} type="file" accept={ACCEPT} hidden onChange={choosePhoto} disabled={busy} />
             <div className="profile-photo-actions">

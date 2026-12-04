@@ -2,8 +2,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import AccountSections from '../components/AccountSections.jsx'
 import Header from '../components/Header.jsx'
-import Icon from '../components/icons.jsx'
 import MenuRow from '../components/MenuRow.jsx'
+import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import ProfileEditDialog from '../components/ProfileEditDialog.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
@@ -26,11 +26,7 @@ export default function Profile() {
       <Header title={t('마이페이지', 'My page')} menu />
       <main className="bottomspace profile-page">
         <section className="profile-cover" aria-labelledby="profile-name">
-          {user?.profile_image_url ? (
-            <img className="profile-avatar" src={user.profile_image_url} alt={t('프로필 사진', 'Profile photo')} />
-          ) : (
-            <span className="profile-avatar" aria-hidden="true"><Icon name="person" /></span>
-          )}
+          <ProfileAvatar src={user?.profile_image_url} alt={t('프로필 사진', 'Profile photo')} />
           <h1 id="profile-name">{user ? user.nickname : t('나의 여행', 'My travels')}</h1>
           {user ? (
             <button type="button" className="profile-edit" onClick={() => setEditing(true)}>

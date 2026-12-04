@@ -1143,12 +1143,8 @@ h1,h2,h3{line-height:1.43}
   object-fit: cover;
 }
 
-.profile-avatar svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.55;
+.profile-avatar-default {
+  filter: saturate(.35) contrast(.86);
 }
 
 #screen .profile-page #profile-name {

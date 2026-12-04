@@ -97,8 +97,8 @@ export default function AccountSections({ showProfileLink = false }) {
       <section className="account-section">
         <h2>{t('계정 관리', 'Account management')}</h2>
         <div className="account-details">
-          {(!user || user.provider === 'email') && (
-            <button type="button" className="listbutton" disabled={!user || signingOut} onClick={() => navigate('/account/password')}>
+          {user?.provider === 'email' && (
+            <button type="button" className="listbutton" disabled={signingOut} onClick={() => navigate('/account/password')}>
               <span>{t('비밀번호 변경', 'Change password')}</span><span aria-hidden="true">›</span>
             </button>
           )}
