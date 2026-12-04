@@ -7,7 +7,7 @@ import Icon from '../components/icons.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
 
-const MENU_TITLE = 'Menu'
+const MENU_TITLE = 'MENU'
 
 const GROUPS = [
   {
