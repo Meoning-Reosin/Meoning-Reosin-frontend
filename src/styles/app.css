@@ -2683,10 +2683,8 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 }
 
 .place-detail-page > .place-detail-intro > .photo.wide {
-  flex: 1 1 76px;
-  aspect-ratio: auto;
-  min-block-size: 76px;
-  max-block-size: 220px;
+  flex: 0 0 auto;
+  aspect-ratio: 1.65;
 }
 
 .place-detail-page .place-detail-intro > .guide-line {
