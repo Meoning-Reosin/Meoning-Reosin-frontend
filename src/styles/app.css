@@ -374,25 +374,28 @@ html:has(.sw-category-panel[open]) {
   background: white;
 }
 
-.itinerary-list-actions {
-  display: grid;
-  margin-bottom: 20px;
+.itinerary-group { margin-block: 22px; }
+
+.itinerary-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
 }
 
-#app .itinerary-list-actions button {
+.itinerary-list-heading > h2 {
   margin: 0;
-  min-height: 44px;
-}
-
-.itinerary-group {
-  margin-block: 22px;
-}
-
-.itinerary-group > h2 {
-  margin-bottom: 7px;
-  color: var(--soft);
+  color: #17191d;
   font-size: 17px;
   font-weight: var(--weight-title);
+}
+
+.itinerary-list-heading > button {
+  min-height: 36px;
+  padding-inline: 4px;
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .itinerary-walk-list {
@@ -1503,13 +1506,15 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 
 .s25-home-section { padding: 19px var(--home-edge) 6px; }
 .s25-home-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.s25-home-section-head a,
+.itinerary-list-heading > button { color: #3d4a63; }
+
 .s25-home-section-head a {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 4px;
   min-height: 42px;
-  color: #3d4a63;
   font-size: var(--type-caption);
   font-weight: var(--weight-label);
 }
@@ -2802,20 +2807,22 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 }
 
 .itinerary-calendar {
-  margin-block: 0 16px;
-  padding: 10px 12px 14px;
+  margin-block: 0 10px;
+  padding: 2px 8px 4px;
   border: 1px solid var(--line);
   border-radius: 14px;
+  background: color-mix(in srgb, var(--paper) 55%, white);
 }
 
 .itinerary-calendar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin-bottom: 6px;
 }
 
-.itinerary-calendar-header h2 { margin: 0; font-size: 18px; }
-.itinerary-calendar-header button { min-width: 44px; min-height: 44px; font-size: 23px; color: var(--app-accent); }
+.itinerary-calendar-header h2 { margin: 0; font-size: 16px; }
+.itinerary-calendar-header button { min-width: 44px; min-height: 32px; font-size: 19px; color: var(--app-accent); }
 .itinerary-calendar-weekdays,
 .itinerary-calendar-week {
   display: grid;
@@ -2823,17 +2830,15 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
   text-align: center;
 }
 
-.itinerary-calendar-weekdays { font-size: 12px; font-weight: 600; color: var(--soft); }
-.itinerary-calendar-week { min-height: 46px; padding-block: 4px; border-bottom: 1px solid var(--line); }
-.itinerary-calendar-week:last-child { border-bottom: 0; }
+.itinerary-calendar-weekdays { padding-bottom: 3px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--soft); }
+.itinerary-calendar-week { grid-template-rows: 16px 13px 13px; padding-block: 1px; border-bottom: 1px solid var(--line); }
+.itinerary-calendar-week:last-child { border-bottom-color: transparent; }
 .itinerary-calendar-day { grid-row: 1; font-size: 13px; }
 .itinerary-calendar-event {
-  margin: 2px 2px 0;
-  padding: 2px 5px;
-  border-radius: 5px;
-  background: var(--app-accent);
-  color: white;
-  font-size: 11px;
+  margin: 1px 2px 0;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-size: 10px;
   font-weight: 650;
   text-align: left;
   text-decoration: none;
@@ -2845,8 +2850,12 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .itinerary-calendar-day:first-child { color: #b12836; }
 .itinerary-calendar-weekdays > :last-child,
 .itinerary-calendar-day:nth-child(7) { color: #245ba8; }
-.itinerary-walk-title,
 .itinerary-calendar-event { display: flex; align-items: center; gap: 5px; }
+.itinerary-walk-list .sw-plan-item { grid-template-columns: max-content minmax(0, 1fr); align-items: center; column-gap: 16px; }
+.itinerary-list-number { min-width: 12px; text-align: center; font-size: 14px; font-weight: 700; color: var(--soft); }
+.itinerary-walk-text { display: grid; }
+.itinerary-walk-text > strong { margin-bottom: 4px; }
+.itinerary-walk-list .itinerary-walk-text > .small { margin: 0; }
 .itinerary-number {
   display: inline-grid;
   flex: none;
@@ -2862,11 +2871,52 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
   line-height: 1;
 }
 .itinerary-calendar-event .itinerary-number {
-  min-width: 14px;
-  min-height: 14px;
-  padding-inline: 2px;
-  background: #ffffff2d;
-  color: white;
-  font-size: 10px;
+  min-width: 11px;
+  min-height: 11px;
+  padding-inline: 1px;
+  background: #ffffff8c;
+  color: inherit;
+  font-size: 9px;
 }
 .itinerary-calendar-event-title { overflow: hidden; text-overflow: ellipsis; }
+.itinerary-calendar-more {
+  grid-row: 3;
+  justify-self: stretch;
+  min-height: 0;
+  padding: 0;
+  line-height: 1;
+  border-radius: 5px;
+  color: #65676d;
+  font-size: 10px;
+  font-weight: 650;
+}
+.itinerary-calendar-more[aria-expanded='true'] { background: #e9edf5; }
+.itinerary-calendar-day button {
+  display: inline-grid;
+  min-width: 24px;
+  height: 100%;
+  padding: 0;
+  place-items: center;
+  color: inherit;
+  border-radius: 5px;
+}
+.itinerary-calendar-day button[aria-expanded='true'] {
+  background: #e9edf5;
+  font-weight: 700;
+}
+.itinerary-calendar-day-view { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.itinerary-calendar-day-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.itinerary-calendar-day-heading h3 { margin: 0; font-size: 17px; }
+.itinerary-calendar-day-heading button { min-height: 36px; color: var(--app-accent); font-size: 13px; }
+.itinerary-calendar-extra { display: grid; gap: 6px; margin: 4px 0 2px; padding: 0; list-style: none; }
+.itinerary-calendar-extra a { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; text-decoration: none; }
+.itinerary-calendar-extra a {
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--itinerary-event-accent);
+  background: var(--paper);
+  color: var(--ink);
+}
+.itinerary-calendar-extra .itinerary-number {
+  background: var(--itinerary-event-tint);
+  color: var(--itinerary-event-accent);
+}

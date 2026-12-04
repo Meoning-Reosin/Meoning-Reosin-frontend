@@ -26,13 +26,13 @@ function WalkRow({ walk, number, startDate, endDate, deleting, onDelete }) {
   return (
     <li>
       <Link className="sw-plan-item" to={`/itineraries/${walk.itinerary_id}`}>
-        <span className="itinerary-walk-title">
-          <span className="itinerary-number">{number}</span>
+        <span className="itinerary-list-number">{number}</span>
+        <span className="itinerary-walk-text">
           <strong>{walk.title}</strong>
-        </span>
-        <span className="small">{context}</span>
-        <span className="small">
-          {dates && `${dates} · `}{t(`${walk.item_count}곳`, `${walk.item_count} stops`)} <span aria-hidden="true">›</span>
+          <span className="small">{context}</span>
+          <span className="small">
+            {dates && `${dates} · `}{t(`${walk.item_count}곳`, `${walk.item_count} stops`)} <span aria-hidden="true">›</span>
+          </span>
         </span>
       </Link>
       {walk.my_role === 'owner' && (
@@ -119,27 +119,23 @@ function WalkList() {
   return (
     <>
       {!state.error && <ItineraryCalendar periods={periods} />}
-      <div className="itinerary-list-actions">
-        <button type="button" className="primary" onClick={newWalk}>
-          {t('일정 추가하기', 'Add itinerary')}
-        </button>
-      </div>
-      {state.error ? (
-        <p role="status">{t('일정을 불러오지 못했어요.', 'Could not load your walks.')}</p>
-      ) : (
-        <section className="itinerary-group" aria-labelledby="saved-walks-title">
+      <section className="itinerary-group" aria-labelledby="saved-walks-title">
+        <div className="itinerary-list-heading">
           <h2 id="saved-walks-title">{t('일정 목록', 'Itinerary list')}</h2>
-          {state.items.length ? (
-            <ul className="itinerary-walk-list">
-              {walks.map(({ walk, number, startDate, endDate }) => (
-                <WalkRow key={walk.itinerary_id} walk={walk} number={number} startDate={startDate} endDate={endDate} deleting={deleting} onDelete={removeWalk} />
-              ))}
-            </ul>
-          ) : (
-            <p className="small">{t('아직 저장한 일정이 없어요.', 'You have no saved walks yet.')}</p>
-          )}
-        </section>
-      )}
+          <button type="button" onClick={newWalk}>{t('일정 추가', 'Add itinerary')}</button>
+        </div>
+        {state.error ? (
+          <p role="status">{t('일정을 불러오지 못했어요.', 'Could not load your walks.')}</p>
+        ) : state.items.length ? (
+          <ul className="itinerary-walk-list">
+            {walks.map(({ walk, number, startDate, endDate }) => (
+              <WalkRow key={walk.itinerary_id} walk={walk} number={number} startDate={startDate} endDate={endDate} deleting={deleting} onDelete={removeWalk} />
+            ))}
+          </ul>
+        ) : (
+          <p className="small">{t('아직 저장한 일정이 없어요.', 'You have no saved walks yet.')}</p>
+        )}
+      </section>
       {textDialog}
       {deleteDialog}
     </>

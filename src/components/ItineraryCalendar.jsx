@@ -3,6 +3,14 @@ import { Link } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
 const WEEKDAYS = [['일', 'Sun'], ['월', 'Mon'], ['화', 'Tue'], ['수', 'Wed'], ['목', 'Thu'], ['금', 'Fri'], ['토', 'Sat']]
+const VISIBLE_EVENTS = 2
+const EVENT_COLORS = [
+  ['#e1eaf9', '#244676'],
+  ['#e0eee4', '#305c43'],
+  ['#f8e6d8', '#774423'],
+  ['#eee5f6', '#644281'],
+  ['#f7e2e8', '#78394e'],
+]
 const pad = (number) => String(number).padStart(2, '0')
 
 export default function ItineraryCalendar({ periods }) {
@@ -11,6 +19,8 @@ export default function ItineraryCalendar({ periods }) {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1)
   })
+  const [expandedDate, setExpandedDate] = useState(null)
+  const orderedPeriods = [...periods].sort((a, b) => a.start.localeCompare(b.start))
   const year = month.getFullYear()
   const monthIndex = month.getMonth()
   const offset = month.getDay()
@@ -19,7 +29,15 @@ export default function ItineraryCalendar({ periods }) {
   const locale = lang === 'en' ? 'en-US' : 'ko-KR'
   const monthLabel = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }).format(month)
 
+  const selectedEvents = expandedDate
+    ? orderedPeriods.filter(({ start, end }) => expandedDate >= start && expandedDate <= end)
+    : []
+  const selectedLabel = expandedDate && new Intl.DateTimeFormat(locale, {
+    month: 'long', day: 'numeric', weekday: 'long',
+  }).format(new Date(`${expandedDate}T12:00:00`))
+
   function moveMonth(offset) {
+    setExpandedDate(null)
     setMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1))
   }
 
@@ -39,37 +57,93 @@ export default function ItineraryCalendar({ periods }) {
           const day = firstDay + column
           return day >= 1 && day <= dayCount ? `${year}-${pad(monthIndex + 1)}-${pad(day)}` : null
         })
-        const laneEnds = []
-        const segments = periods.flatMap((period) => {
-          const columns = dates.map((date, index) => date && date >= period.start && date <= period.end ? index : -1)
-            .filter((index) => index >= 0)
-          return columns.length ? [{ ...period, first: columns[0], last: columns.at(-1) }] : []
-        }).sort((a, b) => a.first - b.first || b.last - a.last)
+        const dayEvents = dates.map((date) => date
+          ? orderedPeriods.filter(({ start, end }) => date >= start && date <= end)
+          : [])
+        const segments = Array.from({ length: VISIBLE_EVENTS }, (_, lane) => {
+          const entries = []
+          dayEvents.forEach((events, column) => {
+            const event = events.length > VISIBLE_EVENTS && lane > 0 ? undefined : events[lane]
+            if (!event) return
+            const previous = entries.at(-1)
+            if (previous?.id === event.id && previous.last === column - 1) previous.last = column
+            else entries.push({ ...event, lane, first: column, last: column })
+          })
+          return entries
+        }).flat()
         return (
           <div className="itinerary-calendar-week" key={week}>
             {dates.map((date, column) => (
-              <span className="itinerary-calendar-day" key={column}>{date && <time dateTime={date}>{firstDay + column}</time>}</span>
+              <span className="itinerary-calendar-day" key={column}>
+                {date && (
+                  <button
+                    type="button"
+                    aria-label={date}
+                    aria-expanded={expandedDate === date}
+                    onClick={() => setExpandedDate((previous) => previous === date ? null : date)}
+                  >
+                    <time dateTime={date}>{firstDay + column}</time>
+                  </button>
+                )}
+              </span>
             ))}
-            {segments.map(({ id, number, title, first, last }) => {
-              const available = laneEnds.findIndex((end) => end < first)
-              const lane = available === -1 ? laneEnds.length : available
-              laneEnds[lane] = last
+            {segments.map(({ id, number, title, lane, first, last }) => {
+              const [backgroundColor, color] = EVENT_COLORS[(number - 1) % EVENT_COLORS.length]
               return (
                 <Link
                   className="itinerary-calendar-event"
-                  key={id}
+                  key={`${id}-${lane}-${first}`}
                   to={`/itineraries/${id}`}
                   title={title}
-                  style={{ gridColumn: `${first + 1} / ${last + 2}`, gridRow: lane + 2 }}
+                  style={{ gridColumn: `${first + 1} / ${last + 2}`, gridRow: lane + 2, backgroundColor, color }}
                 >
                   <span className="itinerary-number">{number}</span>
                   <span className="itinerary-calendar-event-title">{title}</span>
                 </Link>
               )
             })}
+            {dayEvents.map((events, column) => {
+              const extra = events.length > VISIBLE_EVENTS ? events.length - 1 : 0
+              const date = dates[column]
+              return extra > 0 && (
+                <button
+                  key={date}
+                  type="button"
+                  className="itinerary-calendar-more"
+                  style={{ gridColumn: column + 1 }}
+                  aria-label={t(`${date} 일정 ${extra}개 더 보기`, `${date}, ${extra} more events`)}
+                  aria-expanded={expandedDate === date}
+                  onClick={() => setExpandedDate((previous) => previous === date ? null : date)}
+                >
+                  +{extra}
+                </button>
+              )
+            })}
           </div>
         )
       })}
+      {expandedDate && (
+        <section className="itinerary-calendar-day-view" aria-labelledby="itinerary-calendar-selected-date">
+          <div className="itinerary-calendar-day-heading">
+            <h3 id="itinerary-calendar-selected-date">{selectedLabel}</h3>
+            <button type="button" onClick={() => setExpandedDate(null)}>{t('접기', 'Collapse')}</button>
+          </div>
+          {selectedEvents.length ? (
+            <ul className="itinerary-calendar-extra">
+              {selectedEvents.map(({ id, number, title }) => {
+                const [tint, accent] = EVENT_COLORS[(number - 1) % EVENT_COLORS.length]
+                return (
+                  <li key={id}>
+                    <Link to={`/itineraries/${id}`} style={{ '--itinerary-event-tint': tint, '--itinerary-event-accent': accent }}>
+                      <span className="itinerary-number">{number}</span> {title}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : <p className="small">{t('이날은 일정이 없어요.', 'No itineraries on this day.')}</p>}
+        </section>
+      )}
     </section>
   )
 }
