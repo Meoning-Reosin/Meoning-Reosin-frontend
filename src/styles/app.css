@@ -2673,13 +2673,6 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .place-detail-page > .place-detail-intro {
   display: flex;
   flex-direction: column;
-  min-block-size: min-content;
-  block-size: calc(50dvh - var(--app-header-height) - env(safe-area-inset-top, 0px)
-    - var(--place-detail-top-padding) - var(--place-related-top-gap) - var(--place-related-height) / 2);
-}
-
-.place-detail-page > .place-detail-intro > :not(.photo) {
-  flex-shrink: 0;
 }
 
 .place-detail-page > .place-detail-intro > .photo.wide {
@@ -2688,7 +2681,6 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 }
 
 .place-detail-page .place-detail-intro > .guide-line {
-  margin-block-start: auto;
   padding-inline: 0;
 }
 
