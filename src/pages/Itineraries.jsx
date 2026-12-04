@@ -6,6 +6,8 @@ import Header from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { itineraryEndDateKey, validEndDate } from '../lib/itineraryDates.js'
+import { local } from '../lib/storage.js'
 import notify from '../lib/notify.js'
 import useDeleteItinerary from '../lib/useDeleteItinerary.jsx'
 import useTextPrompt from '../lib/useTextPrompt.jsx'
@@ -13,9 +15,13 @@ import { SavedPlaces } from './Favorites.jsx'
 
 function WalkRow({ walk, deleting, onDelete }) {
   const { t } = useLanguage()
+  const { user } = useAuth()
+  const startDate = walk.travel_date
+  const endDate = validEndDate(startDate, local.get(itineraryEndDateKey(user.id, walk.itinerary_id), ''))
+  const dates = startDate && endDate ? `${startDate} ~ ${endDate}` : startDate || endDate
   const context = [
-    walk.my_role === 'owner' ? t('나의 일정', 'My walk') : t('초대받은 일정', 'Invited walk'),
-    walk.travel_date,
+    walk.my_role === 'owner' ? t('내 일정', 'My walk') : t('초대받은 일정', 'Invited walk'),
+    dates,
     walk.member_count > 1 && t(`함께 ${walk.member_count}명`, `${walk.member_count} people`),
     walk.is_public && t('공개 중', 'Public'),
   ].filter(Boolean).join(' · ')
@@ -132,8 +138,8 @@ export default function Itineraries() {
 
   return (
     <>
-      <Header title={t('내 여행 일정', 'My walks')} menu />
-      <main className="pad bottomspace itinerary-list-page" aria-label={t('내 여행 일정', 'My walks')}>
+      <Header title={t('내 일정', 'My walks')} menu />
+      <main className="pad bottomspace itinerary-list-page" aria-label={t('내 일정', 'My walks')}>
         <div className="sw-segments" role="group" aria-label={t('일정 보기 전환', 'Itinerary views')}>
           <button
             type="button"

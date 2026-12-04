@@ -16,6 +16,8 @@ import Header from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import ItineraryDateField from '../components/ItineraryDateField.jsx'
 import LoginGate from '../components/LoginGate.jsx'
+import ItineraryMap from '../components/ItineraryMap.jsx'
+import { itineraryEndDateKey, validEndDate } from '../lib/itineraryDates.js'
 import RouteLeg from '../components/RouteLeg.jsx'
 import RouteStops from '../components/RouteStops.jsx'
 import RouteSummary from '../components/RouteSummary.jsx'
@@ -31,10 +33,10 @@ import useItineraryEdits from '../lib/useItineraryEdits.js'
 
 const titleSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null
 
-function Plan({ itineraryId, MapSection }) {
+function Plan({ itineraryId, initiallyOpen }) {
   const { t } = useLanguage()
   const navigate = useNavigate()
-  const detailPath = `/itineraries/${itineraryId}`
+  const [mapOpen, setMapOpen] = useState(initiallyOpen)
   const publicCourseHref = useHref(`/community/${itineraryId}`)
   const { user } = useAuth()
   const itinerary = useItinerary(itineraryId)
@@ -48,7 +50,7 @@ function Plan({ itineraryId, MapSection }) {
   const [members, setMembers] = useState(null)
   const modeStorageKey = `itinerary_modes_${user.id}_${itineraryId}`
   const [selectedModes, setSelectedModes] = useState(() => local.get(modeStorageKey, {}))
-  const endDateKey = `itinerary_end_date_${user.id}_${itineraryId}`
+  const endDateKey = itineraryEndDateKey(user.id, itineraryId)
   const [savedEndDate, setSavedEndDate] = useState(() => local.get(endDateKey, ''))
   const memberCount = detail?.member_count
 
@@ -188,7 +190,7 @@ function Plan({ itineraryId, MapSection }) {
     ? t(`${detail.member_count - 1}명`, `${detail.member_count - 1} companions`)
     : t('없음', 'None'))
   const startDate = detail.travel_date
-  const endDate = savedEndDate && (!startDate || savedEndDate >= startDate) ? savedEndDate : ''
+  const endDate = validEndDate(startDate, savedEndDate)
   const companionLabel = t('동행자', 'Companions')
   const titleEnd = titleSegmenter
     ? Array.from(titleSegmenter.segment(detail.title)).at(-1)?.segment ?? ''
@@ -288,10 +290,10 @@ function Plan({ itineraryId, MapSection }) {
             <button
               className="route-show-map"
               type="button"
-              aria-expanded={Boolean(MapSection)}
-              onClick={() => navigate(MapSection ? detailPath : `${detailPath}/route`)}
+              aria-expanded={mapOpen}
+              onClick={() => setMapOpen((open) => !open)}
             >
-              {MapSection ? t('지도 닫기', 'Close map') : t('지도에서 보기', 'View on map')}
+              {mapOpen ? t('지도 접기', 'Collapse map') : t('지도 펼치기', 'Expand map')}
             </button>
           )}
         </div>
@@ -302,7 +304,7 @@ function Plan({ itineraryId, MapSection }) {
         </div>
       )}
 
-      {MapSection && hasItems && <MapSection itineraryId={itineraryId} items={detail.items} />}
+      {mapOpen && hasItems && <ItineraryMap itineraryId={itineraryId} items={detail.items} />}
 
       {hasItems ? (
         <RouteStops
@@ -365,17 +367,17 @@ function Plan({ itineraryId, MapSection }) {
   )
 }
 
-export default function ItineraryDetail({ MapSection }) {
+export default function ItineraryDetail({ initiallyOpen = false }) {
   const { t } = useLanguage()
   const { itineraryId } = useParams()
   const { user } = useAuth()
-  const path = `/itineraries/${itineraryId}${MapSection ? '/route' : ''}`
+  const path = `/itineraries/${itineraryId}${initiallyOpen ? '/route' : ''}`
   return (
     <>
       <Header title={t('일정 상세', 'Walk details')} />
       <main className="pad bottomspace itinerary-detail-page">
         <LoginGate next={path}>
-          <Plan key={`${user?.id}:${itineraryId}`} itineraryId={itineraryId} MapSection={MapSection} />
+          <Plan key={`${user?.id}:${itineraryId}`} itineraryId={itineraryId} initiallyOpen={initiallyOpen} />
         </LoginGate>
       </main>
     </>

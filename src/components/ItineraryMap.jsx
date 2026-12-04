@@ -1,13 +1,9 @@
-/**
- * 지도 보기(/itineraries/3/route). 일정 상세에 동선과 지도 안내를 추가한다.
- */
 import { Link } from 'react-router-dom'
-import RouteMap from '../components/RouteMap.jsx'
+import RouteMap from './RouteMap.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import useWalkRoute from '../lib/useWalkRoute.js'
-import ItineraryDetail from './ItineraryDetail.jsx'
 
-function ItineraryMap({ itineraryId, items }) {
+export default function ItineraryMap({ itineraryId, items }) {
   const { t } = useLanguage()
   const walk = useWalkRoute(items.map((item) => item.place.place_id))
 
@@ -28,8 +24,4 @@ function ItineraryMap({ itineraryId, items }) {
       </div>
     </div>
   )
-}
-
-export default function ItineraryRoute() {
-  return <ItineraryDetail MapSection={ItineraryMap} />
 }
