@@ -27,7 +27,7 @@ export default function PublicCourseRoute() {
           <>
             <h1>{t('코스 동선', 'Walk route')}</h1>
             <p className="small">{course.title}</p>
-            <RouteSummary detail={route} walk={walk} />
+            <RouteSummary detail={route} />
             <div className="sw-map-wrap">
               <RouteMap items={route.items} walk={walk} />
             </div>

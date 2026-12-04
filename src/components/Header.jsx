@@ -1,7 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import useUnreadCount from '../lib/useUnreadCount.js'
 import Icon from './icons.jsx'
 
 export const BRAND_LOGO = '/assets/brand-logo.png'
@@ -20,20 +19,13 @@ function NotificationBell() {
   const { requireLogin } = useAuth()
   const navigate = useNavigate()
   const { t } = useLanguage()
-  const count = useUnreadCount()
-  const label = count ? t(`알림, 안 읽은 알림 ${count}개`, `Notifications, ${count} unread`) : t('알림', 'Notifications')
   function openNotifications() {
     if (requireLogin('/notifications')) navigate('/notifications')
   }
 
   return (
-    <button type="button" className="icon sw-bell" onClick={openNotifications} aria-label={label}>
+    <button type="button" className="icon sw-bell" onClick={openNotifications} aria-label={t('알림', 'Notifications')}>
       <Icon name="bell" />
-      {count > 0 && (
-        <span className="sw-bell-badge" aria-hidden="true">
-          {count > 99 ? '99+' : count}
-        </span>
-      )}
     </button>
   )
 }

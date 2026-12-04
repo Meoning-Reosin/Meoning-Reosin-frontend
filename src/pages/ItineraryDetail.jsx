@@ -15,15 +15,13 @@ import CompanionDialog from '../components/CompanionDialog.jsx'
 import Header from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import ItineraryDateField from '../components/ItineraryDateField.jsx'
-import LoginGate from '../components/LoginGate.jsx'
 import ItineraryMap from '../components/ItineraryMap.jsx'
-import { itineraryEndDateKey, validEndDate } from '../lib/itineraryDates.js'
-import RouteLeg from '../components/RouteLeg.jsx'
+import LoginGate from '../components/LoginGate.jsx'
 import RouteStops from '../components/RouteStops.jsx'
 import RouteSummary from '../components/RouteSummary.jsx'
 import ShareDialog from '../components/ShareDialog.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { estimateItineraryTravel } from '../lib/itineraryTravel.js'
+import { itineraryEndDateKey, validEndDate } from '../lib/itineraryDates.js'
 import notify from '../lib/notify.js'
 import { local } from '../lib/storage.js'
 import useConfirm from '../lib/useConfirm.jsx'
@@ -48,8 +46,6 @@ function Plan({ itineraryId, initiallyOpen }) {
   const [confirm, confirmDialog] = useConfirm()
   const [share, setShare] = useState(null)
   const [members, setMembers] = useState(null)
-  const modeStorageKey = `itinerary_modes_${user.id}_${itineraryId}`
-  const [selectedModes, setSelectedModes] = useState(() => local.get(modeStorageKey, {}))
   const endDateKey = itineraryEndDateKey(user.id, itineraryId)
   const [savedEndDate, setSavedEndDate] = useState(() => local.get(endDateKey, ''))
   const memberCount = detail?.member_count
@@ -172,14 +168,7 @@ function Plan({ itineraryId, initiallyOpen }) {
     })
   }
 
-  function selectMode(leg, mode) {
-    const next = { ...selectedModes, [leg]: mode }
-    setSelectedModes(next)
-    local.set(modeStorageKey, next)
-  }
-
   const hasItems = detail.items.length > 0
-  const travel = estimateItineraryTravel(detail.items, selectedModes)
   const isOwner = detail.my_role === 'owner'
   const canSharePublicCourse = detail.is_public && hasItems
   const sharingInvite = share?.kind === 'invite'
@@ -300,21 +289,14 @@ function Plan({ itineraryId, initiallyOpen }) {
       )}
       {hasItems && (
         <div aria-live="polite">
-          <RouteSummary detail={detail} travel={travel} />
+          <RouteSummary detail={detail} />
         </div>
       )}
 
       {mapOpen && hasItems && <ItineraryMap items={detail.items} />}
 
       {hasItems ? (
-        <RouteStops
-          items={detail.items}
-          renderLeg={(index) => {
-            const leg = travel.legs[index]
-            return leg && <RouteLeg leg={leg} onSelect={selectMode} initiallyOpen={index === 0} />
-          }}
-          edit={edit}
-        />
+        <RouteStops items={detail.items} edit={edit} />
       ) : (
         <p>{t('아직 일정에 장소가 없어요.', 'This walk has no places yet.')}</p>
       )}

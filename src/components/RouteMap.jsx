@@ -16,7 +16,7 @@ export default function RouteMap({ items, walk = null }) {
     line.length > 1
       ? [
           { path: line, color: '#fff9ee', weight: 8, opacity: 0.85 },
-          { path: line, color: '#962d25', weight: 4, opacity: 0.95, dashed: !walk },
+          { path: line, color: '#962d25', weight: 4, opacity: 0.95, dashed: walk?.source !== 'tmap' },
         ]
       : []
 

@@ -5,19 +5,21 @@
  * '이 코스 일정에 담기': 로그인 확인 후 일정 고르기 창 (API 31 POST /itineraries/courses)
  */
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { getCourse } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import Photo from '../components/Photo.jsx'
+import RouteStops from '../components/RouteStops.jsx'
+import RouteSummary from '../components/RouteSummary.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { toCourseRoute } from '../lib/courseRoute.js'
 
 export default function CourseDetail() {
   const { lang, t } = useLanguage()
   const { requireLogin } = useAuth()
   const [picking, setPicking] = useState(false)
-  const navigate = useNavigate()
   const { courseId } = useParams()
   const [state, setState] = useState({ key: null, course: null, error: null })
   const key = `${courseId}|${lang}`
@@ -34,6 +36,7 @@ export default function CourseDetail() {
 
   const ready = state.key === key
   const course = ready ? state.course : null
+  const route = course ? toCourseRoute(course) : null
 
   return (
     <>
@@ -53,11 +56,7 @@ export default function CourseDetail() {
               <h1>{t(course.title, course.title_en)}</h1>
               <p>{course.subtitle}</p>
               <p>{course.description}</p>
-              <div className="small">
-                {course.places.length}
-                {t('개의 장소', ' stops')} · {t('약', 'about')} {course.total_minutes}
-                {t('분 도보 여행', ' min in total')}
-              </div>
+              <RouteSummary detail={route} />
               <button className="primary" onClick={() => requireLogin(`/courses/${courseId}`) && setPicking(true)}>
                 {t('이 코스 일정에 담기', 'Add this course to a walk')}
               </button>
@@ -65,26 +64,7 @@ export default function CourseDetail() {
             <section className="section">
               <div className="eyebrow">THE JOURNEY</div>
               <h2>{t('이야기의 순서', 'Stops in order')}</h2>
-              <div className="timeline">
-                {course.places.map((place) => (
-                  <div key={place.place_id} className="item">
-                    <Photo src={place.thumbnail_url} label={t(place.name, place.name_en)} />
-                    <button className="text" onClick={() => navigate(`/places/${place.place_id}`)}>
-                      <div className="eyebrow">
-                        {String(place.order).padStart(2, '0')}
-                        {place.walk_minutes_from_previous != null &&
-                          ` · ${t('도보', 'walk')} ${place.walk_minutes_from_previous}${t('분', ' min')}`}
-                      </div>
-                      <h3>{t(place.name, place.name_en)}</h3>
-                      <div className="small">
-                        {place.expected_visit_minutes}
-                        {t('분 관람', ' min visit')}
-                      </div>
-                    </button>
-                    <span>›</span>
-                  </div>
-                ))}
-              </div>
+              <RouteStops items={route.items} />
             </section>
           </>
         )}

@@ -10,20 +10,7 @@ import { useEffect, useState } from 'react'
 import { getPublicCourse } from '../api/publicCourses.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-
-export function toRoute(course) {
-  return {
-    items: course.places.map((p) => ({
-      item_id: p.place_id,
-      place: p,
-      walk_minutes_from_previous: p.walk_minutes_from_previous,
-      distance_m_from_previous: p.distance_m_from_previous,
-    })),
-    total_walk_minutes: course.total_walk_minutes,
-    total_visit_minutes: course.total_visit_minutes,
-    total_minutes: course.total_minutes,
-  }
-}
+import { toCourseRoute } from './courseRoute.js'
 
 export default function usePublicCourse(courseId) {
   const { lang } = useLanguage()
@@ -43,5 +30,5 @@ export default function usePublicCourse(courseId) {
 
   const ready = state.key === key
   const course = ready ? state.course : null
-  return { course, route: course ? toRoute(course) : null, error: ready ? state.error : null, loading: !ready }
+  return { course, route: course ? toCourseRoute(course) : null, error: ready ? state.error : null, loading: !ready }
 }

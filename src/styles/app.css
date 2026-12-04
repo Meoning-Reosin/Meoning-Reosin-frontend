@@ -511,17 +511,8 @@ html:has(.sw-category-panel[open]) {
   margin-block-start: 10px;
 }
 
-.itinerary-route-fare {
-  margin: 6px 0 0;
-}
-
-.itinerary-meta-text,
-.itinerary-detail-page .itinerary-route-fare {
+.itinerary-meta-text {
   padding-inline-start: var(--itinerary-label-inset);
-}
-
-.itinerary-route-fare strong {
-  color: var(--green);
 }
 
 .itinerary-meta {
@@ -637,37 +628,9 @@ html:has(.sw-category-panel[open]) {
   font-size: 12px;
 }
 
-.itinerary-leg summary {
-  padding: 3px;
-  cursor: pointer;
-}
-
-.itinerary-leg summary strong {
-  color: var(--green);
-}
-
-.itinerary-leg-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  margin: 6px 0;
-}
-
-.itinerary-leg-options button {
-  display: grid;
-  min-height: 54px;
-  place-content: center;
-  padding: 4px 2px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.itinerary-leg-options button[aria-pressed='true'] {
-  border-color: var(--app-accent);
-  background: var(--app-accent);
-  color: white;
+.itinerary-leg p {
+  margin: 0 0 4px;
+  color: var(--ink);
 }
 
 .itinerary-leg-map {
@@ -1389,7 +1352,6 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .sw-route-summary dt{font-size:12px;color:var(--soft);line-height:1.35}
 .sw-route-summary dd{margin:3px 0 0;font-weight:700;line-height:1.35}
 .sw-route-summary small{display:block;font-size:11px;color:var(--soft)}
-#screen .route-estimate-note{margin:3px 0 12px}
 #walkRouteMap{height:clamp(240px,46dvh,388px);isolation:isolate;background:#e9e5d9}
 #walkRouteMap .map-fallback{height:100%;display:grid;place-items:center;padding:12px;text-align:center}
 #walkRouteMap [hidden]{display:none!important}
@@ -1405,7 +1367,9 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .sw-directions-map{height:210px;isolation:isolate;background:#e9e5d9}
 .sw-directions-links{display:flex;gap:12px;align-items:center;margin-top:4px}
 #app .sw-directions-links .outline{flex:1;width:auto;text-align:center;text-decoration:none;border-radius:9px}
-#app .sw-directions-links .linkbtn{flex:0 0 auto;width:auto;white-space:nowrap}
+.directions-map-apps{margin-top:12px}
+.directions-map-apps summary{cursor:pointer;color:var(--app-accent);font-weight:700}
+.directions-map-apps .sw-directions-links{flex-wrap:wrap;gap:8px}
 
 /* S25 home. Shared components keep their existing styles on other routes. */
 .s25-home {
@@ -1678,19 +1642,50 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .s25-home-feature :is(h2, small) { margin-top: 3px; }
 .s25-home-feature small { color: #ffdfac; letter-spacing: .05em; }
 .s25-home-feature svg { flex: none; align-self: end; }
-.s25-home-sorts {
-  gap: 4px;
+.course-feed-tabs {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 12px;
 }
 
-.s25-home-sorts button:disabled {
-  opacity: .55;
-  cursor: default;
+.course-feed-tabs a {
+  padding: 6px 2px;
+  text-decoration: none;
 }
 
-.s25-home-sorts button {
-  padding-inline: clamp(5px, 1.7vw, 8px);
-  font-size: clamp(11px, 3vw, 13px);
-  white-space: nowrap;
+.course-feed-tabs a[aria-current="page"] {
+  border-bottom: 2px solid var(--app-accent);
+  font-weight: 700;
+}
+
+.course-feed-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.course-feed-filters label {
+  min-width: 0;
+  font-size: 13px;
+}
+
+.course-feed-filters select {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.course-feed-entry {
+  text-decoration: none;
+}
+
+.course-feed-pagination {
+  margin-top: 16px;
 }
 
 .s25-home-course-card {
@@ -2561,7 +2556,7 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 
 .places-detail-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   margin: 16px 0;
   padding: 4px;

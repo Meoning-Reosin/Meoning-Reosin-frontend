@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { getWalkRoute } from '../api/directions.js'
-import { getCourse, listPlaces } from '../api/places.js'
-import { getPublicCourse } from '../api/publicCourses.js'
+import { listCourseFeed } from '../api/courseFeed.js'
+import { listPlaces } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import CardRail from '../components/CardRail.jsx'
+import CourseFeedMeta, { CourseFeedLink } from '../components/CourseFeedMeta.jsx'
 import EventMeta from '../components/EventMeta.jsx'
 import Footer from '../components/Footer.jsx'
 import Header, { BRAND_LOGO } from '../components/Header.jsx'
@@ -15,20 +15,12 @@ import Photo from '../components/Photo.jsx'
 import PublicCourseCopyButton from '../components/PublicCourseCopyButton.jsx'
 import { CULTURE_CALENDAR_URL } from '../data/events.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { loadDiscoverCourses } from '../lib/discoverCourses.js'
 import { coachPending, finishCoach } from '../lib/entryFlow.js'
 import useEvents from '../lib/useEvents.js'
 
 const CARD_COUNT = 5
 const RANKING_COUNT = 10
 const ALL_COURSES_PATH = '/courses?view=all'
-const MAX_ROUTE_STOPS = 15
-const ROUTE_BATCH_SIZE = 4
-const COURSE_SORTS = [
-  { id: 'added', label: ['많이 담긴 순', 'Most added'] },
-  { id: 'walk', label: ['이동 시간 짧은 순', 'Shortest walk time'], metric: 'minutes' },
-  { id: 'distance', label: ['코스 거리 짧은 순', 'Shortest distance'], metric: 'meters' },
-]
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const storyCopy = {
   Hwangudan: {
@@ -66,54 +58,6 @@ function useList(load, deps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
   return list
-}
-
-async function loadCourseRoute({ source, course_id: courseId }) {
-  const load = source === 'public' ? getPublicCourse : getCourse
-  const { places } = await load(courseId)
-  const ids = places.map((place) => place.place_id)
-  if (!ids.length) return null
-
-  let minutes = 0
-  let meters = 0
-  // 경로 API는 최대 15곳을 받는다. 다음 요청은 앞 구간의 마지막 장소에서 시작한다.
-  for (let start = 0; start < ids.length - 1; start += MAX_ROUTE_STOPS - 1) {
-    const route = await getWalkRoute(ids.slice(start, start + MAX_ROUTE_STOPS))
-    minutes += route.total_walk_minutes
-    meters += route.total_distance_m
-  }
-  return { minutes, meters }
-}
-
-function useCourseRoutes(courses, enabled) {
-  const [result, setResult] = useState(null)
-  const routes = result?.courses === courses ? result.routes : null
-
-  useEffect(() => {
-    if (!enabled || !courses.length || routes) return
-    let cancelled = false
-
-    async function load() {
-      const estimates = new Map()
-      for (let index = 0; index < courses.length && !cancelled; index += ROUTE_BATCH_SIZE) {
-        const batch = courses.slice(index, index + ROUTE_BATCH_SIZE)
-        const results = await Promise.allSettled(batch.map(loadCourseRoute))
-        results.forEach((entry, offset) => {
-          if (entry.status === 'fulfilled' && entry.value) {
-            estimates.set(batch[offset].key, entry.value)
-          }
-        })
-      }
-      if (!cancelled) setResult({ courses, routes: estimates })
-    }
-
-    load()
-    return () => {
-      cancelled = true
-    }
-  }, [courses, enabled, routes])
-
-  return routes
 }
 
 function moveStory(track, direction, count) {
@@ -231,35 +175,29 @@ function ListStatus({ list, empty }) {
   return <p className="s25-home-list-status" role="status">{text}</p>
 }
 
-function CourseCard({ course, sort, route, onAdd }) {
+function CourseCard({ course, onAdd }) {
   const { t } = useLanguage()
-  const publicCourse = course.source === 'public'
-  const title = publicCourse ? course.title : t(course.title, course.title_en)
-  const subtitle = publicCourse ? t('공개 코스', 'Public walk') : course.subtitle
+  const { user } = useAuth()
+  const isMine = course.author.user_id != null && course.author.user_id === user?.id
 
   return (
     <article className="sw-card s25-home-card s25-home-course-card">
-      <Link to={course.href} className="s25-home-course-link">
+      <CourseFeedLink course={course} className="s25-home-course-link">
         <Photo src={course.thumbnail_url} />
         <div className="s25-home-course-copy">
-          <h3>{title}</h3>
-          {subtitle && <p>{subtitle}</p>}
-          {sort === 'distance' && route && (
-            <p>{t('이동 거리 약 ', 'Distance about ')}{(route.meters / 1000).toFixed(1)} km</p>
-          )}
-          {sort === 'walk' && route && (
-            <p>{t('이동 약 ', 'Walk about ')}{route.minutes}{t('분', ' min')}</p>
-          )}
+          <h3>{course.title}</h3>
+          {course.subtitle && <p>{course.subtitle}</p>}
+          <CourseFeedMeta course={course} />
         </div>
-      </Link>
-      {publicCourse ? (
-        <PublicCourseCopyButton course={course} next="/" className="s25-home-card-action" iconOnly />
+      </CourseFeedLink>
+      {course.type === 'public' ? (
+        <PublicCourseCopyButton course={{ ...course, is_mine: isMine }} next="/" className="s25-home-card-action" iconOnly />
       ) : (
         <button
           type="button"
           className="s25-home-card-action"
-          aria-label={t(`${title} 일정에 추가`, `Add ${title} to a walk`)}
-          onClick={() => onAdd({ course_id: course.course_id, title })}
+          aria-label={t(`${course.title} 일정에 추가`, `Add ${course.title} to a walk`)}
+          onClick={() => onAdd({ course_id: course.course_id, title: course.title })}
         >
           <Icon name="plan" />
         </button>
@@ -288,37 +226,11 @@ export default function Home() {
   const { lang, t } = useLanguage()
   const { user, requireLogin } = useAuth()
   const navigate = useNavigate()
-  const [courseSort, setCourseSort] = useState('added')
   const [pickingCourse, setPickingCourse] = useState(null)
   const [showCoach, setShowCoach] = useState(coachPending)
   const { events } = useEvents()
   const popularPlaces = useList(() => listPlaces({ sort: 'bookmarks', size: CARD_COUNT }), [lang, user?.id])
-  const discovery = useList(loadDiscoverCourses, [lang, user?.id])
-  const { topCourses, hasRanking } = useMemo(() => {
-    const items = discovery.items
-    // 두 목록의 모든 코스에 일정 단위의 집계값이 있어야 순위를 계산한다.
-    const hasRanking = !discovery.partial && items.length > 0 && items.every(
-      ({ itinerary_count }) => Number.isSafeInteger(itinerary_count) && itinerary_count >= 0,
-    )
-    const ordered = hasRanking
-      ? items.toSorted((a, b) => b.itinerary_count - a.itinerary_count)
-      : items
-    return { topCourses: ordered.slice(0, RANKING_COUNT), hasRanking }
-  }, [discovery.items, discovery.partial])
-  const metric = COURSE_SORTS.find(({ id }) => id === courseSort)?.metric
-  const routes = useCourseRoutes(topCourses, Boolean(metric))
-  // 경로가 없는 코스는 이동 시간이나 거리가 짧은 것으로 취급하지 않는다.
-  const sortValue = (course) => routes?.get(course.key)?.[metric] ?? Number.MAX_VALUE
-  const courses = metric && routes
-    ? topCourses.toSorted((a, b) => sortValue(a) - sortValue(b))
-    : topCourses
-
-  let routeNote = null
-  if (metric && !routes) {
-    routeNote = t('표시된 코스의 도보 경로를 불러오는 중이에요.', 'Loading walking routes for these walks…')
-  } else if (metric && routes.size < topCourses.length) {
-    routeNote = t('일부 코스의 도보 경로를 불러오지 못했어요.', 'Some walking routes are unavailable.')
-  }
+  const courses = useList(() => listCourseFeed({ size: RANKING_COUNT }), [lang, user?.id])
 
   return (
     <>
@@ -344,41 +256,13 @@ export default function Home() {
 
         <section className="s25-home-section" aria-labelledby="home-courses-title">
           <SectionHead id="home-courses-title" title={t('인기 여행 코스 TOP 10', 'Top 10 walks')} to={ALL_COURSES_PATH} />
-          <div className="s25-home-chips s25-home-sorts" role="group" aria-label={t('인기 코스 정렬', 'Walk ranking')}>
-            {COURSE_SORTS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={courseSort === id && (id !== 'added' || hasRanking)}
-                disabled={id === 'added' && !hasRanking}
-                onClick={() => setCourseSort(id)}
-              >
-                {t(...label)}
-              </button>
-            ))}
-          </div>
-          {courses.length > 0 && !hasRanking && (
-            <p className="s25-home-list-status" role="status">
-              {t('일정 담기 집계 전이라 조회된 코스를 보여드려요.', 'Showing available walks while add counts are being prepared.')}
-            </p>
-          )}
-          {courses.length > 0 && routeNote && (
-            <p className="s25-home-list-status" role="status">{routeNote}</p>
-          )}
-          {discovery.partial && (
-            <p className="s25-home-list-status" role="status">
-              {t('일부 코스 목록을 불러오지 못했어요.', 'Some walks could not be loaded.')}
-            </p>
-          )}
-          <ListStatus list={discovery} empty={t('표시할 여행 코스가 없어요.', 'No walks to show.')} />
-          {courses.length > 0 && (
-            <CardRail key={courseSort} onMore={() => navigate(ALL_COURSES_PATH)}>
-              {courses.map((course) => (
+          <ListStatus list={courses} empty={t('표시할 여행 코스가 없어요.', 'No walks to show.')} />
+          {courses.items.length > 0 && (
+            <CardRail onMore={() => navigate(ALL_COURSES_PATH)}>
+              {courses.items.map((course) => (
                 <CourseCard
-                  key={course.key}
+                  key={`${course.type}:${course.course_id}`}
                   course={course}
-                  sort={courseSort}
-                  route={routes?.get(course.key)}
                   onAdd={(selected) => requireLogin('/') && setPickingCourse(selected)}
                 />
               ))}

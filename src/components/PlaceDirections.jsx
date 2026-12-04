@@ -10,6 +10,12 @@ import { formatMeters, formatMinutes } from '../lib/format.js'
 import useCurrentPosition from '../lib/useCurrentPosition.js'
 import NaverMap from './NaverMap.jsx'
 
+const MAP_PROVIDERS = [
+  { key: 'kakao', label: ['카카오맵', 'KakaoMap'] },
+  { key: 'naver', label: ['네이버 지도', 'NAVER Map'] },
+  { key: 'google', label: ['Google 지도', 'Google Maps'] },
+]
+
 export default function PlaceDirections({ place }) {
   const { t, lang } = useLanguage()
   const { coords, status, refresh } = useCurrentPosition()
@@ -31,6 +37,8 @@ export default function PlaceDirections({ place }) {
 
   const data = result.key === key ? result.data : null
   const failed = result.key === key && result.error
+  const path = data?.path ?? []
+  const mapApps = MAP_PROVIDERS.filter(({ key }) => data?.map_links?.[key])
 
   return (
     <section className="sw-directions" aria-labelledby="directionsTitle">
@@ -55,53 +63,56 @@ export default function PlaceDirections({ place }) {
         <>
           <p className="sw-directions-sum">
             <strong>{t('걸어서', 'On foot')} {formatMinutes(data.walk_minutes, t)}</strong> · {formatMeters(data.distance_m)}
-            {data.source !== 'tmap' && <span className="small"> ({t('직선거리 어림값', 'straight-line estimate')})</span>}
+            {data.source === 'estimate' && <span className="small"> · {t('추정', 'estimate')}</span>}
           </p>
-          <div className="sw-map-wrap">
-            <NaverMap
-              className="sw-directions-map"
-              ariaLabel={t('내 위치에서 이 장소까지 걷는 길', 'Walking route from you to this place')}
-              scrollWheel={false}
-              view={{ fit: data.path, padding: 22, maxZoom: 17 }}
-              viewKey={JSON.stringify([data.path[0], data.path[data.path.length - 1]])}
-              lines={[
-                { path: data.path, color: '#fff9ee', weight: 8, opacity: 0.85 },
-                { path: data.path, color: '#962d25', weight: 4, dashed: data.source !== 'tmap' },
-              ]}
-              markers={[
-                {
-                  key: 'me',
-                  position: data.path[0],
-                  html: '<div class="map-current" style="width:14px;height:14px"></div>',
-                  size: [14, 14],
-                  anchor: [7, 7],
-                  title: t('내 위치', 'You'),
-                  zIndex: 200,
-                },
-                {
-                  key: 'place',
-                  position: [place.lat, place.lng],
-                  html: '<div class="route-map-pin" style="width:24px;height:24px">●</div>',
-                  size: [24, 24],
-                  anchor: [12, 12],
-                  title: t(place.name, place.name_en),
-                },
-              ]}
-              fallbackLink={data.map_links.naver}
-            />
-          </div>
+          {path.length > 1 && (
+            <div className="sw-map-wrap">
+              <NaverMap
+                className="sw-directions-map"
+                ariaLabel={t('내 위치에서 이 장소까지 걷는 길', 'Walking route from you to this place')}
+                scrollWheel={false}
+                view={{ fit: path, padding: 22, maxZoom: 17 }}
+                viewKey={JSON.stringify([path[0], path[path.length - 1]])}
+                lines={[
+                  { path, color: '#fff9ee', weight: 8, opacity: 0.85 },
+                  { path, color: '#962d25', weight: 4, dashed: data.source === 'estimate' },
+                ]}
+                markers={[
+                  {
+                    key: 'me',
+                    position: path[0],
+                    html: '<div class="map-current" style="width:14px;height:14px"></div>',
+                    size: [14, 14],
+                    anchor: [7, 7],
+                    title: t('내 위치', 'You'),
+                    zIndex: 200,
+                  },
+                  {
+                    key: 'place',
+                    position: [place.lat, place.lng],
+                    html: '<div class="route-map-pin" style="width:24px;height:24px">●</div>',
+                    size: [24, 24],
+                    anchor: [12, 12],
+                    title: t(place.name, place.name_en),
+                  },
+                ]}
+                fallbackLink={data.map_links?.naver}
+              />
+            </div>
+          )}
         </>
       )}
-      {data && (
-        <div className="sw-directions-links">
-          {/* 한국어: 네이버 지도가 먼저, 영어: Google 지도가 먼저 (외국인은 Google 지도를 더 많이 씀) */}
-          <a className="outline" href={lang === 'en' ? data.map_links.google : data.map_links.naver} target="_blank" rel="noreferrer">
-            {lang === 'en' ? 'Open in Google Maps' : '네이버 지도에서 보기'}
-          </a>
-          <a className="linkbtn" href={lang === 'en' ? data.map_links.naver : data.map_links.google} target="_blank" rel="noreferrer">
-            {lang === 'en' ? 'NAVER Map' : 'Google 지도'}
-          </a>
-        </div>
+      {mapApps.length > 0 && (
+        <details className="directions-map-apps">
+          <summary>{t('다른 교통수단', 'Other ways to get there')}</summary>
+          <div className="sw-directions-links">
+            {mapApps.map(({ key, label }) => (
+              <a key={key} className="outline" href={data.map_links[key]} target="_blank" rel="noopener noreferrer">
+                {t(...label)}
+              </a>
+            ))}
+          </div>
+        </details>
       )}
     </section>
   )
