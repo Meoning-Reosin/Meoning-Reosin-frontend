@@ -38,10 +38,19 @@ export default function ItineraryCalendar({ periods }) {
                 const day = week * 7 + column - offset + 1
                 if (day < 1 || day > dayCount) return <td key={en} />
                 const date = `${year}-${pad(monthIndex + 1)}-${pad(day)}`
-                const titles = periods.filter(({ start, end }) => date >= start && date <= end).map(({ title }) => title)
+                const active = periods.filter(({ start, end }) => date >= start && date <= end)
+                const titles = active.map(({ title }) => title)
+                const joinsLeft = column > 0 && day > 1 && active.some(({ start }) => start < date)
+                const joinsRight = column < 6 && day < dayCount && active.some(({ end }) => end > date)
                 return (
                   <td key={en}>
-                    <time dateTime={date} className={titles.length ? 'has-walk' : undefined} title={titles.join(', ') || undefined}>
+                    <time
+                      dateTime={date}
+                      className={active.length ? 'has-walk' : undefined}
+                      data-joins-left={joinsLeft || undefined}
+                      data-joins-right={joinsRight || undefined}
+                      title={titles.join(', ') || undefined}
+                    >
                       {day}{titles.length > 0 && <span className="itinerary-calendar-a11y"> · {titles.join(', ')}</span>}
                     </time>
                   </td>

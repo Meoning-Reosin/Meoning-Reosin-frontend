@@ -2820,5 +2820,23 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .itinerary-calendar th { font-size: 12px; font-weight: 600; color: var(--soft); }
 .itinerary-calendar td { height: 38px; }
 .itinerary-calendar time { display: inline-grid; place-items: center; width: 30px; height: 30px; font-size: 14px; }
-.itinerary-calendar .has-walk { color: white; background: var(--app-accent); border-radius: 50%; font-weight: 700; }
+.itinerary-calendar .has-walk {
+  --calendar-inset: 4px;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  color: white;
+  font-weight: 700;
+}
+.itinerary-calendar .has-walk::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 var(--calendar-inset);
+  border-radius: 999px;
+  background: var(--app-accent);
+  content: '';
+}
+.itinerary-calendar .has-walk[data-joins-left]::before { left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.itinerary-calendar .has-walk[data-joins-right]::before { right: -1px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.itinerary-calendar td { padding: 0; }
 .itinerary-calendar-a11y { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
