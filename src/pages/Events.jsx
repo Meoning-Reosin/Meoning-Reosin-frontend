@@ -10,24 +10,13 @@ import useEvents from '../lib/useEvents.js'
 
 export default function Events() {
   const { t } = useLanguage()
-  const { events, live } = useEvents()
+  const { events } = useEvents()
+  const title = t('서울 행사 소식', 'Seoul events')
 
   return (
     <>
-      <Header title={t('서울 행사 소식', 'Seoul events')} />
-      <main className="pad bottomspace">
-        <h1>{t('서울 행사 소식', 'Seoul events')}</h1>
-        <p className="small">
-          {live
-            ? t(
-                '서울시 문화행사 정보 · 진행 중이거나 30일 안에 열리는 행사 · 회차별 시간은 공식 안내에서 확인하세요.',
-                'Source: Seoul cultural events (ongoing or within 30 days). Titles are in Korean. Check official listings for showtimes.',
-              )
-            : t(
-                '서울문화포털 공개 일정 · 회차별 시간은 공식 안내에서 확인하세요.',
-                'Source: Seoul Culture Portal. Check the official listings for individual showtimes.',
-              )}
-        </p>
+      <Header title={title} />
+      <main className="pad bottomspace" aria-label={title}>
         <div className="sw-event-list">
           {events.length ? (
             events.map((event) => (
