@@ -55,7 +55,7 @@ export default function PublicCourses({ saved = false }) {
       <>
         <p>{t('아직 공개된 코스가 없어요. 내 일정을 공개해 첫 코스를 올려 보세요.', 'No public walks yet. Publish one of your walks to be the first.')}</p>
         <button className="outline" onClick={() => navigate('/itineraries')}>
-          {t('내 여행 일정 보기', 'My walks')}
+          {t('내 일정 보기', 'My walks')}
         </button>
       </>
     )

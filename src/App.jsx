@@ -19,7 +19,6 @@ import Favorites from './pages/Favorites.jsx'
 import Home from './pages/Home.jsx'
 import Itineraries from './pages/Itineraries.jsx'
 import ItineraryDetail from './pages/ItineraryDetail.jsx'
-import ItineraryRoute from './pages/ItineraryRoute.jsx'
 import Invite from './pages/Invite.jsx'
 import Journey from './pages/Journey.jsx'
 import Language from './pages/Language.jsx'
@@ -94,7 +93,7 @@ export default function App() {
 
           {/* 일정 상세와 동선, 초대, 대화, 알림 */}
           <Route path="/itineraries/:itineraryId" element={<ItineraryDetail />} />
-          <Route path="/itineraries/:itineraryId/route" element={<ItineraryRoute />} />
+          <Route path="/itineraries/:itineraryId/route" element={<ItineraryDetail initiallyOpen />} />
           <Route path="/itineraries/:itineraryId/journey" element={<Journey />} />
           <Route path="/itineraries/:itineraryId/chat" element={<WalkChatPage />} />
           <Route path="/invites/:token" element={<Invite />} />
