@@ -2841,3 +2841,7 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.itinerary-calendar-weekdays > :first-child,
+.itinerary-calendar-day:first-child { color: #b12836; }
+.itinerary-calendar-weekdays > :last-child,
+.itinerary-calendar-day:nth-child(7) { color: #245ba8; }

@@ -14,7 +14,7 @@ import useDeleteItinerary from '../lib/useDeleteItinerary.jsx'
 import useTextPrompt from '../lib/useTextPrompt.jsx'
 import { SavedPlaces } from './Favorites.jsx'
 
-function WalkRow({ walk, startDate, endDate, deleting, onDelete }) {
+function WalkRow({ walk, number, startDate, endDate, deleting, onDelete }) {
   const { t } = useLanguage()
   const dates = startDate && endDate ? `${startDate} ~ ${endDate}` : startDate || endDate
   const context = [
@@ -26,7 +26,7 @@ function WalkRow({ walk, startDate, endDate, deleting, onDelete }) {
   return (
     <li>
       <Link className="sw-plan-item" to={`/itineraries/${walk.itinerary_id}`}>
-        <strong>{walk.title}</strong>
+        <strong>{number}. {walk.title}</strong>
         <span className="small">{context}</span>
         <span className="small">
           {dates && `${dates} · `}{t(`${walk.item_count}곳`, `${walk.item_count} stops`)} <span aria-hidden="true">›</span>
@@ -99,12 +99,14 @@ function WalkList() {
 
   if (state.key !== key) return <p className="small">{t('불러오는 중…', 'Loading…')}</p>
 
-  const walks = state.items.map((walk) => ({
+  const walks = state.items.map((walk, index) => ({
     walk,
+    number: index + 1,
     startDate: walk.travel_date,
     endDate: validEndDate(walk.travel_date, local.get(itineraryEndDateKey(user.id, walk.itinerary_id), '')),
   }))
-  const periods = walks.filter(({ startDate, endDate }) => startDate || endDate).map(({ walk, startDate, endDate }) => ({
+  const periods = walks.filter(({ startDate, endDate }) => startDate || endDate).map(({ walk, number, startDate, endDate }) => ({
+    number,
     id: walk.itinerary_id,
     title: walk.title,
     start: startDate || endDate,
@@ -126,8 +128,8 @@ function WalkList() {
           <h2 id="saved-walks-title">{t('저장한 일정', 'Saved walks')}</h2>
           {state.items.length ? (
             <ul className="itinerary-walk-list">
-              {walks.map(({ walk, startDate, endDate }) => (
-                <WalkRow key={walk.itinerary_id} walk={walk} startDate={startDate} endDate={endDate} deleting={deleting} onDelete={removeWalk} />
+              {walks.map(({ walk, number, startDate, endDate }) => (
+                <WalkRow key={walk.itinerary_id} walk={walk} number={number} startDate={startDate} endDate={endDate} deleting={deleting} onDelete={removeWalk} />
               ))}
             </ul>
           ) : (

@@ -50,7 +50,7 @@ export default function ItineraryCalendar({ periods }) {
             {dates.map((date, column) => (
               <span className="itinerary-calendar-day" key={column}>{date && <time dateTime={date}>{firstDay + column}</time>}</span>
             ))}
-            {segments.map(({ id, title, first, last }) => {
+            {segments.map(({ id, number, title, first, last }) => {
               const available = laneEnds.findIndex((end) => end < first)
               const lane = available === -1 ? laneEnds.length : available
               laneEnds[lane] = last
@@ -62,7 +62,7 @@ export default function ItineraryCalendar({ periods }) {
                   title={title}
                   style={{ gridColumn: `${first + 1} / ${last + 2}`, gridRow: lane + 2 }}
                 >
-                  {title}
+                  {number}. {title}
                 </Link>
               )
             })}
