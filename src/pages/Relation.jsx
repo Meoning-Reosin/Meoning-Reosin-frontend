@@ -10,6 +10,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { getRelation } from '../api/recommendations.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
+import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
@@ -84,7 +85,8 @@ export default function Relation() {
             <button className="outline" onClick={() => navigate(`/places?focus=${data.to_place.place_id}`)}>
               {t('지도에서 보기', 'View on map')}
             </button>
-            <button className="outline" onClick={() => requireLogin(pathname + search) && setPicking(true)}>
+            <button className="outline itinerary-add-action" onClick={() => requireLogin(pathname + search) && setPicking(true)}>
+              <Icon name="calendarPlus" />
               {t('일정에 담기', 'Add to walk')}
             </button>
             <button className="primary" onClick={() => navigate(`/places/${data.to_place.place_id}`)}>

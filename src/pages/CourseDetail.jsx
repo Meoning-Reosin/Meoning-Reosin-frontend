@@ -9,6 +9,7 @@ import { useParams } from 'react-router-dom'
 import { getCourse } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
+import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import Photo from '../components/Photo.jsx'
 import RouteStops from '../components/RouteStops.jsx'
@@ -57,7 +58,8 @@ export default function CourseDetail() {
               <p>{course.subtitle}</p>
               <p>{course.description}</p>
               <RouteSummary detail={route} />
-              <button className="primary" onClick={() => requireLogin(`/courses/${courseId}`) && setPicking(true)}>
+              <button className="primary itinerary-add-action" onClick={() => requireLogin(`/courses/${courseId}`) && setPicking(true)}>
+                <Icon name="calendarPlus" />
                 {t('이 코스 일정에 담기', 'Add this course to a walk')}
               </button>
             </div>

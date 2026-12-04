@@ -1,76 +1,141 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { listBookmarks } from '../api/bookmarks.js'
+import { listBookmarkedCourses } from '../api/publicCourses.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
-import MenuRow from '../components/MenuRow.jsx'
+import LoginGate from '../components/LoginGate.jsx'
 import Photo from '../components/Photo.jsx'
 import PlaceActions from '../components/PlaceActions.jsx'
+import PublicCourseCard from '../components/PublicCourseCard.jsx'
+import Icon from '../components/icons.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
-function SavedPlace({ place, onRemoved }) {
+const PAGE_SIZE = 100
+
+function SavedPlace({ place, returnTo, onRemoved }) {
   const { t } = useLanguage()
-  const navigate = useNavigate()
   const name = t(place.name, place.name_en)
+  const categories = place.categories ?? []
+  const address = place.address?.trim()
 
   return (
     <div className="item saved-place-row">
       <Photo src={place.thumbnail_url} label={name} />
-      <button className="text" onClick={() => navigate(`/places/${place.place_id}`)}>
-        <div className="eyebrow">{place.area}</div>
+      <Link className="text" to={`/places/${place.place_id}`} state={{ appParent: returnTo }}>
         <h3>{name}</h3>
-        <div className="small">{place.address}</div>
-      </button>
+        {categories.length > 0 && (
+          <div className="small saved-place-tags">
+            {categories.map((category) => <span key={category.category_id}>#{category.name}</span>)}
+          </div>
+        )}
+        {address && <div className="small saved-place-address">{address}</div>}
+      </Link>
       <PlaceActions place={place} onBookmarkChange={(saved) => !saved && onRemoved(place.place_id)} />
     </div>
   )
 }
 
-export function SavedPlaces({ returnTo = '/favorites' }) {
+function SavedSection({ label, empty, load, idKey, initiallyOpen, renderItems }) {
   const { lang, t } = useLanguage()
-  const navigate = useNavigate()
-  const { user, loading, requireLogin } = useAuth()
-  const [state, setState] = useState({ key: null, items: [], error: null })
-  const key = `${user?.id}|${lang}`
+  const { user } = useAuth()
+  const [opened, setOpened] = useState(initiallyOpen)
+  const [state, setState] = useState(null)
+  const key = `${user.id}|${lang}`
 
   useEffect(() => {
-    if (!user) return
+    if (!opened && !initiallyOpen) return
     let cancelled = false
-    listBookmarks({ size: 100 })
-      .then((data) => !cancelled && setState({ key, items: data.items ?? [], error: null }))
-      .catch((error) => !cancelled && setState({ key, items: [], error }))
+
+    async function loadItems() {
+      const first = await load({ size: PAGE_SIZE })
+      const items = [...(first.items ?? [])]
+      const pageSize = first.size || PAGE_SIZE
+
+      for (let page = 2; !cancelled && (page - 1) * pageSize < first.total; page++) {
+        const next = await load({ page, size: pageSize })
+        if (!next.items?.length) break
+        items.push(...next.items)
+      }
+
+      if (!cancelled) setState({ key, items, error: false })
+    }
+
+    loadItems().catch(() => !cancelled && setState({ key, items: [], error: true }))
     return () => {
       cancelled = true
     }
-  }, [user, key])
+  }, [initiallyOpen, key, load, opened])
 
-  const ready = state.key === key
-  const removeFromList = (placeId) =>
-    setState((prev) => ({ ...prev, items: prev.items.filter((place) => place.place_id !== placeId) }))
+  function removeItem(id) {
+    setState((previous) => previous?.key === key
+      ? { ...previous, items: previous.items.filter((item) => item[idKey] !== id) }
+      : previous)
+  }
 
-  let body
-  if (loading) body = <p className="small">{t('불러오는 중…', 'Loading…')}</p>
-  else if (!user)
-    body = (
-      <button className="outline" onClick={() => requireLogin(returnTo)}>
-        {t('로그인하고 내 찜 보기', 'Sign in to see your saves')}
-      </button>
-    )
-  else
-    body = (
-      <>
-        <h2>{t('내가 찜한 장소', 'Places I saved')}</h2>
-        {!ready && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
-        {ready && state.error && <p>{t('목록을 불러오지 못했어요.', 'Could not load the list.')}</p>}
-        {ready && !state.error && !state.items.length && (
-          <p>{t('아직 찜한 장소가 없어요. 장소 상세에서 ♥ 를 눌러 보세요.', 'No saved places yet. Tap ♥ on a place to save it.')}</p>
-        )}
-        {ready && state.items.map((place) => <SavedPlace key={place.place_id} place={place} onRemoved={removeFromList} />)}
-        <MenuRow label={t('내가 찜한 공개 코스', 'Public walks I saved')} onClick={() => navigate('/favorites/walks')} />
-      </>
-    )
+  return (
+    <details className="saved-section" open={initiallyOpen} onToggle={(event) => {
+      if (event.currentTarget.open) setOpened(true)
+    }}>
+      <summary>
+        {label}
+        <Icon name="chevron" />
+      </summary>
+      <div className="saved-section-content">
+        {state?.key !== key ? <p className="small" role="status">{t('불러오는 중…', 'Loading…')}</p>
+          : state.error ? <p role="status">{t('목록을 불러오지 못했어요.', 'Could not load the list.')}</p>
+          : state.items.length > 0 ? renderItems(state.items, removeItem)
+          : <p className="small">{empty}</p>}
+      </div>
+    </details>
+  )
+}
 
-  return body
+function sectionPath(returnTo, section) {
+  const [path, query] = returnTo.split('?')
+  const params = new URLSearchParams(query)
+  params.set('section', section)
+  return path + '?' + params.toString()
+}
+
+export function SavedFavorites({ returnTo = '/favorites' }) {
+  const { t } = useLanguage()
+  const [params] = useSearchParams()
+  const section = params.get('section')
+  const placesReturnTo = sectionPath(returnTo, 'places')
+  const coursesReturnTo = sectionPath(returnTo, 'courses')
+  const loginReturnTo = { places: placesReturnTo, courses: coursesReturnTo }[section] ?? returnTo
+
+  return (
+    <LoginGate next={loginReturnTo} message={t('로그인하면 찜한 장소와 공개 코스를 볼 수 있어요.', 'Sign in to see your saved places and public walks.')}>
+      <div className="saved-sections">
+        <SavedSection
+          label={t('내 찜 장소', 'Saved places')}
+          empty={t('아직 찜한 장소가 없어요.', 'No saved places yet.')}
+          load={listBookmarks}
+          idKey="place_id"
+          initiallyOpen={section === 'places'}
+          renderItems={(places, removeItem) => places.map((place) => (
+            <SavedPlace key={place.place_id} place={place} returnTo={placesReturnTo} onRemoved={removeItem} />
+          ))}
+        />
+        <SavedSection
+          label={t('내 찜 코스', 'Saved courses')}
+          empty={t('아직 찜한 공개 코스가 없어요.', 'No saved public walks yet.')}
+          load={listBookmarkedCourses}
+          idKey="course_id"
+          initiallyOpen={section === 'courses'}
+          renderItems={(courses, removeItem) => (
+            <div className="sw-community-grid">
+              {courses.map((course) => (
+                <PublicCourseCard key={course.course_id} course={course} next={coursesReturnTo} onUnsaved={removeItem} />
+              ))}
+            </div>
+          )}
+        />
+      </div>
+    </LoginGate>
+  )
 }
 
 export default function Favorites() {
@@ -81,7 +146,7 @@ export default function Favorites() {
       <Header title={t('내 찜 목록', 'My favorites')} />
       <main className="pad bottomspace">
         <h1>{t('내 찜 목록', 'My favorites')}</h1>
-        <SavedPlaces />
+        <SavedFavorites />
       </main>
     </>
   )

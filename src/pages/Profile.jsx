@@ -45,7 +45,7 @@ export default function Profile() {
         </section>
         <div className="pad profile-account">
           <AccountSections />
-          <MenuRow label={t('설정', 'Settings')} onClick={() => navigate('/settings')} />
+          <MenuRow label={t('설정', 'Settings')} onClick={() => navigate('/settings', { state: { appParent: '/profile' } })} />
         </div>
       </main>
       {editing && user && <ProfileEditDialog key={user.id} onClose={() => setEditing(false)} />}

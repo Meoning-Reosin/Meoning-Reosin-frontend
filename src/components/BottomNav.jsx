@@ -1,14 +1,15 @@
 /** 탭이 있는 화면에서 공통으로 유지되는 하단 메뉴. */
 import { useLayoutEffect, useRef } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { useOpenHomeSection } from '../lib/appNavigation.js'
 import Icon from './icons.jsx'
 
 const ENTRIES = [
   { to: '/', icon: 'home', ko: '홈', en: 'Home' },
   { to: '/places', icon: 'map', ko: '관광지', en: 'Places' },
   { to: '/capture', icon: 'cam', ko: '촬영', en: 'Capture' },
-  { to: '/itineraries', icon: 'plan', ko: '내 일정', en: 'My walks' },
+  { to: '/itineraries', id: 'tab-plan', icon: 'calendar', ko: '내 일정', en: 'My walks' },
   { to: '/profile', icon: 'person', ko: '마이페이지', en: 'Profile' },
 ]
 
@@ -18,7 +19,7 @@ function isActive(to, pathname) {
 
 export default function BottomNav() {
   const { t } = useLanguage()
-  const navigate = useNavigate()
+  const openSection = useOpenHomeSection()
   const { pathname } = useLocation()
   const ref = useRef(null)
 
@@ -43,10 +44,10 @@ export default function BottomNav() {
         return (
           <button
             key={entry.to}
-            id={`tab-${entry.icon}`}
+            id={entry.id ?? `tab-${entry.icon}`}
             className={active ? 'active' : undefined}
             aria-current={active ? 'page' : undefined}
-            onClick={() => navigate(entry.to)}
+            onClick={() => openSection(entry.to)}
           >
             <span className={entry.icon === 'cam' ? 'cam-tab' : undefined}>
               <Icon name={entry.icon} />

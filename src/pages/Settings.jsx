@@ -158,7 +158,7 @@ export default function Settings() {
         <MenuRow
           label={t('언어 선택', 'Language')}
           sub={lang === 'ko' ? '한국어' : 'English'}
-          onClick={() => navigate('/language', { state: { fromMenu: true } })}
+          onClick={() => navigate('/language', { state: { fromMenu: true, appParent: '/settings' } })}
         />
         <MenuRow
           label={t('온보딩 다시 보기', 'Replay tutorial')}
@@ -169,7 +169,7 @@ export default function Settings() {
         />
         <MenuRow label={t('사진·학습 동의 다시 설정', 'Reset photo and training choices')} onClick={resetPhotoConsent} />
         <MenuRow label={t('내 계정 관리', 'Manage my account')} onClick={() => navigate('/account')} />
-        <MenuRow label={t('콘텐츠 출처', 'Content credits')} onClick={() => navigate('/credits')} />
+        <MenuRow label={t('콘텐츠 출처', 'Content credits')} onClick={() => navigate('/credits', { state: { appParent: '/settings' } })} />
       </main>
     </>
   )

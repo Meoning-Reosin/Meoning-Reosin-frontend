@@ -1,19 +1,13 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { useGoBack } from '../lib/appNavigation.js'
 import Icon from './icons.jsx'
 
 export const BRAND_LOGO = '/assets/brand-logo.png'
 
-/** 뒤로 가기. 앱 안에서 온 기록이 없으면(주소로 바로 들어옴) 홈으로 간다. */
 // eslint-disable-next-line react/only-export-components
-export function useGoBack() {
-  const navigate = useNavigate()
-  return () => {
-    if ((window.history.state?.idx ?? 0) > 0) navigate(-1)
-    else navigate('/', { replace: true })
-  }
-}
+export { useGoBack }
 
 function NotificationBell() {
   const { requireLogin } = useAuth()

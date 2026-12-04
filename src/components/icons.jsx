@@ -3,6 +3,13 @@
  *   <Icon name="home" />
  */
 
+const calendar = (
+  <>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M8 3v5m8-5v5M3 10h18" />
+  </>
+)
+
 const paths = {
   home: <path d="m3 10.5 9-7.5 9 7.5M5.5 8.5V20h13V8.5M10 20v-6h4v6" />,
   map: <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15" />,
@@ -11,12 +18,6 @@ const paths = {
       <rect x="3" y="6" width="18" height="14" rx="2" />
       <path d="m7 6 2-3h6l2 3" />
       <circle cx="12" cy="13" r="4" />
-    </>
-  ),
-  plan: (
-    <>
-      <rect x="5" y="3" width="14" height="18" rx="1" />
-      <path d="M8 8h8M8 12h8M8 16h5" />
     </>
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
@@ -38,10 +39,11 @@ const paths = {
   bell: <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2 2 0 0 0 4 0" />,
   back: <path d="m15 5-7 7 7 7" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
-  calendar: (
+  calendar,
+  calendarPlus: (
     <>
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M8 3v5m8-5v5M3 10h18" />
+      {calendar}
+      <path d="M12 12.5v6M9 15.5h6" />
     </>
   ),
   copy: (
@@ -82,7 +84,6 @@ const paths = {
       <path d="m8.5 12 2.3 2.3 4.7-5" />
     </>
   ),
-  courseBookmark: <path d="M6 4h12v16l-6-4-6 4z" />,
   arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
   pencil: <path d="M4 20l4.3-.9L19 8.4a2.2 2.2 0 0 0-3.1-3.1L5.2 16zM14.9 6.3l2.8 2.8" />,
   soundOn: (

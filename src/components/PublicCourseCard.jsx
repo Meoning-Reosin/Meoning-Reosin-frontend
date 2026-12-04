@@ -3,6 +3,7 @@
  *   <PublicCourseCard course={card} rank={1} next="/community" onUnsaved={...} />
  * 사진 · 순위 · 제목 · 작성자 · 장소 수 → 아래 찜 버튼.
  */
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import useCourseBookmark from '../lib/useCourseBookmark.js'
@@ -13,11 +14,22 @@ import PublicCourseCopyButton from './PublicCourseCopyButton.jsx'
 export default function PublicCourseCard({ course, rank, next, onUnsaved }) {
   const { t } = useLanguage()
   const navigate = useNavigate()
+  const [copying, setCopying] = useState(false)
   const bookmark = useCourseBookmark(course, { next, onChange: (saved) => !saved && onUnsaved?.(course.course_id) })
+  const copyButton = (
+    <PublicCourseCopyButton
+      course={course}
+      next={next}
+      className="public-course-copy"
+      disabled={Boolean(onUnsaved) && bookmark.busy}
+      onBusyChange={onUnsaved ? setCopying : undefined}
+      onRemovedFromSaved={onUnsaved}
+    />
+  )
 
   return (
     <article className="sw-card">
-      <button className="sw-card-link" onClick={() => navigate(`/community/${course.course_id}`)}>
+      <button className="sw-card-link" onClick={() => navigate(`/community/${course.course_id}`, { state: { appParent: next } })}>
         <Photo src={course.thumbnail_url} label={course.title} />
         {rank !== undefined && <span className="sw-rank">{rank}</span>}
         <h3>{course.title}</h3>
@@ -28,11 +40,19 @@ export default function PublicCourseCard({ course, rank, next, onUnsaved }) {
         </p>
       </button>
       <div className="public-card-actions">
-        <button className="sw-save" aria-pressed={bookmark.saved} disabled={bookmark.busy} onClick={bookmark.toggle}>
-          <Icon name="courseBookmark" />
+        {onUnsaved && copyButton}
+        <button
+          type="button"
+          className="sw-save"
+          aria-label={bookmark.saved ? t(`${course.title} 찜 해제`, `Remove ${course.title} from saves`) : t(`${course.title} 찜하기`, `Save ${course.title}`)}
+          aria-pressed={bookmark.saved}
+          disabled={bookmark.busy || copying}
+          onClick={bookmark.toggle}
+        >
+          <Icon name="heart" />
           {t('찜', 'Save')} {bookmark.count}
         </button>
-        <PublicCourseCopyButton course={course} next={next} className="public-course-copy" />
+        {!onUnsaved && copyButton}
       </div>
     </article>
   )

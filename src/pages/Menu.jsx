@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { useOpenHomeSection } from '../lib/appNavigation.js'
 import notify from '../lib/notify.js'
 
 const MENU_TITLE = 'MENU'
@@ -67,7 +68,7 @@ function CategoryList({ onOpenChat, onClose }) {
   const { t } = useLanguage()
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
-  const navigate = useNavigate()
+  const openSection = useOpenHomeSection()
 
   function selectItem(item) {
     if (!item.to) {
@@ -75,7 +76,7 @@ function CategoryList({ onOpenChat, onClose }) {
     } else if (item.to === pathname && onClose) {
       onClose()
     } else {
-      navigate(item.to, { state: item.to === '/language' ? { fromMenu: true } : undefined })
+      openSection(item.to, item.to === '/language' ? { fromMenu: true } : undefined)
     }
   }
 
