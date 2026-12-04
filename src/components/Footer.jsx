@@ -11,8 +11,8 @@ export default function Footer() {
 
   return (
     <footer className="storywalk-footer">
-      <div className="footer-wordmark" aria-label="ㅇㅋㅋ">
-        ㅇㅋㅋ
+      <div className="footer-wordmark" lang="en">
+        WALK CREATOR CREW
       </div>
       <div className="footer-policies" aria-label={t('서비스 약관', 'Service policies')}>
         {Object.keys(policies).map((key) => (
@@ -26,7 +26,7 @@ export default function Footer() {
           'SeSAC Mapo Campus · Seoul Startup Hub Gongdeok, Main Building 9F, 21 Baekbeom-ro 31-gil, Mapo-gu, Seoul',
         )}
       </address>
-      <small>Copyright © 2026 ㅇㅋㅋ-Walk Creator Crew. All rights reserved.</small>
+      <small>Copyright © 2026 Walk Creator Crew. All rights reserved.</small>
     </footer>
   )
 }
