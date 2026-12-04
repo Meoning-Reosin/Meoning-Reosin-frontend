@@ -1046,13 +1046,6 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .sw-share-dialog p,.sw-login-dialog p{margin:4px 0 12px}
 .sw-login-dialog .primary,.sw-share-dialog .primary{background:var(--green);border-color:var(--green);color:var(--paper);border-radius:9px;}
 .sw-login-dialog .outline,.sw-share-dialog .outline{border-radius:9px;}
-.crowd-report{margin:0 0 12px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.crowd-report h3{margin:0 0 3px;font-size:22px}
-.crowd-report p{margin:4px 0}
-.crowd-report .crowd-level{color:var(--green)}
-.crowd-report[data-level="붐빔"] .crowd-level{color:var(--seal)}
-.crowd-report[data-level="약간 붐빔"] .crowd-level{color:#7b572d}
-.crowd-source{display:inline-flex;min-height:36px;align-items:center;font-size:13px;text-underline-offset:3px}
 @media(max-width:360px){.detail-actions .icon{width:34px}.guide-line{gap:5px}}
 #screen .pad.detail-summary{padding-top:10px;padding-bottom:11px}
 
@@ -2435,7 +2428,18 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .places-detail-heading :is(h1, h2) {
   margin: 0;
   font-size: var(--type-page);
+  font-weight: 800;
   line-height: 1.25;
+}
+
+.places-detail-heading:has(.place-title-tags) {
+  align-items: flex-start;
+}
+
+.plain-tags.place-title-tags {
+  margin: 8px 0 3px;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .places-detail-heart {
@@ -2590,15 +2594,112 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .places-detail .place-overview-title {
   margin: 0 0 8px;
   font-size: 19px;
+  font-weight: 750;
 }
 
-.place-detail-page > .guide-line {
+.place-operating-list { margin: 0 0 12px; }
+
+.place-operating-row {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: baseline;
+  min-height: 42px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.place-operating-label { font-weight: 650; }
+
+.place-operating-status {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--app-accent);
+}
+
+.place-operating-value {
+  margin: 0;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.place-operating-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.crowd-report { --crowd-accent: var(--app-accent); }
+.crowd-report[data-level="slightly_crowded"] { --crowd-accent: #7b572d; }
+.crowd-report[data-level="crowded"] { --crowd-accent: var(--seal); }
+
+.crowd-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 9px;
+  margin-top: 12px;
+}
+
+.crowd-level {
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: var(--crowd-accent);
+  background: color-mix(in srgb, var(--crowd-accent) 9%, white);
+  font-size: 13px;
+}
+
+.crowd-report p { margin: 7px 0 0; }
+
+.crowd-source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-top: 4px;
+  color: var(--app-accent);
+  font-size: 13px;
+  text-underline-offset: 3px;
+}
+
+#screen .pad.place-detail-page {
+  --place-detail-top-padding: 19px;
+  --place-related-height: 49px;
+  --place-related-top-gap: 10px;
+  padding-block-start: var(--place-detail-top-padding);
+}
+
+.place-detail-page > .place-detail-intro {
+  display: flex;
+  flex-direction: column;
+  min-block-size: min-content;
+  block-size: calc(50dvh - var(--app-header-height) - env(safe-area-inset-top, 0px)
+    - var(--place-detail-top-padding) - var(--place-related-top-gap) - var(--place-related-height) / 2);
+}
+
+.place-detail-page > .place-detail-intro > :not(.photo) {
+  flex-shrink: 0;
+}
+
+.place-detail-page > .place-detail-intro > .photo.wide {
+  flex: 1 1 76px;
+  aspect-ratio: auto;
+  min-block-size: 76px;
+  max-block-size: 220px;
+}
+
+.place-detail-page .place-detail-intro > .guide-line {
+  margin-block-start: auto;
   padding-inline: 0;
 }
 
 .place-related-link {
-  display: block;
-  margin-block: 10px 14px;
+  display: grid;
+  place-items: center;
+  min-block-size: var(--place-related-height);
+  margin-block: var(--place-related-top-gap) 14px;
+  padding-block: 10px;
   text-decoration: none;
 }
 
