@@ -14,6 +14,7 @@ import useBookmark from '../lib/useBookmark.js'
 
 const CROWD_SOURCE = 'https://data.seoul.go.kr/SeoulRtd/map'
 const ODII_HOME = 'https://www.odii.kr/smarttour_web/home/main'
+const GYEONGHOERU_POND_ID = 12
 
 /** 탭을 열 때 한 번 불러오는 데이터 */
 function useLazy(load, enabled, deps) {
@@ -89,29 +90,49 @@ function Overview({ introduction, preview = false }) {
 
 function OperatingInfo({ info }) {
   const { t } = useLanguage()
-  const rows = [
-    [t('지금', 'Now'), info.is_open_now ? t('운영 중', 'Open') : t('운영 종료', 'Closed')],
-    [t('운영 시간', 'Opening hours'), info.opening_hours],
+  const status = info.is_open_now == null
+    ? t('운영 상태 미확인', 'Status unavailable')
+    : info.is_open_now ? t('운영 중', 'Open') : t('운영 종료', 'Closed')
+  const hours = info.opening_hours?.replaceAll(')[', ')\n[')
+  const openingNotes = [
     [t('입장 마감', 'Last admission'), info.last_admission],
-    [t('휴무일', 'Closed'), info.closed_days],
-    [t('관람료', 'Admission'), info.admission_fee],
     [t('예약', 'Reservation'), info.reservation],
-    [t('예상 관람 시간', 'Typical visit'), `${info.expected_visit_minutes}${t('분', ' min')}`],
   ].filter(([, value]) => value)
+  const unavailable = t('정보 없음', 'Unavailable')
+  const rows = [
+    [t('휴무일', 'Closed days'), info.closed_days],
+    [t('관람료', 'Admission'), info.admission_fee],
+    [t('예상 관람 시간', 'Typical visit'), info.expected_visit_minutes == null
+      ? unavailable
+      : `${info.expected_visit_minutes}${t('분', ' min')}`],
+  ]
 
   return (
     <>
-      {rows.map(([label, value]) => (
-        <div key={label} className="listbutton">
-          {label}
-          <span className="small">{value}</span>
+      <dl className="place-operating-list">
+        <div className="place-operating-row">
+          <dt className="place-operating-label">{t('운영 시간', 'Opening hours')}</dt>
+          <dd className="place-operating-value">
+            <strong className="place-operating-status">{status}</strong>
+            {hours || unavailable}
+            {openingNotes.map(([label, note]) => (
+              <span key={label} className="place-operating-note">{label} · {note}</span>
+            ))}
+          </dd>
         </div>
-      ))}
-      <p className="small">
-        {info.source
-          ? `${t('출처', 'Source')}: ${info.source}${info.updated_at ? ` · ${formatDate(info.updated_at)} ${t('기준', '')}` : ''}`
-          : t('임시 정보예요. 방문 전 공식 안내를 확인해 주세요.', 'Sample information. Check official sources before visiting.')}
-      </p>
+        {rows.map(([label, value]) => (
+          <div key={label} className="place-operating-row">
+            <dt className="place-operating-label">{label}</dt>
+            <dd className="place-operating-value">{value || unavailable}</dd>
+          </div>
+        ))}
+      </dl>
+      {info.source && (
+        <p className="small">
+          {t('출처', 'Source')}: {info.source}
+          {info.updated_at && ` · ${formatDate(info.updated_at)} ${t('기준', '')}`}
+        </p>
+      )}
       {info.source_url && (
         <a className="outline" target="_blank" rel="noopener noreferrer" href={info.source_url}>
           {t('공식 안내', 'Official information')} ↗
@@ -132,29 +153,31 @@ function Crowd({ crowd }) {
   const { t } = useLanguage()
   const label = crowd.level_code && CROWD_LABELS[crowd.level_code]
   if (!crowd.is_available || !label) {
-    return <p role="status">{t('혼잡도 정보 없음', 'No crowd information')}</p>
+    return (
+      <p className="crowd-report" role="status">
+        {t('현재 혼잡도 정보가 없어요.', 'Crowd information is unavailable.')}
+      </p>
+    )
   }
+
+  const area = crowd.area_name
+    ? t(`${crowd.area_name} 일대 기준`, `Area: ${crowd.area_name}`)
+    : t('주변 지역 기준', 'Surrounding area')
 
   return (
     <>
-      <div className="crowd-report" aria-live="polite" data-level={crowd.level || undefined}>
-        <h3>
-          {t('지금', 'Now')} <span className="crowd-level">{t(...label)}</span>
-        </h3>
-        {crowd.message && <p>{crowd.message}</p>}
-        <p className="small">
-          {t(`${crowd.area_name} 지역 기준`, `Area: ${crowd.area_name}`)}
-          {crowd.updated_at && ` · ${formatTime(crowd.updated_at)} ${t('측정', '')}`}
-        </p>
-        <p className="small">
-          {t(
-            '서울시 데이터는 장소가 아니라 주변 지역 단위예요.',
-            'Seoul’s data covers the surrounding area, not just this place.',
-          )}
-        </p>
+      <div className="crowd-report" aria-live="polite" data-level={crowd.level_code}>
+        <div className="crowd-summary">
+          <strong className="crowd-level">{t(...label)}</strong>
+          <span className="small">
+            {area}
+            {crowd.updated_at && ` · ${formatTime(crowd.updated_at)} ${t('측정', '')}`}
+          </span>
+        </div>
+        {crowd.message && <p className="small">{crowd.message}</p>}
       </div>
       <a className="crowd-source" href={CROWD_SOURCE} target="_blank" rel="noopener noreferrer">
-        {t('서울시 실시간 도시데이터에서 보기', 'View Seoul real-time city data')}
+        {t('서울시 실시간 혼잡도 보기', 'View Seoul live crowd data')} ↗
       </a>
     </>
   )
@@ -193,9 +216,9 @@ export default function PlaceDetail() {
 }
 
 const PLACE_TABS = [
-  { id: 'info', label: ['명소 정보', 'Place information'] },
+  { id: 'info', label: ['정보', 'Info'] },
+  { id: 'route', label: ['경로', 'Route'] },
   { id: 'guide', label: ['해설', 'Audio guide'] },
-  { id: 'route', label: ['경로', 'Directions'] },
 ]
 
 function DetailTabs({ tab, onTabChange }) {
@@ -272,52 +295,65 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
   const Heading = fullDetail ? 'h1' : 'h2'
   const Container = fullDetail ? 'main' : 'article'
   const audioUrl = place.audio?.url || script.data?.audio_url
+  const showTagsUnderTitle = fullDetail && place.place_id === GYEONGHOERU_POND_ID
+  const categoryTags = place.categories.length > 0 && (
+    <div className={showTagsUnderTitle ? 'plain-tags place-title-tags' : 'plain-tags'}>
+      {place.categories.map((category) => <span key={category.category_id}>#{category.name}</span>)}
+    </div>
+  )
 
   return (
     <Container className={fullDetail ? 'pad bottomspace place-detail-page' : 'places-detail'}>
-      <div className="places-detail-heading">
-        <Heading>{name}</Heading>
-        <button
-          type="button"
-          className="places-icon places-detail-heart"
-          aria-label={bookmark.saved ? t('찜 해제', 'Remove from saves') : t('찜하기', 'Save place')}
-          aria-pressed={bookmark.saved}
-          disabled={bookmark.busy}
-          onClick={bookmark.toggle}
-        >
-          <Icon name="heart" />
-        </button>
-      </div>
-      <div className="place-detail-meta">
-        <p className="places-detail-area">{detailSubtitle}</p>
+      <div className="place-detail-intro">
+        <div className="places-detail-heading">
+          <div>
+            <Heading>{name}</Heading>
+            {showTagsUnderTitle && categoryTags}
+          </div>
+          <button
+            type="button"
+            className="places-icon places-detail-heart"
+            aria-label={bookmark.saved ? t('찜 해제', 'Remove from saves') : t('찜하기', 'Save place')}
+            aria-pressed={bookmark.saved}
+            disabled={bookmark.busy}
+            onClick={bookmark.toggle}
+          >
+            <Icon name="heart" />
+          </button>
+        </div>
+        {!showTagsUnderTitle && (
+          <div className="place-detail-meta">
+            <p className="places-detail-area">{detailSubtitle}</p>
+            {!fullDetail && (
+              <Link className="place-detail-link" to={path}>
+                {t('상세 보기', 'View details')} <Icon name="arrow" />
+              </Link>
+            )}
+          </div>
+        )}
+        {address && <PlaceAddress address={address} />}
+        <div className="places-detail-actions">
+          <button type="button" onClick={() => requireLogin(returnTo) && setPicking(true)}>
+            {t('코스에 추가하기', 'Add to a walk')}
+          </button>
+        </div>
+        <Photo src={image?.url} label={name} className="wide" />
         {!fullDetail && (
-          <Link className="place-detail-link" to={path}>
-            {t('상세 보기', 'View details')} <Icon name="arrow" />
-          </Link>
+          <section className="place-detail-section">
+            <Overview introduction={place.introduction} preview />
+          </section>
+        )}
+        {fullDetail && (audioUrl || script.data || script.error) && (
+          <GuideLine
+            key={audioUrl || 'device-voice'}
+            audioUrl={audioUrl}
+            text={script.data?.content || place.introduction.summary}
+          />
         )}
       </div>
-      {address && <PlaceAddress address={address} />}
-      <div className="places-detail-actions">
-        <button type="button" onClick={() => requireLogin(returnTo) && setPicking(true)}>
-          {t('코스에 추가하기', 'Add to a walk')}
-        </button>
-      </div>
-      <Photo src={image?.url} label={name} className="wide" />
-      {!fullDetail && (
-        <section className="place-detail-section">
-          <Overview introduction={place.introduction} preview />
-        </section>
-      )}
 
       {fullDetail && (
         <>
-          {(audioUrl || script.data || script.error) && (
-            <GuideLine
-              key={audioUrl || 'device-voice'}
-              audioUrl={audioUrl}
-              text={script.data?.content || place.introduction.summary}
-            />
-          )}
           <Link className="primary place-related-link" to={`${path}/related`}>
             {t('관련 이야기 계속보기', 'Continue the story')}
           </Link>
@@ -327,11 +363,7 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
               <>
                 <section className="place-detail-section">
                   <Overview introduction={place.introduction} />
-                  {place.categories.length > 0 && (
-                    <div className="plain-tags">
-                      {place.categories.map((category) => <span key={category.category_id}>#{category.name}</span>)}
-                    </div>
-                  )}
+                  {!showTagsUnderTitle && categoryTags}
                 </section>
                 <section className="place-detail-section">
                   <h2>{t('운영 정보', 'Visiting information')}</h2>
@@ -343,7 +375,6 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
           <div id="place-guide" role="tabpanel" aria-labelledby="place-guide-tab" tabIndex={0} hidden={tab !== 'guide'}>
             {tab === 'guide' && (
               <section className="place-detail-section">
-                <h2>{name}</h2>
                 {script.data?.content ? (
                   <p className="quote place-transcript">{script.data.content}</p>
                 ) : script.error || script.data ? (
@@ -357,7 +388,7 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
           <div id="place-route" role="tabpanel" aria-labelledby="place-route-tab" tabIndex={0} hidden={tab !== 'route'}>
             {tab === 'route' && (
               <>
-                <section className="place-detail-section"><PlaceDirections place={place} /></section>
+                <PlaceDirections place={place} />
                 <section className="place-detail-section">
                   <h2>{t('혼잡도', 'Crowd level')}</h2>
                   {crowd.data ? <Crowd crowd={crowd.data} /> : crowd.error ? <p>{failed}</p> : loading}

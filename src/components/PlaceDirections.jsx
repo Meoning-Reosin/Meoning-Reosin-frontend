@@ -41,8 +41,8 @@ export default function PlaceDirections({ place }) {
   const mapApps = MAP_PROVIDERS.filter(({ key }) => data?.map_links?.[key])
 
   return (
-    <section className="sw-directions" aria-labelledby="directionsTitle">
-      <h3 id="directionsTitle">{t('가는 길', 'Getting there')}</h3>
+    <section className="place-detail-section sw-directions" aria-labelledby="directionsTitle">
+      <h2 id="directionsTitle">{t('가는 길', 'Getting there')}</h2>
       {!coords && (
         <>
           <p className="small">
