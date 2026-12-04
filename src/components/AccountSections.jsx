@@ -41,8 +41,8 @@ function DeleteAccountDialog({ onDone, onClose }) {
       <h2 id="accountDeleteTitle">{t('계정을 탈퇴할까요?', 'Delete your account?')}</h2>
       <p>
         {t(
-          'ㅇㅋㅋ-Walk Creator Crew 계정과 프로필, 일정, 찜이 삭제돼요.',
-          'Your ㅇㅋㅋ-Walk Creator Crew account, profile, walks, and favorites will be deleted.',
+          '계정과 프로필, 일정, 찜이 삭제됩니다.',
+          'Your account, profile, walks, and favorites will be deleted.',
         )}
       </p>
       <label className="sw-check">
@@ -97,8 +97,8 @@ export default function AccountSections({ showProfileLink = false }) {
       <section className="account-section">
         <h2>{t('계정 관리', 'Account management')}</h2>
         <div className="account-details">
-          {(!user || user.provider === 'email') && (
-            <button type="button" className="listbutton" disabled={!user || signingOut} onClick={() => navigate('/account/password')}>
+          {user?.provider === 'email' && (
+            <button type="button" className="listbutton" disabled={signingOut} onClick={() => navigate('/account/password')}>
               <span>{t('비밀번호 변경', 'Change password')}</span><span aria-hidden="true">›</span>
             </button>
           )}
