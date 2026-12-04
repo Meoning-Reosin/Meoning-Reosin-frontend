@@ -21,7 +21,6 @@ function WalkRow({ walk, deleting, onDelete }) {
   const dates = startDate && endDate ? `${startDate} ~ ${endDate}` : startDate || endDate
   const context = [
     walk.my_role === 'owner' ? t('내 일정', 'My walk') : t('초대받은 일정', 'Invited walk'),
-    dates,
     walk.member_count > 1 && t(`함께 ${walk.member_count}명`, `${walk.member_count} people`),
     walk.is_public && t('공개 중', 'Public'),
   ].filter(Boolean).join(' · ')
@@ -32,7 +31,7 @@ function WalkRow({ walk, deleting, onDelete }) {
         <strong>{walk.title}</strong>
         <span className="small">{context}</span>
         <span className="small">
-          {t(`${walk.item_count}곳`, `${walk.item_count} stops`)} <span aria-hidden="true">›</span>
+          {dates && `${dates} · `}{t(`${walk.item_count}곳`, `${walk.item_count} stops`)} <span aria-hidden="true">›</span>
         </span>
       </Link>
       {walk.my_role === 'owner' && (
