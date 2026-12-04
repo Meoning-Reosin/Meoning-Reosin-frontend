@@ -47,14 +47,14 @@ export function nextAfterLocation() {
   return '/privacy-consent'
 }
 
-/** 첫 진입을 끝내고 홈으로. '다시 보지 않기'를 안 골랐으면 홈에서 온보딩(S03~S05)을 띄운다. */
+/** 첫 진입을 끝내고 홈으로. '다시 보지 않기'를 안 골랐으면 홈에서 온보딩을 띄운다. */
 export function finishEntry() {
   markEntryDone()
   if (!local.get('skip_tutorial', false)) session.set('coach_pending', true)
   return '/'
 }
 
-// --- 온보딩 (S03~S05): 홈 위에 뜨는 3단계 안내 ---
+// --- 온보딩: 홈 진입 후 표시하는 기능 안내 ---
 export const coachPending = () => session.get('coach_pending', false)
 
 /** 설정의 '온보딩 다시 보기': 홈에 가면 다시 뜬다. */

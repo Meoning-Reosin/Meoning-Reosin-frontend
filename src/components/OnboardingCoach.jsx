@@ -1,39 +1,43 @@
-/**
- * S03~S05 온보딩: 홈 화면 위에 어둡게 덮고, 기능 하나씩 동그랗게 비추며 설명한다.
- *   1단계 촬영 버튼 → 2단계 검색창 → 3단계 내 일정
- * 프로토타입 mountCoach/layoutCoach 를 옮겼다. 그동안 뒤의 화면(#screen)은 누를 수 없게 막는다.
- */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { BRAND_LOGO } from './Header.jsx'
+import Icon from './icons.jsx'
 
 const STEPS = [
   {
-    target: 'tab-cam', // S03 하단 메뉴 '촬영'
-    ko: '사진으로 장소 찾기',
-    en: 'Find a place by photo',
+    id: 'camera',
+    image: '/assets/onboarding/camera.webp',
+    title: ['사진으로 장소를 찾아요', 'Find places with a photo'],
     copy: [
-      '가운데 촬영 버튼을 눌러보세요. 장소를 찍거나 앨범에서 사진을 골라 해설을 찾아요.',
-      'Use Capture in the middle to take or pick a photo and find its audio guide.',
+      ['눈앞의 문화재를 찍어보세요.', 'Take a photo of the landmark in front of you.'],
+      ['사진 속 장소의 이름과 해설을 확인할 수 있어요.', 'See its name and find its audio guide.'],
     ],
   },
   {
-    target: 'swSearch', // S04 홈 검색창
-    ko: '장소를 찾아 해설 듣기',
-    en: 'Find a place and listen',
+    id: 'map',
+    image: '/assets/onboarding/map.webp',
+    title: ['지도에서 명소를 둘러봐요', 'Explore landmarks on the map'],
     copy: [
-      '검색창에 장소 이름을 입력하세요. 장소 상세에서 해설을 듣고 관련 이야기를 이어 볼 수 있어요.',
-      'Search by name. Open a place to listen to its guide and find related stories.',
+      ['지도에서 핀을 눌러 장소를 확인해요.', 'Tap a pin to see the place.'],
+      ['마음에 드는 명소는 찜해두세요.', 'Save the landmarks you want to visit.'],
     ],
   },
   {
-    target: 'tab-plan', // S05 하단 메뉴 '내 일정'
-    ko: '함께 걷는 일정 만들기',
-    en: 'Plan a walk together',
+    id: 'audio',
+    image: '/assets/onboarding/audio.webp',
+    title: ['걸으면서 해설을 들어요', 'Listen to stories as you walk'],
     copy: [
-      '내 일정에서 동행자와 짠 코스, 대화, 함께 찜한 장소를 확인하세요.',
-      'Open My walks to find shared routes, conversations, and favorites.',
+      ['장소 상세에서 재생 버튼을 눌러요.', 'Tap play on the place details page.'],
+      ['눈앞의 장소에 담긴 이야기를 들을 수 있어요.', 'Hear the story behind the place you are visiting.'],
+    ],
+  },
+  {
+    id: 'plan',
+    image: '/assets/onboarding/plan.webp',
+    title: ['나만의 여행 일정을 만들어요', 'Plan your own walks'],
+    copy: [
+      ['찜한 장소를 골라 내 코스에 담아요.', 'Add your saved places to a walk.'],
+      ['동행자를 초대해 함께 걸을 수 있어요.', 'Invite your companions to explore together.'],
     ],
   },
 ]
@@ -42,86 +46,70 @@ export default function OnboardingCoach({ onFinish }) {
   const { t } = useLanguage()
   const [step, setStep] = useState(0)
   const [skip, setSkip] = useState(false)
-  const spotRef = useRef(null)
   const dialogRef = useRef(null)
+  const titleRef = useRef(null)
   const current = STEPS[step]
   const last = step === STEPS.length - 1
 
-  // 뒤 화면 막기
   useEffect(() => {
-    const screen = document.getElementById('screen')
-    window.scrollTo(0, 0)
-    screen.inert = true
-    return () => {
-      screen.inert = false
-    }
+    const dialog = dialogRef.current
+    dialog.showModal()
+    return () => dialog.close()
   }, [])
 
-  // 비출 대상의 위치에 맞춰 동그라미와 설명 창 놓기
-  useLayoutEffect(() => {
-    function layout() {
-      const target = document.getElementById(current.target)
-      const spot = spotRef.current
-      const dialog = dialogRef.current
-      if (!target || !spot || !dialog) return
-      const camera = target.querySelector('.cam-tab')
-      const rect = (camera || target).getBoundingClientRect()
-      const xBleed = camera ? 7 : 4
-      const yBleed = camera ? 7 : 8
-      const left = Math.max(1, rect.left - xBleed)
-      const top = Math.max(1, rect.top - yBleed)
-      const right = Math.min(innerWidth - 1, rect.right + xBleed)
-      const bottom = Math.min(innerHeight - 1, rect.bottom + yBleed)
-      spot.classList.toggle('is-camera', Boolean(camera))
-      Object.assign(spot.style, {
-        left: left + 'px',
-        top: top + 'px',
-        width: right - left + 'px',
-        height: bottom - top + 'px',
-      })
-      const below = bottom + 10
-      dialog.style.top =
-        (below + dialog.offsetHeight + 10 < innerHeight ? below : Math.max(12, top - dialog.offsetHeight - 10)) + 'px'
-    }
-    layout()
-    dialogRef.current?.querySelector('.primary')?.focus({ preventScroll: true })
-    window.addEventListener('resize', layout)
-    return () => window.removeEventListener('resize', layout)
-  }, [current.target])
+  useEffect(() => {
+    dialogRef.current.scrollTop = 0
+    titleRef.current.focus({ preventScroll: true })
+  }, [step])
 
   const finish = () => onFinish(skip)
 
   return createPortal(
-    <div className="coach-layer">
-      <div ref={spotRef} className="coach-spot" aria-hidden="true"></div>
-      <div ref={dialogRef} className="coach-dialog" role="dialog" aria-modal="true" aria-labelledby="coachTitle">
-        <div className="coach-mark">
-          <img src={BRAND_LOGO} alt="ㅇㅋㅋ-Walk Creator Crew" />
-          <div className="coach-progress" role="img" aria-label={`${t('온보딩', 'Tutorial')} ${step + 1} / ${STEPS.length}`}>
-            {STEPS.map((item, index) => (
-              <span
-                key={item.target}
-                className={`coach-step ${index === step ? 'active' : index < step ? 'complete' : ''}`}
-              ></span>
-            ))}
-          </div>
-        </div>
-        <h2 id="coachTitle">{t(current.ko, current.en)}</h2>
-        <p>{t(...current.copy)}</p>
-        <button className="primary" onClick={() => (last ? finish() : setStep(step + 1))}>
-          {last
-            ? t('ㅇㅋㅋ-Walk Creator Crew 시작하기', 'Start ㅇㅋㅋ-Walk Creator Crew')
-            : t('다음 기능 살펴보기', 'Continue tutorial')}
-        </button>
-        <div className="coach-actions">
-          <label>
-            <input type="checkbox" checked={skip} onChange={(event) => setSkip(event.target.checked)} />{' '}
-            {t('다시 보지 않기', 'Do not show again')}
-          </label>
-          <button onClick={finish}>{t('건너뛰기', 'Skip')}</button>
+    <dialog
+      ref={dialogRef}
+      className="coach-dialog"
+      aria-labelledby="coachTitle"
+      aria-describedby="coachDescription"
+      onCancel={(event) => {
+        event.preventDefault()
+        finish()
+      }}
+    >
+      <div className="coach-visual" data-step={current.id}>
+        <header className="coach-header">
+          <button type="button" aria-label={t('이전 단계', 'Previous step')} hidden={step === 0} onClick={() => setStep(step - 1)}>
+            <Icon name="back" />
+          </button>
+          <span className="coach-brand" lang="en">WALK CREATOR CREW</span>
+          <button type="button" aria-label={t('온보딩 건너뛰기', 'Skip tutorial')} onClick={finish}>
+            <Icon name="close" />
+          </button>
+        </header>
+        <div className="coach-preview">
+          {STEPS.map(({ id, image }) => (
+            <img key={id} src={image} width="680" height="1053" alt="" hidden={id !== current.id} />
+          ))}
         </div>
       </div>
-    </div>,
+      <div className="coach-body">
+        <h2 id="coachTitle" ref={titleRef} tabIndex={-1}>{t(...current.title)}</h2>
+        <p id="coachDescription">
+          {current.copy.map((line) => <span key={line[0]}>{t(...line)}</span>)}
+        </p>
+        <div className="coach-options">
+          <div className="coach-progress" role="img" aria-label={t(`전체 ${STEPS.length}단계 중 ${step + 1}단계`, `Step ${step + 1} of ${STEPS.length}`)}>
+            {STEPS.map(({ id }, index) => <span key={id} className={index === step ? 'active' : undefined} />)}
+          </div>
+          <label>
+            <input type="checkbox" checked={skip} onChange={(event) => setSkip(event.target.checked)} />
+            {t('다시 보지 않기', 'Do not show again')}
+          </label>
+        </div>
+        <button className="coach-next" data-final={last} type="button" onClick={() => (last ? finish() : setStep(step + 1))}>
+          {last ? t('시작하기', 'Get started') : t('다음', 'Next')}
+        </button>
+      </div>
+    </dialog>,
     document.body,
   )
 }
