@@ -7,12 +7,14 @@ import Icon from '../components/icons.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
 
+const MENU_TITLE = 'Menu'
+
 const GROUPS = [
   {
     title: 'Language',
     icon: 'globe',
     items: [
-      { title: ['언어 선택', 'Language selection'], to: '/language' },
+      { title: ['언어', 'Language'], to: '/language' },
     ],
   },
   {
@@ -21,7 +23,6 @@ const GROUPS = [
     items: [
       { title: ['내 여행 일정', 'My walks'], to: '/itineraries' },
       { title: ['내 찜 목록', 'My favorites'], to: '/favorites' },
-      { title: ['내 재생목록', 'My playlist'], to: '/playlist' },
     ],
   },
   {
@@ -30,7 +31,7 @@ const GROUPS = [
     items: [
       { title: ['인기 여행 코스', 'Popular routes'], to: '/courses' },
       { title: ['이용자 추천 코스', 'Community walks'], to: '/community' },
-      { title: ['축제 행사', 'Festivals and events'], to: '/events' },
+      { title: ['축제 행사 소식', 'Festival and event news'], to: '/events' },
     ],
   },
   {
@@ -91,7 +92,7 @@ function CategoryList({ onOpenChat, onClose }) {
   }
 
   return (
-    <nav className="sw-category-list" aria-label={t('카테고리', 'Categories')}>
+    <nav className="sw-category-list" aria-label={MENU_TITLE}>
       {GROUPS.map(({ title, icon, items }) => (
         <section key={title} className="sw-category-group">
           <h2 lang="en">
@@ -164,8 +165,8 @@ export function CategoryPanel({ onOpenChat }) {
       }}
     >
       <header className="sw-category-bar">
-        <h1 id="category-title">{t('카테고리', 'Categories')}</h1>
-        <button type="button" onClick={close} aria-label={t('카테고리 닫기', 'Close categories')}>
+        <h1 id="category-title">{MENU_TITLE}</h1>
+        <button type="button" onClick={close} aria-label={t('메뉴 닫기', 'Close menu')}>
           <Icon name="close" />
         </button>
       </header>
@@ -175,12 +176,11 @@ export function CategoryPanel({ onOpenChat }) {
 }
 
 export default function Menu() {
-  const { t } = useLanguage()
   const openChat = useOutletContext()
 
   return (
     <div className="sw-category-page">
-      <Header title={t('카테고리', 'Categories')} home />
+      <Header title={MENU_TITLE} home />
       <CategoryList onOpenChat={openChat} />
     </div>
   )
