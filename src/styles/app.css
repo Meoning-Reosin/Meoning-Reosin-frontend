@@ -299,9 +299,43 @@ html:has(.sw-category-panel[open]) {
 .capture-controls{display:grid;grid-template-columns:1fr 62px 1fr;align-items:center;gap:12px}
 .capture-controls .shutter:disabled{opacity:.45}
 .capture-camera-options{display:grid;gap:8px;justify-items:center}
+.recognition-failed > h1 {
+  margin: 0 0 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.recognition-failed .recognition-nearby-title {
+  margin: 0 0 3px;
+  color: var(--soft);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
 .recognition-failed a{text-decoration:none}
-.recognition-failed .places-list-entry{border-bottom:1px solid var(--line)}
 .recognition-failed .photo-fallback span{display:none}
+.recognition-map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding-inline: 7px;
+  border-radius: 8px;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.recognition-map-link svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.recognition-map-link:is(:hover, :focus-visible) { background: var(--line); }
 .sw-check{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
 .sw-check input,.sw-toggle input{accent-color:var(--green);width:18px;height:18px;flex:none}
 .sw-segments{display:grid;grid-template-columns:1fr 1fr;margin:11px 0 18px;border-bottom:1px solid var(--line)}

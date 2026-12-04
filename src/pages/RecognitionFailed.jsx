@@ -4,6 +4,7 @@ import { listPlaces } from '../api/places.js'
 import { selectCandidate } from '../api/recognitions.js'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
+import Icon from '../components/icons.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { photoAccessAgreed } from '../lib/capture.js'
 import { formatMeters } from '../lib/format.js'
@@ -13,14 +14,25 @@ import usePhotoPicker from '../lib/usePhotoPicker.js'
 function PlaceRow({ place, onClick }) {
   const { t } = useLanguage()
   const name = t(place.name, place.name_en)
+  const mapParams = new URLSearchParams({ focus: place.place_id })
   return (
-    <Link className="places-search-result places-list-entry" to={`/places/${place.place_id}`} onClick={onClick}>
-      <Photo src={place.thumbnail_url} label={name} />
-      <span>
-        <strong>{name}</strong>
-        <small>{formatMeters(place.distance_m) || place.area || t('이 장소 보기', 'View this place')}</small>
-      </span>
-    </Link>
+    <div className="places-search-row">
+      <Link className="places-search-result places-list-entry" to={`/places/${place.place_id}`} onClick={onClick}>
+        <Photo src={place.thumbnail_url} label={name} />
+        <span>
+          <strong>{name}</strong>
+          <small>{formatMeters(place.distance_m) || place.area || t('이 장소 보기', 'View this place')}</small>
+        </span>
+      </Link>
+      <Link
+        className="recognition-map-link"
+        to={`/places?${mapParams}`}
+        aria-label={t(`${name} 지도 보기`, `View ${name} on the map`)}
+      >
+        <Icon name="pin" />
+        {t('지도 보기', 'Map')}
+      </Link>
+    </div>
   )
 }
 
@@ -71,7 +83,7 @@ export default function RecognitionFailed() {
         <h1>{t('장소를 찾지 못했어요.', 'We couldn’t recognize this place.')}</h1>
 
         <section aria-labelledby="nearby-places-title">
-          <h2 id="nearby-places-title">{t('내 근처 장소', 'Places near me')}</h2>
+          <h2 id="nearby-places-title" className="recognition-nearby-title">{t('내 근처 장소', 'Places near me')}</h2>
           {nearbyMessage && <p role="status">{nearbyMessage}</p>}
           {places.map((place) => (
             <PlaceRow key={place.place_id} place={place} onClick={() => reportSelection(place.place_id)} />
@@ -87,12 +99,6 @@ export default function RecognitionFailed() {
           </section>
         )}
 
-        <p>
-          {t(
-            '현판과 건물 전체가 보이게 다시 찍으면 더 잘 찾아요.',
-            'Try again with the sign and the whole building in the frame.',
-          )}
-        </p>
         {recognizing && <p role="status">{t('사진 속 장소를 찾고 있어요…', 'Looking for the place in your photo…')}</p>}
         <Link className="primary" to="/capture" replace>
           {t('다시 찍기', 'Retake photo')}
