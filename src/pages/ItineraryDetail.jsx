@@ -304,7 +304,7 @@ function Plan({ itineraryId, initiallyOpen }) {
         </div>
       )}
 
-      {mapOpen && hasItems && <ItineraryMap itineraryId={itineraryId} items={detail.items} />}
+      {mapOpen && hasItems && <ItineraryMap items={detail.items} />}
 
       {hasItems ? (
         <RouteStops
