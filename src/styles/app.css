@@ -2800,3 +2800,73 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .credits-section li + li {
   margin-top: 5px;
 }
+
+.itinerary-calendar {
+  margin-block: 0 16px;
+  padding: 10px 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.itinerary-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.itinerary-calendar-header h2 { margin: 0; font-size: 18px; }
+.itinerary-calendar-header button { min-width: 44px; min-height: 44px; font-size: 23px; color: var(--app-accent); }
+.itinerary-calendar-weekdays,
+.itinerary-calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+
+.itinerary-calendar-weekdays { font-size: 12px; font-weight: 600; color: var(--soft); }
+.itinerary-calendar-week { min-height: 46px; padding-block: 4px; border-bottom: 1px solid var(--line); }
+.itinerary-calendar-week:last-child { border-bottom: 0; }
+.itinerary-calendar-day { grid-row: 1; font-size: 13px; }
+.itinerary-calendar-event {
+  margin: 2px 2px 0;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--app-accent);
+  color: white;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.itinerary-calendar-weekdays > :first-child,
+.itinerary-calendar-day:first-child { color: #b12836; }
+.itinerary-calendar-weekdays > :last-child,
+.itinerary-calendar-day:nth-child(7) { color: #245ba8; }
+.itinerary-walk-title,
+.itinerary-calendar-event { display: flex; align-items: center; gap: 5px; }
+.itinerary-number {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 19px;
+  min-height: 19px;
+  padding-inline: 3px;
+  border-radius: 5px;
+  background: #e9edf5;
+  color: var(--app-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.itinerary-calendar-event .itinerary-number {
+  min-width: 14px;
+  min-height: 14px;
+  padding-inline: 2px;
+  background: #ffffff2d;
+  color: white;
+  font-size: 10px;
+}
+.itinerary-calendar-event-title { overflow: hidden; text-overflow: ellipsis; }

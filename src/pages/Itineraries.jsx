@@ -4,6 +4,7 @@ import { createItinerary, listItineraries } from '../api/itineraries.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
+import ItineraryCalendar from '../components/ItineraryCalendar.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { itineraryEndDateKey, validEndDate } from '../lib/itineraryDates.js'
@@ -13,11 +14,8 @@ import useDeleteItinerary from '../lib/useDeleteItinerary.jsx'
 import useTextPrompt from '../lib/useTextPrompt.jsx'
 import { SavedPlaces } from './Favorites.jsx'
 
-function WalkRow({ walk, deleting, onDelete }) {
+function WalkRow({ walk, number, startDate, endDate, deleting, onDelete }) {
   const { t } = useLanguage()
-  const { user } = useAuth()
-  const startDate = walk.travel_date
-  const endDate = validEndDate(startDate, local.get(itineraryEndDateKey(user.id, walk.itinerary_id), ''))
   const dates = startDate && endDate ? `${startDate} ~ ${endDate}` : startDate || endDate
   const context = [
     walk.my_role === 'owner' ? t('내 일정', 'My walk') : t('초대받은 일정', 'Invited walk'),
@@ -28,7 +26,10 @@ function WalkRow({ walk, deleting, onDelete }) {
   return (
     <li>
       <Link className="sw-plan-item" to={`/itineraries/${walk.itinerary_id}`}>
-        <strong>{walk.title}</strong>
+        <span className="itinerary-walk-title">
+          <span className="itinerary-number">{number}</span>
+          <strong>{walk.title}</strong>
+        </span>
         <span className="small">{context}</span>
         <span className="small">
           {dates && `${dates} · `}{t(`${walk.item_count}곳`, `${walk.item_count} stops`)} <span aria-hidden="true">›</span>
@@ -101,8 +102,23 @@ function WalkList() {
 
   if (state.key !== key) return <p className="small">{t('불러오는 중…', 'Loading…')}</p>
 
+  const walks = state.items.map((walk, index) => ({
+    walk,
+    number: index + 1,
+    startDate: walk.travel_date,
+    endDate: validEndDate(walk.travel_date, local.get(itineraryEndDateKey(user.id, walk.itinerary_id), '')),
+  }))
+  const periods = walks.filter(({ startDate, endDate }) => startDate || endDate).map(({ walk, number, startDate, endDate }) => ({
+    number,
+    id: walk.itinerary_id,
+    title: walk.title,
+    start: startDate || endDate,
+    end: endDate || startDate,
+  }))
+
   return (
     <>
+      {!state.error && <ItineraryCalendar periods={periods} />}
       <div className="itinerary-list-actions">
         <button type="button" className="primary" onClick={newWalk}>
           {t('일정 추가하기', 'Add itinerary')}
@@ -112,11 +128,11 @@ function WalkList() {
         <p role="status">{t('일정을 불러오지 못했어요.', 'Could not load your walks.')}</p>
       ) : (
         <section className="itinerary-group" aria-labelledby="saved-walks-title">
-          <h2 id="saved-walks-title">{t('저장한 일정', 'Saved walks')}</h2>
+          <h2 id="saved-walks-title">{t('일정 목록', 'Itinerary list')}</h2>
           {state.items.length ? (
             <ul className="itinerary-walk-list">
-              {state.items.map((walk) => (
-                <WalkRow key={walk.itinerary_id} walk={walk} deleting={deleting} onDelete={removeWalk} />
+              {walks.map(({ walk, number, startDate, endDate }) => (
+                <WalkRow key={walk.itinerary_id} walk={walk} number={number} startDate={startDate} endDate={endDate} deleting={deleting} onDelete={removeWalk} />
               ))}
             </ul>
           ) : (
