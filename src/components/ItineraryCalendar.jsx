@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { getKoreanPublicHoliday } from '../lib/koreanPublicHolidays.js'
 
 const WEEKDAYS = [['일', 'Sun'], ['월', 'Mon'], ['화', 'Tue'], ['수', 'Wed'], ['목', 'Thu'], ['금', 'Fri'], ['토', 'Sat']]
 const VISIBLE_EVENTS = 2
@@ -15,18 +16,24 @@ const pad = (number) => String(number).padStart(2, '0')
 
 export default function ItineraryCalendar({ periods }) {
   const { lang, t } = useLanguage()
-  const [month, setMonth] = useState(() => {
-    const now = new Date()
-    return new Date(now.getFullYear(), now.getMonth(), 1)
-  })
+  const [today] = useState(() => new Date())
+  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
   const [expandedDate, setExpandedDate] = useState(null)
-  const orderedPeriods = [...periods].sort((a, b) => a.start.localeCompare(b.start))
+  const orderedPeriods = [...periods].sort((a, b) => a.number - b.number)
+  const topRowPeriods = []
+  const lowerRowIds = new Set()
+  for (const period of orderedPeriods) {
+    const overlapsTopRow = topRowPeriods.some(({ start, end }) => period.start <= end && period.end >= start)
+    if (overlapsTopRow) lowerRowIds.add(period.id)
+    else topRowPeriods.push(period)
+  }
   const year = month.getFullYear()
   const monthIndex = month.getMonth()
   const offset = month.getDay()
   const dayCount = new Date(year, monthIndex + 1, 0).getDate()
   const rowCount = Math.ceil((offset + dayCount) / 7)
   const locale = lang === 'en' ? 'en-US' : 'ko-KR'
+  const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`
   const monthLabel = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }).format(month)
 
   const selectedEvents = expandedDate
@@ -60,10 +67,14 @@ export default function ItineraryCalendar({ periods }) {
         const dayEvents = dates.map((date) => date
           ? orderedPeriods.filter(({ start, end }) => date >= start && date <= end)
           : [])
+        const selectedColumn = expandedDate ? dates.indexOf(expandedDate) : -1
         const segments = Array.from({ length: VISIBLE_EVENTS }, (_, lane) => {
           const entries = []
           dayEvents.forEach((events, column) => {
-            const event = events.length > VISIBLE_EVENTS && lane > 0 ? undefined : events[lane]
+            const singleLowerRow = events.length === 1 && lowerRowIds.has(events[0].id)
+            const event = singleLowerRow
+              ? (lane === 1 ? events[0] : undefined)
+              : (events.length > VISIBLE_EVENTS && lane === 1 ? undefined : events[lane])
             if (!event) return
             const previous = entries.at(-1)
             if (previous?.id === event.id && previous.last === column - 1) previous.last = column
@@ -73,20 +84,32 @@ export default function ItineraryCalendar({ periods }) {
         }).flat()
         return (
           <div className="itinerary-calendar-week" key={week}>
-            {dates.map((date, column) => (
-              <span className="itinerary-calendar-day" key={column}>
-                {date && (
-                  <button
-                    type="button"
-                    aria-label={date}
-                    aria-expanded={expandedDate === date}
-                    onClick={() => setExpandedDate((previous) => previous === date ? null : date)}
-                  >
-                    <time dateTime={date}>{firstDay + column}</time>
-                  </button>
-                )}
-              </span>
-            ))}
+            {dates.map((date, column) => {
+              const holiday = getKoreanPublicHoliday(date)
+              return (
+                <span className="itinerary-calendar-day" key={column} data-holiday={Boolean(holiday) || undefined}>
+                  {date && (
+                    <button
+                      type="button"
+                      aria-label={holiday ? `${date} ${holiday}` : date}
+                      title={holiday}
+                      aria-expanded={expandedDate === date}
+                      onClick={() => setExpandedDate((previous) => previous === date ? null : date)}
+                    >
+                      <time dateTime={date} aria-current={date === todayKey ? 'date' : undefined}>{firstDay + column}</time>
+                      {holiday && <span className="itinerary-calendar-holiday">{holiday}</span>}
+                    </button>
+                  )}
+                </span>
+              )
+            })}
+            {selectedColumn >= 0 && (
+              <span
+                className="itinerary-calendar-selected-cell"
+                style={{ gridColumn: selectedColumn + 1 }}
+                aria-hidden="true"
+              />
+            )}
             {segments.map(({ id, number, title, lane, first, last }) => {
               const [backgroundColor, color] = EVENT_COLORS[(number - 1) % EVENT_COLORS.length]
               return (
@@ -125,7 +148,7 @@ export default function ItineraryCalendar({ periods }) {
       {expandedDate && (
         <section className="itinerary-calendar-day-view" aria-labelledby="itinerary-calendar-selected-date">
           <div className="itinerary-calendar-day-heading">
-            <h3 id="itinerary-calendar-selected-date">{selectedLabel}</h3>
+            <h3 id="itinerary-calendar-selected-date">{selectedLabel}{getKoreanPublicHoliday(expandedDate) && ` · ${getKoreanPublicHoliday(expandedDate)}`}</h3>
             <button type="button" onClick={() => setExpandedDate(null)}>{t('접기', 'Collapse')}</button>
           </div>
           {selectedEvents.length ? (

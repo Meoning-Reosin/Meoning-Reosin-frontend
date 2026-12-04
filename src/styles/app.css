@@ -2831,7 +2831,7 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 }
 
 .itinerary-calendar-weekdays { padding-bottom: 3px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--soft); }
-.itinerary-calendar-week { grid-template-rows: 16px 13px 13px; padding-block: 1px; border-bottom: 1px solid var(--line); }
+.itinerary-calendar-week { grid-template-rows: 26px 13px 13px; padding-block: 1px; border-bottom: 1px solid var(--line); }
 .itinerary-calendar-week:last-child { border-bottom-color: transparent; }
 .itinerary-calendar-day { grid-row: 1; font-size: 13px; }
 .itinerary-calendar-event {
@@ -2893,6 +2893,7 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .itinerary-calendar-more[aria-expanded='true'] { background: #e9edf5; }
 .itinerary-calendar-day button {
   display: inline-grid;
+  grid-template-rows: 14px 11px;
   min-width: 24px;
   height: 100%;
   padding: 0;
@@ -2919,4 +2920,39 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .itinerary-calendar-extra .itinerary-number {
   background: var(--itinerary-event-tint);
   color: var(--itinerary-event-accent);
+}
+
+.itinerary-calendar-day[data-holiday="true"] { color: #b12836; }
+
+.itinerary-calendar-day[data-holiday] button { width: 100%; min-width: 0; }
+.itinerary-calendar-holiday {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+  line-height: 11px;
+}
+.itinerary-calendar-selected-cell {
+  grid-row: 1 / 4;
+  margin-inline: 1px;
+  border-radius: 5px;
+  background: #e9edf5;
+  pointer-events: none;
+  z-index: 0;
+}
+.itinerary-calendar-day,
+.itinerary-calendar-event,
+.itinerary-calendar-more { z-index: 1; }
+.itinerary-calendar-day button[aria-expanded='true'] { background: transparent; }
+.itinerary-calendar-day time[aria-current='date'] {
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 15px;
+  padding-inline: 1px;
+  border-radius: 50%;
+  background: var(--app-accent);
+  color: white;
+  line-height: 1;
 }
