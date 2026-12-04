@@ -1,11 +1,12 @@
 /**
  * 일정의 장소 순서 목록 (프로토타입 routeList). 번호 · 장소 줄 · 다음 장소까지 도보 시간.
  *   <RouteStops items={detail.items} actions={(item, index) => <button>...</button>} />
- * edit는 순서 변경과 삭제를, actions는 화면별 버튼을, renderLeg는 다음 구간을 표시한다.
+ * edit는 순서 변경과 삭제를, actions는 화면별 버튼을 표시한다.
  */
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import Photo from './Photo.jsx'
+import RouteLeg from './RouteLeg.jsx'
 
 function StopEditButtons({ edit, item, first, last }) {
   const { t } = useLanguage()
@@ -24,7 +25,7 @@ function StopEditButtons({ edit, item, first, last }) {
   )
 }
 
-export default function RouteStops({ items, actions, renderLeg, edit }) {
+export default function RouteStops({ items, actions, edit }) {
   const { t } = useLanguage()
   const navigate = useNavigate()
 
@@ -51,14 +52,7 @@ export default function RouteStops({ items, actions, renderLeg, edit }) {
                 <StopEditButtons edit={edit} item={item} first={index === 0} last={!next} />
               ) : actions ? actions(item, index) : <span>›</span>}
             </div>
-            {next && renderLeg ? renderLeg(index) : next?.walk_minutes_from_previous != null && (
-              <p className="sw-eta">
-                {t(
-                  `다음 장소까지 도보 약 ${next.walk_minutes_from_previous}분 · 추정`,
-                  `About ${next.walk_minutes_from_previous} min on foot · estimate`,
-                )}
-              </p>
-            )}
+            {next && <RouteLeg from={item} to={next} />}
           </li>
         )
       })}

@@ -11,7 +11,6 @@ import Account from './pages/Account.jsx'
 import Capture from './pages/Capture.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
 import CourseDetail from './pages/CourseDetail.jsx'
-import Conversations from './pages/Conversations.jsx'
 import Courses from './pages/Courses.jsx'
 import Credits from './pages/Credits.jsx'
 import Events from './pages/Events.jsx'
@@ -44,7 +43,6 @@ import Search from './pages/Search.jsx'
 import Settings from './pages/Settings.jsx'
 import Signup from './pages/Signup.jsx'
 import Suwon from './pages/Suwon.jsx'
-import WalkChatPage from './pages/WalkChatPage.jsx'
 import Notifications from './pages/Notifications.jsx'
 
 /** 첫 진입을 마친 뒤에만 홈을 보여 준다. */
@@ -91,13 +89,13 @@ export default function App() {
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/favorites/walks" element={<PublicCourses saved />} />
 
-          {/* 일정 상세와 동선, 초대, 대화, 알림 */}
+          {/* 일정 상세와 동선, 초대, 알림 */}
           <Route path="/itineraries/:itineraryId" element={<ItineraryDetail />} />
           <Route path="/itineraries/:itineraryId/route" element={<ItineraryDetail initiallyOpen />} />
           <Route path="/itineraries/:itineraryId/journey" element={<Journey />} />
-          <Route path="/itineraries/:itineraryId/chat" element={<WalkChatPage />} />
+          <Route path="/itineraries/:itineraryId/chat" element={<Navigate to=".." relative="path" replace />} />
           <Route path="/invites/:token" element={<Invite />} />
-          <Route path="/conversations" element={<Conversations />} />
+          <Route path="/conversations" element={<Navigate to="/itineraries" replace />} />
           <Route path="/notifications" element={<Notifications />} />
 
           {COMING_SOON.map(([path, title]) => (

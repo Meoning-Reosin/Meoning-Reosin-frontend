@@ -1,74 +1,146 @@
-/**
- * 추천 코스 목록(/courses). 홈에서 전체 보기로 오면 공개 코스도 함께 표시한다.
- */
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { listCourses } from '../api/places.js'
+import { Link, useSearchParams } from 'react-router-dom'
+import { listCourseFeed } from '../api/courseFeed.js'
+import { listCategories } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
+import CourseFeedMeta, { CourseFeedLink } from '../components/CourseFeedMeta.jsx'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { loadDiscoverCourses } from '../lib/discoverCourses.js'
+
+const PAGE_SIZE = 20
+const TYPES = {
+  all: ['전체', 'All'],
+  curated: ['추천 코스', 'Curated walks'],
+  public: ['공개 코스', 'Public walks'],
+}
+const SORTS = {
+  popular: ['인기순', 'Popular'],
+  walk_time: ['이동 시간 짧은 순', 'Shortest walk time'],
+  distance: ['거리 짧은 순', 'Shortest distance'],
+  latest: ['최신 공개 순', 'Recently published'],
+}
+
+function positiveInteger(value, fallback) {
+  const number = Number(value)
+  return Number.isSafeInteger(number) && number > 0 ? number : fallback
+}
 
 export default function Courses() {
   const { lang, t } = useLanguage()
-  const navigate = useNavigate()
-  const [search] = useSearchParams()
   const { user } = useAuth()
-  const discover = search.get('view') === 'all'
-  const key = discover ? `all|${lang}|${user?.id ?? ''}` : lang
-  const [state, setState] = useState({ key: null, items: [], error: null, partial: false })
+  const [search, setSearch] = useSearchParams()
+  const allCourses = search.get('view') === 'all'
+  const selectedType = search.get('type')
+  const selectedSort = search.get('sort')
+  const defaultType = allCourses ? 'all' : 'curated'
+  const type = allCourses && Object.hasOwn(TYPES, selectedType) ? selectedType : defaultType
+  const sort = allCourses && Object.hasOwn(SORTS, selectedSort) ? selectedSort : 'popular'
+  const categoryId = allCourses ? positiveInteger(search.get('category_id'), undefined) : undefined
+  const page = positiveInteger(search.get('page'), 1)
+  const key = `${type}|${sort}|${categoryId}|${page}|${lang}|${user?.id}`
+  const [state, setState] = useState({ key: null, data: null, error: false })
+  const [categories, setCategories] = useState({ lang: null, items: [] })
 
   useEffect(() => {
     let cancelled = false
-    const load = discover ? loadDiscoverCourses : () => listCourses({ size: 100 })
-    load()
-      .then(({ items, partial }) => !cancelled && setState({ key, items: items ?? [], error: null, partial }))
-      .catch((error) => !cancelled && setState({ key, items: [], error, partial: false }))
+    listCourseFeed({ type, sort, category_id: categoryId, page, size: PAGE_SIZE })
+      .then((data) => !cancelled && setState({ key, data, error: false }))
+      .catch(() => !cancelled && setState({ key, data: null, error: true }))
     return () => {
       cancelled = true
     }
-  }, [discover, key])
+  }, [type, sort, categoryId, page, key])
+
+  useEffect(() => {
+    if (!allCourses || categories.lang === lang) return
+    let cancelled = false
+    listCategories()
+      .then(({ items }) => !cancelled && setCategories({ lang, items }))
+      .catch(() => !cancelled && setCategories({ lang, items: [] }))
+    return () => {
+      cancelled = true
+    }
+  }, [allCourses, categories.lang, lang])
+
+  function setFilter(name, value) {
+    const next = new URLSearchParams(search)
+    next.delete('page')
+    if (value) next.set(name, value)
+    else next.delete(name)
+    setSearch(next)
+  }
+
+  function setPage(value) {
+    const next = new URLSearchParams(search)
+    if (value > 1) next.set('page', value)
+    else next.delete('page')
+    setSearch(next)
+  }
 
   const ready = state.key === key
-  const pageTitle = discover ? t('여행 코스 둘러보기', 'Explore walks') : t('추천 여행 코스', 'Curated walks')
-  const total = String(state.items.length).padStart(2, '0')
+  const data = ready ? state.data : null
+  const title = allCourses ? t('전체코스', 'All walks') : t('추천 여행 코스', 'Curated walks')
 
   return (
     <>
-      <Header title={pageTitle} />
+      <Header title={title} />
       <main className="pad bottomspace">
-        {!discover && <div className="eyebrow">CURATED JOURNEYS</div>}
-        <h1>{pageTitle}</h1>
-        {!ready && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
+        <h1>{title}</h1>
+        <nav className="tabs course-feed-tabs" aria-label={t('코스 목록', 'Walk listings')}>
+          <Link to="/courses?view=all" aria-current={allCourses ? 'page' : undefined}>{t('전체코스', 'All walks')}</Link>
+          <Link to="/courses" aria-current={allCourses ? undefined : 'page'}>{t('추천 코스', 'Curated walks')}</Link>
+        </nav>
+        {allCourses && (
+          <div className="course-feed-filters">
+            <label>
+              {t('코스 종류', 'Walk type')}
+              <select value={type} onChange={(event) => setFilter('type', event.target.value === 'all' ? '' : event.target.value)}>
+                {Object.entries(TYPES).map(([value, label]) => <option key={value} value={value}>{t(...label)}</option>)}
+              </select>
+            </label>
+            <label>
+              {t('정렬', 'Sort')}
+              <select value={sort} onChange={(event) => setFilter('sort', event.target.value === 'popular' ? '' : event.target.value)}>
+                {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{t(...label)}</option>)}
+              </select>
+            </label>
+            <label>
+              {t('주제', 'Category')}
+              <select value={categoryId ?? ''} onChange={(event) => setFilter('category_id', event.target.value)}>
+                <option value="">{t('전체 주제', 'All categories')}</option>
+                {categories.lang === lang && categories.items.map((category) => (
+                  <option key={category.category_id} value={category.category_id}>{t(category.name, category.name_en)}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
+        {!ready && <p className="small" role="status">{t('불러오는 중…', 'Loading…')}</p>}
         {ready && state.error && <p>{t('목록을 불러오지 못했어요.', 'Could not load the list.')}</p>}
-        {ready && state.partial && <p className="small">{t('일부 코스 목록을 불러오지 못했어요.', 'Some walks could not be loaded.')}</p>}
-        {ready && !state.error && !state.items.length && <p>{t('표시할 여행 코스가 없어요.', 'No walks to show.')}</p>}
-        {ready && state.items.map((course, index) => {
-          const number = String(index + 1).padStart(2, '0')
-          const publicCourse = course.source === 'public'
-          const title = publicCourse ? course.title : t(course.title, course.title_en)
-          const subtitle = publicCourse ? t('공개 코스', 'Public walk') : course.subtitle
-          const href = course.href ?? `/courses/${course.course_id}`
-          return (
-            <button key={course.key ?? course.course_id} className="journal-entry" onClick={() => navigate(href)}>
-              <div className="journal-photo">
-                <Photo src={course.thumbnail_url} label={title} />
-                {!discover && <span className="journal-num">{number}</span>}
-              </div>
-              <div className="journal-caption">
-                {!discover && <span className="eyebrow">JOURNEY {number} / {total}</span>}
-                <h3>{title}</h3>
-                <p>
-                  {subtitle && `${subtitle} · `}{course.place_count}
-                  {t('곳', ' stops')} · {course.total_minutes}
-                  {t('분', ' min')}
-                </p>
-                <span className="journal-arrow">↗</span>
-              </div>
+        {data?.items.length === 0 && <p>{t('표시할 여행 코스가 없어요.', 'No walks to show.')}</p>}
+        {data?.items.map((course) => (
+          <CourseFeedLink key={`${course.type}:${course.course_id}`} course={course} className="journal-entry course-feed-entry">
+            <div className="journal-photo">
+              <Photo src={course.thumbnail_url} label={course.title} />
+            </div>
+            <div className="journal-caption">
+              <h3>{course.title}</h3>
+              <CourseFeedMeta course={course} showPlaces />
+              <span className="journal-arrow">↗</span>
+            </div>
+          </CourseFeedLink>
+        ))}
+        {data && (page > 1 || page * data.size < data.total) && (
+          <div className="row course-feed-pagination">
+            <button type="button" className="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              {t('이전', 'Previous')}
             </button>
-          )
-        })}
+            <button type="button" className="outline" disabled={page * data.size >= data.total} onClick={() => setPage(page + 1)}>
+              {t('다음', 'Next')}
+            </button>
+          </div>
+        )}
       </main>
     </>
   )

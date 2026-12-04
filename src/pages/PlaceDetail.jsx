@@ -131,23 +131,21 @@ const CROWD_LABELS = {
 function Crowd({ crowd }) {
   const { t } = useLanguage()
   const label = crowd.level_code && CROWD_LABELS[crowd.level_code]
+  if (!crowd.is_available || !label) {
+    return <p role="status">{t('혼잡도 정보 없음', 'No crowd information')}</p>
+  }
+
   return (
     <>
       <div className="crowd-report" aria-live="polite" data-level={crowd.level || undefined}>
-        {label ? (
-          <>
-            <h3>
-              {t('지금', 'Now')} <span className="crowd-level">{t(...label)}</span>
-            </h3>
-            {crowd.message && <p>{crowd.message}</p>}
-            <p className="small">
-              {t(`${crowd.area_name} 지역 기준`, `Area: ${crowd.area_name}`)}
-              {crowd.updated_at && ` · ${formatTime(crowd.updated_at)} ${t('측정', '')}`}
-            </p>
-          </>
-        ) : (
-          <p>{t('지금은 혼잡도를 받아 오지 못했어요. 잠시 뒤 다시 확인해 주세요.', 'Crowd data is unavailable right now. Please check again later.')}</p>
-        )}
+        <h3>
+          {t('지금', 'Now')} <span className="crowd-level">{t(...label)}</span>
+        </h3>
+        {crowd.message && <p>{crowd.message}</p>}
+        <p className="small">
+          {t(`${crowd.area_name} 지역 기준`, `Area: ${crowd.area_name}`)}
+          {crowd.updated_at && ` · ${formatTime(crowd.updated_at)} ${t('측정', '')}`}
+        </p>
         <p className="small">
           {t(
             '서울시 데이터는 장소가 아니라 주변 지역 단위예요.',
@@ -176,81 +174,81 @@ export default function PlaceDetail() {
   const { t } = useLanguage()
   const { placeId } = useParams()
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab')
-  const showGuide = tab === 'guide' || tab === '3'
+  const requestedTab = params.get('tab')
+  const tab = requestedTab === '3' ? 'guide' : PLACE_TABS.find(({ id }) => id === requestedTab)?.id ?? 'info'
 
-  function selectTab(guide) {
+  function selectTab(selected) {
     const next = new URLSearchParams(params)
-    if (guide) next.set('tab', 'guide')
-    else next.delete('tab')
+    if (selected === 'info') next.delete('tab')
+    else next.set('tab', selected)
     setParams(next, { replace: true })
   }
 
   return (
     <>
       <Header title={t('장소 상세', 'Place details')} />
-      <PlaceDetailContent placeId={placeId} showGuide={showGuide} onTabChange={selectTab} />
+      <PlaceDetailContent placeId={placeId} tab={tab} onTabChange={selectTab} />
     </>
   )
 }
 
-function DetailTabs({ showGuide, onTabChange }) {
+const PLACE_TABS = [
+  { id: 'info', label: ['명소 정보', 'Place information'] },
+  { id: 'guide', label: ['해설', 'Audio guide'] },
+  { id: 'route', label: ['경로', 'Directions'] },
+]
+
+function DetailTabs({ tab, onTabChange }) {
   const { t } = useLanguage()
 
   function moveFocus(event) {
+    const current = PLACE_TABS.findIndex(({ id }) => id === tab)
+    const count = PLACE_TABS.length
     const target = {
-      ArrowLeft: !showGuide,
-      ArrowRight: !showGuide,
-      Home: false,
-      End: true,
+      ArrowLeft: (current - 1 + count) % count,
+      ArrowRight: (current + 1) % count,
+      Home: 0,
+      End: count - 1,
     }[event.key]
     if (target === undefined) return
 
     event.preventDefault()
-    onTabChange(target)
-    event.currentTarget.querySelectorAll('button')[target ? 1 : 0].focus()
+    onTabChange(PLACE_TABS[target].id)
+    event.currentTarget.querySelectorAll('button')[target].focus()
   }
 
   return (
     <div className="places-detail-tabs" role="tablist" aria-label={t('명소 상세', 'Place details')} onKeyDown={moveFocus}>
-      <button
-        type="button"
-        role="tab"
-        id="place-info-tab"
-        aria-controls="place-info"
-        aria-selected={!showGuide}
-        tabIndex={showGuide ? -1 : 0}
-        onClick={() => onTabChange(false)}
-      >
-        {t('명소 정보', 'Place information')}
-      </button>
-      <button
-        type="button"
-        role="tab"
-        id="place-guide-tab"
-        aria-controls="place-guide"
-        aria-selected={showGuide}
-        tabIndex={showGuide ? 0 : -1}
-        onClick={() => onTabChange(true)}
-      >
-        {t('해설', 'Audio guide')}
-      </button>
+      {PLACE_TABS.map(({ id, label }) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          id={`place-${id}-tab`}
+          aria-controls={`place-${id}`}
+          aria-selected={tab === id}
+          tabIndex={tab === id ? 0 : -1}
+          onClick={() => onTabChange(id)}
+        >
+          {t(...label)}
+        </button>
+      ))}
     </div>
   )
 }
 
-export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, previewReturnTo, onBookmarkChange }) {
+export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, previewReturnTo, onBookmarkChange }) {
   const { t, lang } = useLanguage()
   const { user, requireLogin } = useAuth()
   const [picking, setPicking] = useState(false)
   const path = `/places/${placeId}`
-  const returnTo = previewReturnTo ?? (showGuide ? path + '?tab=guide' : path)
+  const returnTo = previewReturnTo ?? (tab === 'info' ? path : `${path}?tab=${tab}`)
   const fullDetail = !previewReturnTo
 
   const detail = useLazy(() => getPlace(placeId), true, [placeId, lang, user?.id ?? 'guest'])
   const bookmark = useBookmark(detail.data, { next: returnTo, onChange: onBookmarkChange })
-  const operating = useLazy(() => getOperatingInfo(placeId), fullDetail && !showGuide, [placeId, lang])
-  const crowd = useLazy(() => getCongestion(placeId), fullDetail && !showGuide, [placeId, lang])
+  const operating = useLazy(() => getOperatingInfo(placeId), fullDetail && tab === 'info', [placeId, lang])
+  const crowd = useLazy(() => getCongestion(placeId), fullDetail && tab === 'route', [placeId, lang])
   const script = useLazy(() => getScript(placeId), fullDetail, [placeId, lang])
   const place = detail.data
   const failed = t('정보를 불러오지 못했어요.', 'Could not load the information.')
@@ -323,13 +321,12 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
           <Link className="primary place-related-link" to={`${path}/related`}>
             {t('관련 이야기 계속보기', 'Continue the story')}
           </Link>
-          <DetailTabs showGuide={showGuide} onTabChange={onTabChange} />
-          <div id="place-info" role="tabpanel" aria-labelledby="place-info-tab" tabIndex={0} hidden={showGuide}>
-            {!showGuide && (
+          <DetailTabs tab={tab} onTabChange={onTabChange} />
+          <div id="place-info" role="tabpanel" aria-labelledby="place-info-tab" tabIndex={0} hidden={tab !== 'info'}>
+            {tab === 'info' && (
               <>
                 <section className="place-detail-section">
                   <Overview introduction={place.introduction} />
-                  <PlaceDirections place={place} />
                   {place.categories.length > 0 && (
                     <div className="plain-tags">
                       {place.categories.map((category) => <span key={category.category_id}>#{category.name}</span>)}
@@ -340,15 +337,11 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
                   <h2>{t('운영 정보', 'Visiting information')}</h2>
                   {operating.data ? <OperatingInfo info={operating.data} /> : operating.error ? <p>{failed}</p> : loading}
                 </section>
-                <section className="place-detail-section">
-                  <h2>{t('혼잡도', 'Crowd level')}</h2>
-                  {crowd.data ? <Crowd crowd={crowd.data} /> : crowd.error ? <p>{failed}</p> : loading}
-                </section>
               </>
             )}
           </div>
-          <div id="place-guide" role="tabpanel" aria-labelledby="place-guide-tab" tabIndex={0} hidden={!showGuide}>
-            {showGuide && (
+          <div id="place-guide" role="tabpanel" aria-labelledby="place-guide-tab" tabIndex={0} hidden={tab !== 'guide'}>
+            {tab === 'guide' && (
               <section className="place-detail-section">
                 <h2>{name}</h2>
                 {script.data?.content ? (
@@ -359,6 +352,17 @@ export function PlaceDetailContent({ placeId, showGuide = false, onTabChange, pr
                   </a>
                 ) : loading}
               </section>
+            )}
+          </div>
+          <div id="place-route" role="tabpanel" aria-labelledby="place-route-tab" tabIndex={0} hidden={tab !== 'route'}>
+            {tab === 'route' && (
+              <>
+                <section className="place-detail-section"><PlaceDirections place={place} /></section>
+                <section className="place-detail-section">
+                  <h2>{t('혼잡도', 'Crowd level')}</h2>
+                  {crowd.data ? <Crowd crowd={crowd.data} /> : crowd.error ? <p>{failed}</p> : loading}
+                </section>
+              </>
             )}
           </div>
         </>
