@@ -210,18 +210,14 @@ function StoryBanner({ places }) {
   )
 }
 
-function SectionHead({ id, title, to, externalHref }) {
+function SectionHead({ id, title, to, linkLabel }) {
   const { t } = useLanguage()
   return (
     <div className="s25-home-section-head">
       <h2 id={id}>{title}</h2>
-      {externalHref ? (
-        <a href={externalHref} target="_blank" rel="noopener noreferrer">
-          {t('행사 더 보기', 'Event calendar')} <Icon name="arrow" />
-        </a>
-      ) : (
-        <Link to={to}>{t('전체 보기', 'See all')} <Icon name="arrow" /></Link>
-      )}
+      <Link to={to}>
+        {linkLabel ?? t('전체 보기', 'See all')} <Icon name="arrow" />
+      </Link>
     </div>
   )
 }
@@ -395,8 +391,9 @@ export default function Home() {
         <section className="s25-home-section s25-home-events" aria-labelledby="home-events-title">
           <SectionHead
             id="home-events-title"
-            title={t('서울 축제·행사', 'Seoul festivals and events')}
-            externalHref={CULTURE_CALENDAR_URL}
+            title={t('축제 행사 소식', 'Festival and event news')}
+            to="/events"
+            linkLabel={t('더보기', 'See more')}
           />
           {events.length > 0 ? (
             <CardRail onMore={() => navigate('/events')}>
