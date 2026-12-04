@@ -1,32 +1,65 @@
-/**
- * 사진을 고르면 미리보기(S10-A)로 넘어가는 공통 동작. 촬영 안내·카메라·실패 화면에서 쓴다.
- *   const { pickFromGallery, pickWithCameraApp, acceptPhoto } = usePhotoPicker()
- */
+/** 촬영과 갤러리 선택은 같은 인식 요청과 결과 화면을 사용한다. */
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { recognize } from '../api/recognitions.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { MAX_IMAGE_MB, openPhotoPicker, setCapturedPhoto } from './capture.js'
+import { isImageFile, MAX_IMAGE_MB, openPhotoPicker } from './capture.js'
 import notify from './notify.js'
 
-export default function usePhotoPicker() {
+export default function usePhotoPicker(coords) {
   const navigate = useNavigate()
   const { t } = useLanguage()
+  const [recognizing, setRecognizing] = useState(false)
+  const phase = useRef('idle')
 
-  function acceptPhoto(file, source) {
-    setCapturedPhoto(file, source)
-    navigate('/capture/review')
+  useEffect(() => {
+    phase.current = 'idle'
+    return () => {
+      phase.current = 'closed'
+    }
+  }, [])
+
+  async function acceptPhoto(file) {
+    if (phase.current !== 'idle') return
+    if (!isImageFile(file)) {
+      notify(t('이미지 파일을 선택해 주세요.', 'Please choose an image.'))
+      return
+    }
+    if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+      notify(t(`이미지 용량은 ${MAX_IMAGE_MB}MB 이하여야 해요.`, `Image must be ${MAX_IMAGE_MB}MB or smaller.`))
+      return
+    }
+
+    phase.current = 'pending'
+    setRecognizing(true)
+    try {
+      const result = await recognize(file, coords ?? {})
+      if (phase.current !== 'pending') return
+      if (result?.status === 'matched' && result.place_id != null) {
+        navigate(`/places/${result.place_id}?tab=guide`, { replace: true })
+      } else {
+        navigate('/capture/failed', { replace: true, state: { recognition: result } })
+      }
+    } catch (error) {
+      if (phase.current === 'pending') {
+        notify(error.message || t('사진을 보내지 못했어요. 다시 시도해 주세요.', 'Could not send the photo. Try again.'))
+      }
+    } finally {
+      if (phase.current === 'pending') {
+        phase.current = 'idle'
+        setRecognizing(false)
+      }
+    }
   }
 
-  function onError(reason) {
-    notify(
-      reason === 'size'
-        ? t(`이미지 용량은 ${MAX_IMAGE_MB}MB 이하여야 해요.`, `Image must be ${MAX_IMAGE_MB}MB or smaller.`)
-        : t('이미지 파일을 선택해 주세요.', 'Please choose an image.'),
-    )
+  function pickPhoto(camera) {
+    if (phase.current === 'idle') openPhotoPicker({ camera, onPick: acceptPhoto })
   }
 
   return {
     acceptPhoto,
-    pickFromGallery: () => openPhotoPicker({ onPick: (file) => acceptPhoto(file, 'gallery'), onError }),
-    pickWithCameraApp: () => openPhotoPicker({ camera: true, onPick: (file) => acceptPhoto(file, 'camera'), onError }),
+    recognizing,
+    pickFromGallery: () => pickPhoto(false),
+    pickWithCameraApp: () => pickPhoto(true),
   }
 }

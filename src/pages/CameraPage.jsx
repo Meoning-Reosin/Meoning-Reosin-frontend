@@ -1,58 +1,66 @@
 /**
- * S09 사진 촬영 (화면 안 카메라). 주소: /capture/camera
- * 컴퓨터처럼 카메라 앱을 바로 못 여는 기기에서 쓴다. 셔터를 누르면 지금 화면을 사진으로 찍어 미리보기(S10-A)로.
- * 사진 접근 동의(S09-A)를 안 했으면 /capture 로 돌려보낸다.
+ * 촬영 탭의 화면 안 카메라. 셔터로 찍거나 갤러리에서 고르면 장소 인식을 시작한다.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { photoAccessAgreed } from '../lib/capture.js'
 import notify from '../lib/notify.js'
+import useCurrentPosition from '../lib/useCurrentPosition.js'
 import usePhotoPicker from '../lib/usePhotoPicker.js'
 
 export default function CameraPage() {
   const { t } = useLanguage()
-  const { acceptPhoto, pickFromGallery } = usePhotoPicker()
+  const { coords } = useCurrentPosition()
+  const { acceptPhoto, pickFromGallery, pickWithCameraApp, recognizing } = usePhotoPicker(coords)
   const videoRef = useRef(null)
-  const streamRef = useRef(null)
-  const [status, setStatus] = useState('starting') // starting | live | unavailable | denied
+  const canStream = Boolean(window.isSecureContext && navigator.mediaDevices?.getUserMedia)
+  const [status, setStatus] = useState(canStream ? 'starting' : 'unavailable')
+  const [attempt, setAttempt] = useState(0)
+  const [encoding, setEncoding] = useState(false)
+  const busy = encoding || recognizing
+  const canUseDeviceCamera = status !== 'live' && window.matchMedia('(pointer: coarse)').matches
 
-  const stop = () => {
-    streamRef.current?.getTracks().forEach((track) => track.stop())
-    streamRef.current = null
+  useEffect(() => {
+    if (!canStream) return
+    const video = videoRef.current
+    let cancelled = false
+    let stream
+
+    async function start() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        })
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop())
+          return
+        }
+        video.srcObject = stream
+        await video.play()
+        if (!cancelled) setStatus('live')
+      } catch {
+        stream?.getTracks().forEach((track) => track.stop())
+        if (!cancelled) setStatus('denied')
+      }
+    }
+
+    start()
+    return () => {
+      cancelled = true
+      stream?.getTracks().forEach((track) => track.stop())
+      video.srcObject = null
+    }
+  }, [attempt, canStream])
+
+  function retryCamera() {
+    setStatus('starting')
+    setAttempt((value) => value + 1)
   }
 
-  const start = useCallback(async () => {
-    if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
-      setStatus('unavailable')
-      return
-    }
-    setStatus('starting')
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } },
-        audio: false,
-      })
-      stop()
-      streamRef.current = stream
-      videoRef.current.srcObject = stream
-      await videoRef.current.play().catch(() => {})
-      setStatus('live')
-    } catch {
-      setStatus('denied')
-    }
-  }, [])
-
-  // 들어오면 카메라를 켜고, 나가면 끈다.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    start()
-    return stop
-  }, [start])
-
   function shoot() {
+    if (busy) return
     const video = videoRef.current
     if (status !== 'live' || !video?.videoWidth) {
       notify(t('카메라 준비 중입니다.', 'Camera is starting.'))
@@ -61,13 +69,21 @@ export default function CameraPage() {
     const canvas = document.createElement('canvas')
     canvas.width = video.videoWidth
     canvas.height = video.videoHeight
-    canvas.getContext('2d').drawImage(video, 0, 0)
-    canvas.toBlob((blob) => blob && acceptPhoto(blob, 'camera'), 'image/jpeg', 0.85)
+    const context = canvas.getContext('2d')
+    if (!context) {
+      notify(t('사진을 찍지 못했어요. 다시 시도해 주세요.', 'Could not take a photo. Try again.'))
+      return
+    }
+    context.drawImage(video, 0, 0)
+    setEncoding(true)
+    canvas.toBlob((blob) => {
+      setEncoding(false)
+      if (blob) acceptPhoto(blob)
+      else notify(t('사진을 찍지 못했어요. 다시 시도해 주세요.', 'Could not take a photo. Try again.'))
+    }, 'image/jpeg', 0.85)
   }
 
-  if (!photoAccessAgreed()) return <Navigate to="/capture" replace />
-
-  const message = {
+  const cameraMessage = {
     starting: t('카메라를 켜는 중이에요…', 'Starting the camera…'),
     live: t('구조물이 화면 안에 들어오도록 촬영', 'Keep the landmark inside the frame'),
     unavailable: t('카메라는 HTTPS 또는 localhost 환경에서 사용할 수 있어요.', 'The camera only works over a secure (HTTPS) connection.'),
@@ -76,6 +92,7 @@ export default function CameraPage() {
       'Camera unavailable or permission denied. Use the gallery or check browser settings.',
     ),
   }[status]
+  const message = busy ? t('사진 속 장소를 찾고 있어요…', 'Looking for the place in your photo…') : cameraMessage
 
   return (
     <>
@@ -84,13 +101,26 @@ export default function CameraPage() {
         <video ref={videoRef} autoPlay playsInline muted hidden={status !== 'live'} />
         {status !== 'live' && <Photo label={t('카메라 미리보기', 'Camera preview')} />}
         <div className="frame"></div>
-        <span className="camtext">{message}</span>
+        <span className="camtext" role="status">{message}</span>
       </div>
-      <div className="pad center">
-        <div className="row">
-          <button onClick={pickFromGallery}>{t('갤러리', 'Library')}</button>
-          <button aria-label={t('사진 촬영', 'Take photo')} className="shutter" onClick={shoot}></button>
-          <button onClick={start}>{t('카메라 연결', 'Turn on camera')}</button>
+      <div className="pad center bottomspace">
+        <div className="capture-controls">
+          <button type="button" onClick={pickFromGallery} disabled={busy}>{t('갤러리', 'Library')}</button>
+          <button
+            type="button"
+            aria-label={t('사진 촬영', 'Take photo')}
+            className="shutter"
+            onClick={shoot}
+            disabled={status !== 'live' || busy}
+          />
+          <div className="capture-camera-options">
+            {canUseDeviceCamera && (
+              <button type="button" onClick={pickWithCameraApp} disabled={busy}>{t('기기 카메라', 'Device camera')}</button>
+            )}
+            {status === 'denied' && (
+              <button type="button" onClick={retryCamera} disabled={busy}>{t('카메라 다시 연결', 'Reconnect camera')}</button>
+            )}
+          </div>
         </div>
         <p className="small">
           {t(
