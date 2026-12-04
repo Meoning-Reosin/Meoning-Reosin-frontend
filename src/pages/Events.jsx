@@ -1,5 +1,5 @@
 /**
- * S07-E 서울 행사 소식. 카드를 누르면 서울문화포털 공식 안내가 새 창으로 열린다.
+ * S07-E 축제 행사 소식. 카드를 누르면 서울문화포털 공식 안내가 새 창으로 열린다.
  * 데이터: GET /events (서울시 문화행사 정보). 못 받으면 앱에 넣어 둔 기본 행사.
  */
 import EventMeta from '../components/EventMeta.jsx'
@@ -11,7 +11,7 @@ import useEvents from '../lib/useEvents.js'
 export default function Events() {
   const { t } = useLanguage()
   const { events } = useEvents()
-  const title = t('서울 행사 소식', 'Seoul events')
+  const title = t('축제 행사 소식', 'Festival and event news')
 
   return (
     <>

@@ -391,9 +391,9 @@ export default function Home() {
         <section className="s25-home-section s25-home-events" aria-labelledby="home-events-title">
           <SectionHead
             id="home-events-title"
-            title={t('축제 행사', 'Festivals and events')}
+            title={t('축제 행사 소식', 'Festival and event news')}
             to="/events"
-            linkLabel={t('행사 더 보기', 'See more events')}
+            linkLabel={t('더보기', 'See more')}
           />
           {events.length > 0 ? (
             <CardRail onMore={() => navigate('/events')}>
