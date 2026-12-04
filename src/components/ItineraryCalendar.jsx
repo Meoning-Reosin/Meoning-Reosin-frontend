@@ -5,6 +5,7 @@ import { getKoreanPublicHoliday } from '../lib/koreanPublicHolidays.js'
 
 const WEEKDAYS = [['일', 'Sun'], ['월', 'Mon'], ['화', 'Tue'], ['수', 'Wed'], ['목', 'Thu'], ['금', 'Fri'], ['토', 'Sat']]
 const VISIBLE_EVENTS = 2
+const HOLIDAY_COLORS = ['#f8e4e7', '#921f32']
 const EVENT_COLORS = [
   ['#e1eaf9', '#244676'],
   ['#e0eee4', '#305c43'],
@@ -36,9 +37,15 @@ export default function ItineraryCalendar({ periods }) {
   const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`
   const monthLabel = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }).format(month)
 
-  const selectedEvents = expandedDate
-    ? orderedPeriods.filter(({ start, end }) => expandedDate >= start && expandedDate <= end)
-    : []
+  function eventsForDate(date) {
+    if (!date) return []
+    const events = orderedPeriods.filter(({ start, end }) => date >= start && date <= end)
+    const holiday = getKoreanPublicHoliday(date)
+    if (holiday) events.push({ id: `holiday-${date}`, title: holiday, holiday: true })
+    return events
+  }
+
+  const selectedEvents = eventsForDate(expandedDate)
   const selectedLabel = expandedDate && new Intl.DateTimeFormat(locale, {
     month: 'long', day: 'numeric', weekday: 'long',
   }).format(new Date(`${expandedDate}T12:00:00`))
@@ -64,10 +71,7 @@ export default function ItineraryCalendar({ periods }) {
           const day = firstDay + column
           return day >= 1 && day <= dayCount ? `${year}-${pad(monthIndex + 1)}-${pad(day)}` : null
         })
-        const dayEvents = dates.map((date) => date
-          ? orderedPeriods.filter(({ start, end }) => date >= start && date <= end)
-          : [])
-        const selectedColumn = expandedDate ? dates.indexOf(expandedDate) : -1
+        const dayEvents = dates.map(eventsForDate)
         const segments = Array.from({ length: VISIBLE_EVENTS }, (_, lane) => {
           const entries = []
           dayEvents.forEach((events, column) => {
@@ -92,6 +96,7 @@ export default function ItineraryCalendar({ periods }) {
                   key={column}
                   style={{ gridColumn: column + 1 }}
                   data-holiday={Boolean(holiday) || undefined}
+                  data-selected={Boolean(date && expandedDate === date) || undefined}
                 >
                   {date && (
                     <button
@@ -102,28 +107,28 @@ export default function ItineraryCalendar({ periods }) {
                       onClick={() => setExpandedDate((previous) => previous === date ? null : date)}
                     >
                       <time dateTime={date} aria-current={date === todayKey ? 'date' : undefined}>{firstDay + column}</time>
-                      {holiday && <span className="itinerary-calendar-holiday">{holiday}</span>}
                     </button>
                   )}
                 </span>
               )
             })}
-            {selectedColumn >= 0 && (
-              <span
-                className="itinerary-calendar-selected-cell"
-                style={{ gridColumn: selectedColumn + 1 }}
-                aria-hidden="true"
-              />
-            )}
-            {segments.map(({ id, number, title, lane, first, last }) => {
-              const [backgroundColor, color] = EVENT_COLORS[(number - 1) % EVENT_COLORS.length]
+            {segments.map(({ id, number, title, holiday, lane, first, last }) => {
+              const [backgroundColor, color] = holiday ? HOLIDAY_COLORS : EVENT_COLORS[(number - 1) % EVENT_COLORS.length]
+              const style = { gridColumn: `${first + 1} / ${last + 2}`, gridRow: lane + 2, backgroundColor, color }
+              if (holiday) {
+                return (
+                  <span key={id} className="itinerary-calendar-event" title={title} style={style}>
+                    <span className="itinerary-calendar-event-title">{title}</span>
+                  </span>
+                )
+              }
               return (
                 <Link
                   className="itinerary-calendar-event"
                   key={`${id}-${lane}-${first}`}
                   to={`/itineraries/${id}`}
                   title={title}
-                  style={{ gridColumn: `${first + 1} / ${last + 2}`, gridRow: lane + 2, backgroundColor, color }}
+                  style={style}
                 >
                   <span className="itinerary-number">{number}</span>
                   <span className="itinerary-calendar-event-title">{title}</span>
@@ -153,12 +158,13 @@ export default function ItineraryCalendar({ periods }) {
       {expandedDate && (
         <section className="itinerary-calendar-day-view" aria-labelledby="itinerary-calendar-selected-date">
           <div className="itinerary-calendar-day-heading">
-            <h3 id="itinerary-calendar-selected-date">{selectedLabel}{getKoreanPublicHoliday(expandedDate) && ` · ${getKoreanPublicHoliday(expandedDate)}`}</h3>
+            <h3 id="itinerary-calendar-selected-date">{selectedLabel}</h3>
             <button type="button" onClick={() => setExpandedDate(null)}>{t('접기', 'Collapse')}</button>
           </div>
           {selectedEvents.length ? (
             <ul className="itinerary-calendar-extra">
-              {selectedEvents.map(({ id, number, title }) => {
+              {selectedEvents.map(({ id, number, title, holiday }) => {
+                if (holiday) return <li key={id}><span className="itinerary-calendar-holiday-card">{title}</span></li>
                 const [tint, accent] = EVENT_COLORS[(number - 1) % EVENT_COLORS.length]
                 return (
                   <li key={id}>
