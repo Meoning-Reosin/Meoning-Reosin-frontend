@@ -62,7 +62,8 @@ export default function ItineraryCalendar({ periods }) {
                   title={title}
                   style={{ gridColumn: `${first + 1} / ${last + 2}`, gridRow: lane + 2 }}
                 >
-                  {number}. {title}
+                  <span className="itinerary-number">{number}</span>
+                  <span className="itinerary-calendar-event-title">{title}</span>
                 </Link>
               )
             })}

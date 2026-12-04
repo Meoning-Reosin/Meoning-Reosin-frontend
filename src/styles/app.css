@@ -2845,3 +2845,28 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .itinerary-calendar-day:first-child { color: #b12836; }
 .itinerary-calendar-weekdays > :last-child,
 .itinerary-calendar-day:nth-child(7) { color: #245ba8; }
+.itinerary-walk-title,
+.itinerary-calendar-event { display: flex; align-items: center; gap: 5px; }
+.itinerary-number {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 19px;
+  min-height: 19px;
+  padding-inline: 3px;
+  border-radius: 5px;
+  background: #e9edf5;
+  color: var(--app-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.itinerary-calendar-event .itinerary-number {
+  min-width: 14px;
+  min-height: 14px;
+  padding-inline: 2px;
+  background: #ffffff2d;
+  color: white;
+  font-size: 10px;
+}
+.itinerary-calendar-event-title { overflow: hidden; text-overflow: ellipsis; }
