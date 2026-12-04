@@ -158,7 +158,7 @@ export default function Search() {
         </form>
         <Link className="places-photo-search" to="/capture">
           <Icon name="cam" />
-          {t('갤러리에서 장소 찾기', 'Find a place from a photo')}
+          {t('사진으로 장소 찾기', 'Find a place from a photo')}
         </Link>
 
         {params.has('group') && (

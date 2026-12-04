@@ -306,8 +306,46 @@ html:has(.sw-category-panel[open]) {
 .sw-category-account {
   margin-top: 10px;
 }
-.sw-pick{display:grid;gap:10px;margin:20px 0}
-.sw-pick button{display:flex;align-items:center;justify-content:center;gap:12px}
+.capture-controls{display:grid;grid-template-columns:1fr 62px 1fr;align-items:center;gap:12px}
+.capture-controls .shutter:disabled{opacity:.45}
+.capture-camera-options{display:grid;gap:8px;justify-items:center}
+.recognition-failed > h1 {
+  margin: 0 0 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.recognition-failed .recognition-nearby-title {
+  margin: 0 0 3px;
+  color: var(--soft);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.recognition-failed a{text-decoration:none}
+.recognition-failed .photo-fallback span{display:none}
+.recognition-map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding-inline: 7px;
+  border-radius: 8px;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.recognition-map-link svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.recognition-map-link:is(:hover, :focus-visible) { background: var(--line); }
 .sw-check{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:var(--type-label)}
 .sw-check input,.sw-toggle input{accent-color:var(--green);width:18px;height:18px;flex:none}
 .sw-segments{display:grid;grid-template-columns:1fr 1fr;margin:11px 0 18px;border-bottom:1px solid var(--line)}
@@ -690,7 +728,7 @@ html:has(.sw-category-panel[open]) {
 .sw-savers{max-width:75px;text-align:right}
 .sw-route-actions{display:grid;gap:2px;min-width:31px;text-align:center}.sw-route-actions button{padding:0 4px}
 .sw-plan-buttons{flex-wrap:wrap;justify-content:flex-start;gap:7px}
-.sw-profile-icon svg,.sw-pick svg{height:24px;width:24px;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sw-profile-icon svg{height:24px;width:24px;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .profile-actions{display:flex;justify-content:center;gap:6px;align-items:center}
 .sw-bot-log{min-height:0;max-height:300px;overflow:auto}
 .cinema-intro .film-controls.sw-film-top{top:max(13px,env(safe-area-inset-top));bottom:auto;right:14px;left:auto;z-index:5}

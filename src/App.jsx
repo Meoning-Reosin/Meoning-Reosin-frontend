@@ -8,7 +8,6 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import AppShell, { AppScreen } from './components/AppShell.jsx'
 import { entryDone, introPlayed } from './lib/entryFlow.js'
 import Account from './pages/Account.jsx'
-import CameraPage from './pages/CameraPage.jsx'
 import Capture from './pages/Capture.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
 import CourseDetail from './pages/CourseDetail.jsx'
@@ -32,7 +31,6 @@ import ChangePassword from './pages/ChangePassword.jsx'
 import LoginDone from './pages/LoginDone.jsx'
 import Menu from './pages/Menu.jsx'
 import Opening from './pages/Opening.jsx'
-import PhotoReview from './pages/PhotoReview.jsx'
 import PlaceDetail from './pages/PlaceDetail.jsx'
 import Places from './pages/Places.jsx'
 import PrivacyConsent from './pages/PrivacyConsent.jsx'
@@ -88,8 +86,7 @@ export default function App() {
           <Route path="/community/:courseId" element={<PublicCourseDetail />} />
           <Route path="/community/:courseId/route" element={<PublicCourseRoute />} />
 
-          {/* 사진 미리보기, 계정과 저장 목록 */}
-          <Route path="/capture/review" element={<PhotoReview />} />
+          {/* 계정과 저장 목록 */}
           <Route path="/account" element={<Account />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/favorites" element={<Favorites />} />
@@ -126,7 +123,8 @@ export default function App() {
           <Route path="/menu" element={<Menu />} />
           <Route path="/places/:placeId/related/:targetId" element={<Relation />} />
           <Route path="/credits" element={<Credits />} />
-          <Route path="/capture/camera" element={<CameraPage />} />
+          <Route path="/capture/camera" element={<Navigate to="/capture" replace />} />
+          <Route path="/capture/review" element={<Navigate to="/capture" replace />} />
           <Route path="/capture/failed" element={<RecognitionFailed />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
