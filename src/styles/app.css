@@ -2831,7 +2831,7 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 }
 
 .itinerary-calendar-weekdays { padding-bottom: 3px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--soft); }
-.itinerary-calendar-week { grid-template-rows: 26px 13px 13px; padding-block: 1px; border-bottom: 1px solid var(--line); }
+.itinerary-calendar-week { --calendar-day-height: 17px; grid-template-rows: var(--calendar-day-height) 13px 13px; padding-block: 1px; border-bottom: 1px solid var(--line); }
 .itinerary-calendar-week:last-child { border-bottom-color: transparent; }
 .itinerary-calendar-day { grid-row: 1; font-size: 13px; }
 .itinerary-calendar-event {
@@ -2892,12 +2892,13 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 }
 .itinerary-calendar-more[aria-expanded='true'] { background: #e9edf5; }
 .itinerary-calendar-day button {
-  display: inline-grid;
-  grid-template-rows: 14px 11px;
+  display: inline-flex;
+  vertical-align: top;
   min-width: 24px;
-  height: 100%;
+  height: var(--calendar-day-height);
   padding: 0;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
   color: inherit;
   border-radius: 5px;
 }
@@ -2924,24 +2925,13 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 
 .itinerary-calendar-day[data-holiday="true"] { color: #b12836; }
 
-.itinerary-calendar-day[data-holiday] button { width: 100%; min-width: 0; }
-.itinerary-calendar-holiday {
-  width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 9px;
-  line-height: 11px;
-}
-.itinerary-calendar-selected-cell {
+.itinerary-calendar-holiday-card { display: block; padding: 8px 10px; border-radius: 8px; background: #f8e4e7; color: #921f32; }
+.itinerary-calendar-day[data-selected='true'] {
   grid-row: 1 / 4;
-  margin-inline: 1px;
   border-radius: 5px;
   background: #e9edf5;
-  pointer-events: none;
   z-index: 0;
 }
-.itinerary-calendar-day,
 .itinerary-calendar-event,
 .itinerary-calendar-more { z-index: 1; }
 .itinerary-calendar-day button[aria-expanded='true'] { background: transparent; }
