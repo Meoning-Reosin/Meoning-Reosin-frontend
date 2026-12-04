@@ -87,7 +87,12 @@ export default function ItineraryCalendar({ periods }) {
             {dates.map((date, column) => {
               const holiday = getKoreanPublicHoliday(date)
               return (
-                <span className="itinerary-calendar-day" key={column} data-holiday={Boolean(holiday) || undefined}>
+                <span
+                  className="itinerary-calendar-day"
+                  key={column}
+                  style={{ gridColumn: column + 1 }}
+                  data-holiday={Boolean(holiday) || undefined}
+                >
                   {date && (
                     <button
                       type="button"
