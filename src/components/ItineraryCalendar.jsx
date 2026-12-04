@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
 const WEEKDAYS = [['일', 'Sun'], ['월', 'Mon'], ['화', 'Tue'], ['수', 'Wed'], ['목', 'Thu'], ['금', 'Fri'], ['토', 'Sat']]
@@ -29,37 +30,45 @@ export default function ItineraryCalendar({ periods }) {
         <h2 aria-live="polite">{monthLabel}</h2>
         <button type="button" onClick={() => moveMonth(1)} aria-label={t('다음 달', 'Next month')}>›</button>
       </div>
-      <table aria-label={monthLabel}>
-        <thead><tr>{WEEKDAYS.map(([ko, en]) => <th key={en} scope="col">{t(ko, en)}</th>)}</tr></thead>
-        <tbody>
-          {Array.from({ length: rowCount }, (_, week) => (
-            <tr key={week}>
-              {WEEKDAYS.map(([, en], column) => {
-                const day = week * 7 + column - offset + 1
-                if (day < 1 || day > dayCount) return <td key={en} />
-                const date = `${year}-${pad(monthIndex + 1)}-${pad(day)}`
-                const active = periods.filter(({ start, end }) => date >= start && date <= end)
-                const titles = active.map(({ title }) => title)
-                const joinsLeft = column > 0 && day > 1 && active.some(({ start }) => start < date)
-                const joinsRight = column < 6 && day < dayCount && active.some(({ end }) => end > date)
-                return (
-                  <td key={en}>
-                    <time
-                      dateTime={date}
-                      className={active.length ? 'has-walk' : undefined}
-                      data-joins-left={joinsLeft || undefined}
-                      data-joins-right={joinsRight || undefined}
-                      title={titles.join(', ') || undefined}
-                    >
-                      {day}{titles.length > 0 && <span className="itinerary-calendar-a11y"> · {titles.join(', ')}</span>}
-                    </time>
-                  </td>
-                )
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="itinerary-calendar-weekdays" aria-hidden="true">
+        {WEEKDAYS.map(([ko, en]) => <span key={en}>{t(ko, en)}</span>)}
+      </div>
+      {Array.from({ length: rowCount }, (_, week) => {
+        const firstDay = week * 7 - offset + 1
+        const dates = WEEKDAYS.map((_, column) => {
+          const day = firstDay + column
+          return day >= 1 && day <= dayCount ? `${year}-${pad(monthIndex + 1)}-${pad(day)}` : null
+        })
+        const laneEnds = []
+        const segments = periods.flatMap((period) => {
+          const columns = dates.map((date, index) => date && date >= period.start && date <= period.end ? index : -1)
+            .filter((index) => index >= 0)
+          return columns.length ? [{ ...period, first: columns[0], last: columns.at(-1) }] : []
+        }).sort((a, b) => a.first - b.first || b.last - a.last)
+        return (
+          <div className="itinerary-calendar-week" key={week}>
+            {dates.map((date, column) => (
+              <span className="itinerary-calendar-day" key={column}>{date && <time dateTime={date}>{firstDay + column}</time>}</span>
+            ))}
+            {segments.map(({ id, title, first, last }) => {
+              const available = laneEnds.findIndex((end) => end < first)
+              const lane = available === -1 ? laneEnds.length : available
+              laneEnds[lane] = last
+              return (
+                <Link
+                  className="itinerary-calendar-event"
+                  key={id}
+                  to={`/itineraries/${id}`}
+                  title={title}
+                  style={{ gridColumn: `${first + 1} / ${last + 2}`, gridRow: lane + 2 }}
+                >
+                  {title}
+                </Link>
+              )
+            })}
+          </div>
+        )
+      })}
     </section>
   )
 }

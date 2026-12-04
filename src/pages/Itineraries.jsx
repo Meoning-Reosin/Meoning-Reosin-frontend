@@ -105,6 +105,7 @@ function WalkList() {
     endDate: validEndDate(walk.travel_date, local.get(itineraryEndDateKey(user.id, walk.itinerary_id), '')),
   }))
   const periods = walks.filter(({ startDate, endDate }) => startDate || endDate).map(({ walk, startDate, endDate }) => ({
+    id: walk.itinerary_id,
     title: walk.title,
     start: startDate || endDate,
     end: endDate || startDate,

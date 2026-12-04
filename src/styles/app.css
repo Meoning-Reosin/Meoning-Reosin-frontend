@@ -2816,27 +2816,28 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 
 .itinerary-calendar-header h2 { margin: 0; font-size: 18px; }
 .itinerary-calendar-header button { min-width: 44px; min-height: 44px; font-size: 23px; color: var(--app-accent); }
-.itinerary-calendar table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; }
-.itinerary-calendar th { font-size: 12px; font-weight: 600; color: var(--soft); }
-.itinerary-calendar td { height: 38px; }
-.itinerary-calendar time { display: inline-grid; place-items: center; width: 30px; height: 30px; font-size: 14px; }
-.itinerary-calendar .has-walk {
-  --calendar-inset: 4px;
-  position: relative;
-  isolation: isolate;
-  width: 100%;
-  color: white;
-  font-weight: 700;
+.itinerary-calendar-weekdays,
+.itinerary-calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
 }
-.itinerary-calendar .has-walk::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0 var(--calendar-inset);
-  border-radius: 999px;
+
+.itinerary-calendar-weekdays { font-size: 12px; font-weight: 600; color: var(--soft); }
+.itinerary-calendar-week { min-height: 46px; padding-block: 4px; border-bottom: 1px solid var(--line); }
+.itinerary-calendar-week:last-child { border-bottom: 0; }
+.itinerary-calendar-day { grid-row: 1; font-size: 13px; }
+.itinerary-calendar-event {
+  margin: 2px 2px 0;
+  padding: 2px 5px;
+  border-radius: 5px;
   background: var(--app-accent);
-  content: '';
+  color: white;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.itinerary-calendar .has-walk[data-joins-left]::before { left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.itinerary-calendar .has-walk[data-joins-right]::before { right: -1px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.itinerary-calendar td { padding: 0; }
-.itinerary-calendar-a11y { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
