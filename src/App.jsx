@@ -87,7 +87,7 @@ export default function App() {
           <Route path="/account" element={<Account />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/favorites" element={<Favorites />} />
-          <Route path="/favorites/walks" element={<PublicCourses saved />} />
+          <Route path="/favorites/walks" element={<Navigate to="/favorites?section=courses" replace />} />
 
           {/* 일정 상세와 동선, 초대, 알림 */}
           <Route path="/itineraries/:itineraryId" element={<ItineraryDetail />} />

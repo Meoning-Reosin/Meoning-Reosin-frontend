@@ -24,7 +24,7 @@ export default function LocationConsent() {
         () => {},
       )
     }
-    if (fromEntry) navigate(nextAfterLocation(), { state: { entry: true } })
+    if (fromEntry) navigate(nextAfterLocation(), { replace: true, state: { entry: true, appParent: '/location' } })
     else navigate(-1)
   }
 

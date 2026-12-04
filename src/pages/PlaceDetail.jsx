@@ -329,7 +329,8 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
         )}
         {address && <PlaceAddress address={address} />}
         <div className="places-detail-actions">
-          <button type="button" onClick={() => requireLogin(returnTo) && setPicking(true)}>
+          <button type="button" className="itinerary-add-action" onClick={() => requireLogin(returnTo) && setPicking(true)}>
+            <Icon name="calendarPlus" />
             {t('코스에 추가하기', 'Add to a walk')}
           </button>
         </div>

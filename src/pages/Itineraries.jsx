@@ -10,15 +10,16 @@ import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { itineraryEndDateKey, validEndDate } from '../lib/itineraryDates.js'
 import { local } from '../lib/storage.js'
 import notify from '../lib/notify.js'
-import useDeleteItinerary from '../lib/useDeleteItinerary.jsx'
+import useRemoveItinerary from '../lib/useRemoveItinerary.jsx'
 import useTextPrompt from '../lib/useTextPrompt.jsx'
-import { SavedPlaces } from './Favorites.jsx'
+import { SavedFavorites } from './Favorites.jsx'
 
-function WalkRow({ walk, number, startDate, endDate, deleting, onDelete }) {
+function WalkRow({ walk, number, startDate, endDate, removing, onRemove }) {
   const { t } = useLanguage()
+  const isOwner = walk.my_role === 'owner'
   const dates = startDate && endDate ? `${startDate} ~ ${endDate}` : startDate || endDate
   const context = [
-    walk.my_role === 'owner' ? t('내 일정', 'My walk') : t('초대받은 일정', 'Invited walk'),
+    isOwner ? t('내 일정', 'My walk') : t('초대받은 일정', 'Invited walk'),
     walk.member_count > 1 && t(`함께 ${walk.member_count}명`, `${walk.member_count} people`),
     walk.is_public && t('공개 중', 'Public'),
   ].filter(Boolean).join(' · ')
@@ -35,18 +36,18 @@ function WalkRow({ walk, number, startDate, endDate, deleting, onDelete }) {
           </span>
         </span>
       </Link>
-      {walk.my_role === 'owner' && (
-        <button
-          className="itinerary-delete-button icon"
-          type="button"
-          title={t('일정 삭제', 'Delete walk')}
-          aria-label={t(`${walk.title} 삭제`, `Delete ${walk.title}`)}
-          disabled={deleting}
-          onClick={() => onDelete(walk)}
-        >
-          <Icon name="close" />
-        </button>
-      )}
+      <button
+        className="itinerary-remove-button icon"
+        type="button"
+        title={isOwner ? t('일정 삭제', 'Delete walk') : t('일정 나가기', 'Leave walk')}
+        aria-label={isOwner
+          ? t(`${walk.title} 삭제`, `Delete ${walk.title}`)
+          : t(`${walk.title} 나가기`, `Leave ${walk.title}`)}
+        disabled={removing}
+        onClick={() => onRemove(walk)}
+      >
+        <Icon name="close" />
+      </button>
     </li>
   )
 }
@@ -57,8 +58,8 @@ function WalkList() {
   const { user } = useAuth()
   const [state, setState] = useState({ key: null, items: [], error: null })
   const [askText, textDialog] = useTextPrompt()
-  const [deleteWalk, deleteDialog] = useDeleteItinerary()
-  const [deleting, setDeleting] = useState(false)
+  const [removeWalk, removeDialog] = useRemoveItinerary()
+  const [removing, setRemoving] = useState(false)
   const key = String(user.id)
 
   useEffect(() => {
@@ -83,11 +84,11 @@ function WalkList() {
     if (created) navigate(`/itineraries/${created.itinerary_id}`)
   }
 
-  async function removeWalk(walk) {
-    if (deleting) return
-    setDeleting(true)
+  async function removeFromList(walk) {
+    if (removing) return
+    setRemoving(true)
     try {
-      if (await deleteWalk(walk)) {
+      if (await removeWalk(walk)) {
         setState((current) => ({
           ...current,
           items: current.items.filter((item) => item.itinerary_id !== walk.itinerary_id),
@@ -96,7 +97,7 @@ function WalkList() {
     } catch (error) {
       notify(error.message)
     } finally {
-      setDeleting(false)
+      setRemoving(false)
     }
   }
 
@@ -129,7 +130,7 @@ function WalkList() {
         ) : state.items.length ? (
           <ul className="itinerary-walk-list">
             {walks.map(({ walk, number, startDate, endDate }) => (
-              <WalkRow key={walk.itinerary_id} walk={walk} number={number} startDate={startDate} endDate={endDate} deleting={deleting} onDelete={removeWalk} />
+              <WalkRow key={walk.itinerary_id} walk={walk} number={number} startDate={startDate} endDate={endDate} removing={removing} onRemove={removeFromList} />
             ))}
           </ul>
         ) : (
@@ -137,7 +138,7 @@ function WalkList() {
         )}
       </section>
       {textDialog}
-      {deleteDialog}
+      {removeDialog}
     </>
   )
 }
@@ -169,7 +170,7 @@ export default function Itineraries() {
             {t('내 찜 목록', 'My favorites')}
           </button>
         </div>
-        {favorites ? <SavedPlaces returnTo="/itineraries?tab=favorites" /> : (
+        {favorites ? <SavedFavorites returnTo="/itineraries?tab=favorites" /> : (
           <LoginGate
             next="/itineraries"
             message={t(

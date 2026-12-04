@@ -59,7 +59,7 @@ export default function PublicCourseDetail() {
                 </p>
                 <div className="sw-public-votes">
                   <button className="chip" aria-pressed={bookmark.saved} disabled={bookmark.busy} onClick={bookmark.toggle}>
-                    <Icon name="courseBookmark" />
+                    <Icon name="heart" />
                     {t('찜', 'Save')} {bookmark.count}
                   </button>
                 </div>

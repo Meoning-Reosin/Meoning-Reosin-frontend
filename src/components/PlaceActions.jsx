@@ -33,7 +33,7 @@ export default function PlaceActions({ place, onBookmarkChange, className = '' }
         aria-label={t(`${name} 일정에 추가`, `Add ${name} to a walk`)}
         onClick={() => requireLogin(returnTo) && setPicking(true)}
       >
-        <Icon name="plan" />
+        <Icon name="calendarPlus" />
       </button>
       {picking && <ItineraryPicker placeId={place.place_id} onClose={() => setPicking(false)} />}
     </div>

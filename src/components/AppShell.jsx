@@ -1,5 +1,6 @@
 /** 모든 화면에 공통인 앱 틀과 오버레이. */
 import { Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
+import { useTrackHome } from '../lib/appNavigation.js'
 import { CategoryPanel } from '../pages/Menu.jsx'
 import BottomNav from './BottomNav.jsx'
 import Haechi from './Haechi.jsx'
@@ -20,6 +21,7 @@ export function AppScreen({ showTabs = false }) {
 }
 
 export default function AppShell() {
+  useTrackHome()
   const { pathname, search, hash, state } = useLocation()
   const navigate = useNavigate()
 

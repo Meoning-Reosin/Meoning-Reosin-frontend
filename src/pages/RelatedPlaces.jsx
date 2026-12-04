@@ -193,7 +193,8 @@ function RecommendationCard({ item, baseId, next, relationSearch, onPick }) {
           <button className="outline inline" onClick={() => navigate(`/places/${item.place_id}`)}>
             {t('자세히 보기', 'Details')}
           </button>
-          <button className="primary inline" onClick={() => requireLogin(next) && onPick(item.place_id)}>
+          <button className="primary inline itinerary-add-action" onClick={() => requireLogin(next) && onPick(item.place_id)}>
+            <Icon name="calendarPlus" />
             {t('일정에 담기', 'Add to walk')}
           </button>
         </div>

@@ -199,7 +199,7 @@ function CourseCard({ course, onAdd }) {
           aria-label={t(`${course.title} 일정에 추가`, `Add ${course.title} to a walk`)}
           onClick={() => onAdd({ course_id: course.course_id, title: course.title })}
         >
-          <Icon name="plan" />
+          <Icon name="calendarPlus" />
         </button>
       )}
     </article>
