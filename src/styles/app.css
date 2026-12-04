@@ -385,10 +385,22 @@ html:has(.sw-category-panel[open]) {
 }
 
 .itinerary-list-heading > h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   margin: 0;
   color: #17191d;
   font-size: 17px;
   font-weight: var(--weight-title);
+}
+
+.itinerary-list-heading > h2::before {
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--app-accent);
+  content: '';
 }
 
 .itinerary-list-heading > button {
