@@ -14,7 +14,6 @@ import useBookmark from '../lib/useBookmark.js'
 
 const CROWD_SOURCE = 'https://data.seoul.go.kr/SeoulRtd/map'
 const ODII_HOME = 'https://www.odii.kr/smarttour_web/home/main'
-const GYEONGHOERU_POND_ID = 12
 
 /** 탭을 열 때 한 번 불러오는 데이터 */
 function useLazy(load, enabled, deps) {
@@ -295,9 +294,8 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
   const Heading = fullDetail ? 'h1' : 'h2'
   const Container = fullDetail ? 'main' : 'article'
   const audioUrl = place.audio?.url || script.data?.audio_url
-  const showTagsUnderTitle = fullDetail && place.place_id === GYEONGHOERU_POND_ID
   const categoryTags = place.categories.length > 0 && (
-    <div className={showTagsUnderTitle ? 'plain-tags place-title-tags' : 'plain-tags'}>
+    <div className="plain-tags place-title-tags">
       {place.categories.map((category) => <span key={category.category_id}>#{category.name}</span>)}
     </div>
   )
@@ -308,7 +306,7 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
         <div className="places-detail-heading">
           <div>
             <Heading>{name}</Heading>
-            {showTagsUnderTitle && categoryTags}
+            {fullDetail && categoryTags}
           </div>
           <button
             type="button"
@@ -321,14 +319,12 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
             <Icon name="heart" />
           </button>
         </div>
-        {!showTagsUnderTitle && (
+        {!fullDetail && (
           <div className="place-detail-meta">
             <p className="places-detail-area">{detailSubtitle}</p>
-            {!fullDetail && (
-              <Link className="place-detail-link" to={path}>
-                {t('상세 보기', 'View details')} <Icon name="arrow" />
-              </Link>
-            )}
+            <Link className="place-detail-link" to={path}>
+              {t('상세 보기', 'View details')} <Icon name="arrow" />
+            </Link>
           </div>
         )}
         {address && <PlaceAddress address={address} />}
@@ -363,7 +359,6 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
               <>
                 <section className="place-detail-section">
                   <Overview introduction={place.introduction} />
-                  {!showTagsUnderTitle && categoryTags}
                 </section>
                 <section className="place-detail-section">
                   <h2>{t('운영 정보', 'Visiting information')}</h2>
