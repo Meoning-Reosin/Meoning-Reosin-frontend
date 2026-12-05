@@ -92,7 +92,6 @@ export default function PlacesDirectory() {
               onChange={(key) => updateFilters({ group: key === ALL_GROUPS.key ? null : key })}
               label={t('세부 주제', 'Topics')}
             />
-            <p className="places-note">{t(...(group?.description ?? theme.intro))}</p>
           </>
         ) : (
           <PlaceFilters options={SORTS} value={rank} onChange={(key) => updateFilters({ rank: key })} label={t('장소 정렬', 'Sort places')} />

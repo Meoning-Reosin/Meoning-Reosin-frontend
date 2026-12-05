@@ -2514,10 +2514,6 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   font-weight: 770;
 }
 
-.places-topic-group > p {
-  margin-bottom: 2px;
-}
-
 .places-preview-cards {
   display: grid;
   gap: 7px;
