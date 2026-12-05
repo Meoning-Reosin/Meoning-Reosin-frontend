@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { listPlaces } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import PlaceDiscovery from '../components/PlaceDiscovery.jsx'
@@ -46,9 +46,8 @@ function PlacesHeader({ returnTo, popularOnly = false }) {
 export default function Places({ popularOnly = false }) {
   const { lang, t } = useLanguage()
   const { user } = useAuth()
-  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const { coords, status, refresh } = useCurrentPosition()
+  const { coords, status, failure, refresh } = useCurrentPosition()
   const [data, setData] = useState(null)
   const [error, setError] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -113,13 +112,9 @@ export default function Places({ popularOnly = false }) {
   }
 
   function showLocation() {
-    if (!locationAllowed()) {
-      navigate('/location')
-      return
-    }
+    refresh({ allowOnce: !locationAllowed() })
     changeView()
     setLocateRequest((value) => value + 1)
-    refresh()
   }
 
   function dragStart(event) {
@@ -273,7 +268,7 @@ export default function Places({ popularOnly = false }) {
             >
               <Icon name="focus" />
             </button>
-            {locateRequest > 0 && <LocationStatus status={status} />}
+            {locateRequest > 0 && <LocationStatus status={status} failure={failure} />}
           </div>
           <section
             ref={sheet}
