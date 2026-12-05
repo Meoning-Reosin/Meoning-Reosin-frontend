@@ -2747,12 +2747,6 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   stroke-linecap: round;
 }
 
-.places-detail-area {
-  margin: 0;
-  color: var(--places-muted);
-  font-size: 13px;
-}
-
 .places-detail-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2794,7 +2788,8 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   gap: 8px;
 }
 
-.place-detail-link {
+.places-detail-link {
+  margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   gap: 4px;
