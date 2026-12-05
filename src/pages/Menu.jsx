@@ -23,7 +23,6 @@ const GROUPS = [
     icon: 'person',
     items: [
       { title: ['내 일정', 'My walks'], to: '/itineraries' },
-      { title: ['내 찜 목록', 'My favorites'], to: '/favorites' },
     ],
   },
   {
