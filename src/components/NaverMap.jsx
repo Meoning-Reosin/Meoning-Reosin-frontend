@@ -28,11 +28,11 @@ export default function NaverMap({
   lines = [],
   scrollWheel = true,
   zoomControl = true,
-  resizeToContainer = false,
   fallbackLink,
   fallback,
 }) {
   const { t } = useLanguage()
+  const viewportRef = useRef(null)
   const canvasRef = useRef(null)
   const mapRef = useRef(null)
   const mapsRef = useRef(null)
@@ -48,49 +48,40 @@ export default function NaverMap({
   // 1. 지도 만들기 (한 번)
   useEffect(() => {
     let cancelled = false
-    let resize
+    let observer
     loadNaverMaps()
       .then((maps) => {
-        if (cancelled || !canvasRef.current) return
+        const viewport = viewportRef.current
+        const canvas = canvasRef.current
+        if (cancelled || !viewport || !canvas) return
         mapsRef.current = maps
         const first = view?.center ?? view?.fit?.[0] ?? [37.5744, 126.9827]
-        mapRef.current = new maps.Map(canvasRef.current, {
+        const map = new maps.Map(canvas, {
           center: new maps.LatLng(first[0], first[1]),
           zoom: view?.zoom ?? 15,
           scrollWheel,
-        zoomControl,
+          zoomControl,
           zoomControlOptions: { position: maps.Position.TOP_RIGHT, style: maps.ZoomControlStyle.SMALL },
           scaleControl: false,
           mapDataControl: false,
           logoControlOptions: { position: maps.Position.BOTTOM_LEFT },
         })
-        if (resizeToContainer) {
-          const canvas = canvasRef.current
-          resize = new ResizeObserver(() => {
-            const { clientWidth, clientHeight } = canvas
-            if (clientWidth && clientHeight) {
-              mapRef.current?.setSize(new maps.Size(clientWidth, clientHeight))
-            }
-          })
-          resize.observe(canvas)
-        }
+        mapRef.current = map
+
+        // setSize가 안쪽 지도의 크기를 픽셀로 고정하므로 바깥 영역의 크기를 감지한다.
+        observer = new ResizeObserver(([entry]) => {
+          const { width, height } = entry.contentRect
+          if (cancelled || !width || !height) return
+          map.setSize(new maps.Size(width, height))
+          applyViewRef.current()
+        })
+        observer.observe(viewport)
         setStatus('ready')
       })
       .catch(() => !cancelled && setStatus('failed'))
-    // 상자 크기가 바뀌면(처음 그릴 때 크기가 늦게 정해지는 경우 포함) 지도 크기를 다시 알려 주고 보이는 범위를 다시 맞춘다.
-    // 이것이 없으면 네이버 지도가 예전 크기로 가운데를 계산해서 고른 장소가 화면 밖에 놓인다.
-    const observer = new ResizeObserver(([entry]) => {
-      const map = mapRef.current
-      const maps = mapsRef.current
-      const { width, height } = entry.contentRect
-      if (!map || !width || !height) return
-      map.setSize(new maps.Size(width, height))
-      applyViewRef.current()
-    })
-    if (canvasRef.current) observer.observe(canvasRef.current)
     return () => {
       cancelled = true
-      resize?.disconnect()
+      observer?.disconnect()
       mapRef.current?.destroy()
       mapRef.current = null
     }
@@ -168,7 +159,7 @@ export default function NaverMap({
   }, [status, viewKey])
 
   return (
-    <div id={id} className={`naver-map ${className}`} data-status={status} role="region" aria-label={ariaLabel}>
+    <div ref={viewportRef} id={id} className={`naver-map ${className}`} data-status={status} role="region" aria-label={ariaLabel}>
       <div ref={canvasRef} className="naver-map-canvas" />
       {status !== 'ready' && (fallback ?? (
         <div className="map-fallback">
