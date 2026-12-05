@@ -52,7 +52,7 @@ export default function Places({ popularOnly = false }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState(false)
   const [revision, setRevision] = useState(0)
-  const [expanded, setExpanded] = useState(false)
+  const [sheetStop, setSheetStop] = useState(2)
   const [locateRequest, setLocateRequest] = useState(0)
   const sheet = useRef(null)
   const sheetContent = useRef(null)
@@ -92,7 +92,9 @@ export default function Places({ popularOnly = false }) {
   const activeRegion = params.get('region') === 'suwon' ? 'suwon' : 'seoul'
   const region = selection ? regionOf(selection) : activeRegion
   const regionPlaces = places.filter((place) => regionOf(place) === region)
-
+  const stopRatios = selection ? [0, 0.34, 0.68, 1] : [0, 0.21, 0.42, 1]
+  const expanded = sheetStop === 3
+  const collapsed = sheetStop === 0
 
   function changeView({ nextRegion, id = null } = {}) {
     const next = new URLSearchParams(params)
@@ -101,7 +103,7 @@ export default function Places({ popularOnly = false }) {
     if (id == null) next.delete('focus')
     else next.set('focus', String(id))
     setParams(next, { replace: true })
-    setExpanded(false)
+    setSheetStop(2)
     sheetContent.current?.scrollTo({ top: 0 })
   }
 
@@ -123,7 +125,15 @@ export default function Places({ popularOnly = false }) {
   function dragStart(event) {
     if (!event.isPrimary || event.button !== 0) return
     skipClick.current = false
-    gesture.current = { id: event.pointerId, y: event.clientY, height: sheet.current.offsetHeight }
+    const element = sheet.current
+    const layoutHeight = element.parentElement.clientHeight
+    const minimum = element.firstElementChild.offsetHeight + 1
+    gesture.current = {
+      id: event.pointerId,
+      y: event.clientY,
+      height: element.offsetHeight,
+      stops: stopRatios.map((ratio) => Math.max(minimum, ratio * layoutHeight)),
+    }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
@@ -134,7 +144,7 @@ export default function Places({ popularOnly = false }) {
     if (Math.abs(distance) < 5 && !skipClick.current) return
     skipClick.current = true
     const element = sheet.current
-    const height = Math.max(140, Math.min(element.parentElement.clientHeight, start.height + distance))
+    const height = Math.max(start.stops[0], Math.min(start.stops.at(-1), start.height + distance))
     element.dataset.dragging = 'true'
     element.style.setProperty('--sheet-drag-height', `${height}px`)
   }
@@ -145,9 +155,12 @@ export default function Places({ popularOnly = false }) {
     gesture.current = null
     const element = sheet.current
     const distance = start.y - event.clientY
-    if (event.type === 'pointerup' && Math.abs(distance) >= 22) {
+    if (event.type === 'pointerup' && skipClick.current) {
       skipClick.current = true
-      setExpanded(distance > 0)
+      const targetHeight = start.height + distance
+      const nearestStop = start.stops.reduce((closest, height, index) =>
+        Math.abs(height - targetHeight) < Math.abs(start.stops[closest] - targetHeight) ? index : closest, sheetStop)
+      setSheetStop(nearestStop)
     }
     if (event.type !== 'pointerup') skipClick.current = false
     delete element.dataset.dragging
@@ -155,8 +168,20 @@ export default function Places({ popularOnly = false }) {
   }
 
   function toggleSheet(event) {
-    if (!skipClick.current || event.detail === 0) setExpanded((value) => !value)
+    if (!skipClick.current || event.detail === 0) setSheetStop((value) => value === 2 ? 3 : 2)
     skipClick.current = false
+  }
+
+  function moveSheetWithKeyboard(event) {
+    const target = {
+      ArrowUp: Math.min(3, sheetStop + 1),
+      ArrowDown: Math.max(0, sheetStop - 1),
+      Home: 0,
+      End: 3,
+    }[event.key]
+    if (target === undefined) return
+    event.preventDefault()
+    setSheetStop(target)
   }
 
   function refreshPlaces() {
@@ -254,6 +279,8 @@ export default function Places({ popularOnly = false }) {
             ref={sheet}
             className="places-sheet"
             data-expanded={expanded}
+            data-stop={sheetStop}
+            style={{ '--sheet-stop-height': collapsed ? 'var(--sheet-closed)' : `${stopRatios[sheetStop] * 100}%` }}
             data-selection={Boolean(selection)}
             aria-label={selection ? t(selection.name, selection.name_en) : t('지도 관광지 목록', 'Places on the map')}
           >
@@ -261,13 +288,14 @@ export default function Places({ popularOnly = false }) {
               <button
                 type="button"
                 className="places-grab"
-                aria-expanded={expanded}
+                aria-expanded={!collapsed}
                 aria-label={expanded ? collapseLabel : expandLabel}
                 onPointerDown={dragStart}
                 onPointerMove={dragMove}
                 onPointerUp={dragEnd}
                 onPointerCancel={dragEnd}
                 onLostPointerCapture={dragEnd}
+                onKeyDown={moveSheetWithKeyboard}
                 onClick={toggleSheet}
               />
               {selection && (
@@ -281,7 +309,7 @@ export default function Places({ popularOnly = false }) {
                 </button>
               )}
             </div>
-            <div className="places-sheet-scroll" ref={sheetContent}>
+            <div className="places-sheet-scroll" ref={sheetContent} inert={collapsed}>
               {sheetBody}
             </div>
           </section>

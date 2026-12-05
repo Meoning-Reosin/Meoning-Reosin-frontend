@@ -9,7 +9,8 @@ const BOUNDS = {
   suwon: { south: 37.276, north: 37.298, west: 127.002, east: 127.025 },
 }
 
-const PIN_SIZE = 24
+const PIN_SIZE = 28
+const SAVED_PIN_SIZE = 20
 const atRest = { zoom: 1, x: 0, y: 0 }
 const PIN_OFFSETS = [
   [0, 0], [36, 0], [-36, 0], [0, 36], [0, -36],
@@ -227,6 +228,7 @@ export default function PlaceMap(props) {
   const markers = pins.map((place) => {
     const active = place.place_id === selectedId
     const saved = Boolean(place.is_bookmarked)
+    const size = saved ? SAVED_PIN_SIZE : PIN_SIZE
     const name = t(place.name, place.name_en)
     const label = saved ? '<span class="places-map-pin-label">' + escapeHtml(name) + '</span>' : ''
     const className = pinClass(saved, active)
@@ -235,8 +237,8 @@ export default function PlaceMap(props) {
       key: place.place_id,
       position: [place.lat, place.lng],
       html: '<span class="' + className + ' naver-map-symbol" aria-hidden="true">' + (saved ? NAVER_HEART_CONTENT : NAVER_PIN_CONTENT) + label + '</span>',
-      size: [PIN_SIZE, PIN_SIZE],
-      anchor: [PIN_SIZE / 2, PIN_SIZE],
+      size: [size, size],
+      anchor: [size / 2, size],
       title: name,
       zIndex: active ? 300 : saved ? 200 : 100,
       onClick: () => onSelect(place.place_id),
