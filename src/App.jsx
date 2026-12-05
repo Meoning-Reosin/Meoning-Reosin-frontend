@@ -31,6 +31,7 @@ import Menu from './pages/Menu.jsx'
 import Opening from './pages/Opening.jsx'
 import PlaceDetail from './pages/PlaceDetail.jsx'
 import Places from './pages/Places.jsx'
+import PlacesDirectory from './pages/PlacesDirectory.jsx'
 import PrivacyConsent from './pages/PrivacyConsent.jsx'
 import Profile from './pages/Profile.jsx'
 import PublicCourseDetail from './pages/PublicCourseDetail.jsx'
@@ -67,7 +68,7 @@ export default function App() {
           {/* 하단 탭과 탭을 유지하는 연결 화면 */}
           <Route index element={<EntryGate><Home /></EntryGate>} />
           <Route path="/places" element={<Places />} />
-          <Route path="/places/popular" element={<Places popularOnly />} />
+          <Route path="/places/popular" element={<PlacesDirectory />} />
           <Route path="/capture" element={<Capture />} />
           <Route path="/itineraries" element={<Itineraries />} />
           <Route path="/profile" element={<Profile />} />

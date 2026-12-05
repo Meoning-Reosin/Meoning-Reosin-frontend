@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { listPlaces } from '../api/places.js'
-import { useAuth } from '../auth/AuthContext.jsx'
-import PlaceDiscovery from '../components/PlaceDiscovery.jsx'
+import PlaceDiscovery, { PlaceCatalogStatus } from '../components/PlaceDiscovery.jsx'
 import { useGoBack } from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import LocationStatus from '../components/LocationStatus.jsx'
@@ -10,18 +8,10 @@ import PlaceMap from '../components/PlaceMap.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { locationAllowed } from '../lib/entryFlow.js'
 import useCurrentPosition from '../lib/useCurrentPosition.js'
+import usePlaceCatalog from '../lib/usePlaceCatalog.js'
 import { PlaceDetailContent } from './PlaceDetail.jsx'
 
-const PLACE_REGIONS = {
-  seoul: { label: ['서울', 'Seoul'], center: [37.5709, 126.9821] },
-  suwon: { label: ['수원', 'Suwon'], center: [37.2866, 127.0128] },
-}
-
-function regionOf(place) {
-  return /수원|suwon/i.test([place.area, place.address, place.name_en].join(' ')) ? 'suwon' : 'seoul'
-}
-
-function PlacesHeader({ returnTo, popularOnly = false }) {
+function PlacesHeader({ returnTo }) {
   const { t } = useLanguage()
   const back = useGoBack()
 
@@ -30,7 +20,7 @@ function PlacesHeader({ returnTo, popularOnly = false }) {
       <button type="button" className="places-icon" onClick={back} aria-label={t('뒤로', 'Back')}>
         <Icon name="back" />
       </button>
-      <h1>{popularOnly ? t('많이 찾는 장소', 'Popular places') : t('관광 명소', 'Places to visit')}</h1>
+      <h1>{t('관광 명소', 'Places to visit')}</h1>
       <Link
         className="places-icon"
         to="/search?from=places"
@@ -43,73 +33,34 @@ function PlacesHeader({ returnTo, popularOnly = false }) {
   )
 }
 
-export default function Places({ popularOnly = false }) {
-  const { lang, t } = useLanguage()
-  const { user } = useAuth()
+export default function Places() {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const { coords, status, refresh } = useCurrentPosition()
-  const [data, setData] = useState(null)
-  const [error, setError] = useState(false)
-  const [revision, setRevision] = useState(0)
+  const { data, error, refresh: refreshPlaces } = usePlaceCatalog(coords ?? undefined)
   const [sheetStop, setSheetStop] = useState(2)
   const [locateRequest, setLocateRequest] = useState(0)
   const sheet = useRef(null)
   const sheetContent = useRef(null)
   const gesture = useRef(null)
   const skipClick = useRef(false)
-  const lat = coords?.lat
-  const lng = coords?.lng
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadPlaces() {
-      const filters = { sort: lat != null && lng != null ? 'distance' : 'name', lat, lng, size: 100 }
-      const result = await listPlaces(filters)
-      const items = [...result.items]
-
-      for (let page = 2; !cancelled && (page - 1) * result.size < result.total; page++) {
-        const next = await listPlaces({ ...filters, page })
-        items.push(...next.items)
-      }
-
-      if (!cancelled) {
-        setData({ ...result, items })
-        setError(false)
-      }
-    }
-
-    loadPlaces().catch(() => !cancelled && setError(true))
-
-    return () => {
-      cancelled = true
-    }
-  }, [lang, user?.id, lat, lng, revision])
-
   const places = data?.items ?? []
-  const selection = !popularOnly && places.find((place) => String(place.place_id) === params.get('focus'))
-  const activeRegion = params.get('region') === 'suwon' ? 'suwon' : 'seoul'
-  const region = selection ? regionOf(selection) : activeRegion
-  const regionPlaces = places.filter((place) => regionOf(place) === region)
+  const selection = places.find((place) => String(place.place_id) === params.get('focus'))
+  // 수원 소개 등 기존 지역 링크의 지도 진입 위치를 유지한다.
+  const region = params.get('region')
+  const mapRegion = region === 'suwon' || region === 'seoul' ? region : 'all'
   const stopRatios = selection ? [0, 0.34, 0.68, 1] : [0, 0.21, 0.42, 1]
   const expanded = sheetStop === 3
   const collapsed = sheetStop === 0
 
-  function changeView({ nextRegion, id = null } = {}) {
+  function changeView(id) {
     const next = new URLSearchParams(params)
-    if (nextRegion) next.set('region', nextRegion)
-    else if (activeRegion !== region) next.set('region', region)
     if (id == null) next.delete('focus')
     else next.set('focus', String(id))
     setParams(next, { replace: true })
     setSheetStop(2)
     sheetContent.current?.scrollTo({ top: 0 })
-  }
-
-  function chooseRegion(event) {
-    setLocateRequest(0)
-    changeView({ nextRegion: event.target.value })
   }
 
   function showLocation() {
@@ -184,10 +135,6 @@ export default function Places({ popularOnly = false }) {
     setSheetStop(target)
   }
 
-  function refreshPlaces() {
-    setRevision((value) => value + 1)
-  }
-
   const expandLabel = selection
     ? t('장소 미리보기 펼치기', 'Expand place preview')
     : t('목록 펼치기', 'Expand list')
@@ -205,38 +152,15 @@ export default function Places({ popularOnly = false }) {
         onBookmarkChange={refreshPlaces}
       />
     )
-  } else if (error) {
-    sheetBody = (
-      <div className="places-message" role="status">
-        <p>{t('관광지 목록을 불러오지 못했어요.', 'Could not load places.')}</p>
-        <button className="places-more" type="button" onClick={refreshPlaces}>{t('다시 시도', 'Try again')}</button>
-      </div>
-    )
-  } else if (!data) {
-    sheetBody = (
-      <p className="places-message" role="status">{t('관광지를 불러오는 중이에요.', 'Loading places.')}</p>
-    )
+  } else if (!data || error) {
+    sheetBody = <PlaceCatalogStatus error={error} onRetry={refreshPlaces} />
   } else {
     sheetBody = (
       <PlaceDiscovery
-        key={region}
-        places={regionPlaces}
-        area={PLACE_REGIONS[region].label}
-        region={region}
-        rankingOnly={popularOnly}
-        initialRank={params.get('rank')}
+        places={places}
         updatedAt={data.ranking_updated_at}
         onBookmarkChange={refreshPlaces}
       />
-    )
-  }
-
-  if (popularOnly) {
-    return (
-      <>
-        <PlacesHeader returnTo={searchReturnTo} popularOnly />
-        <main className="places-search-page bottomspace">{sheetBody}</main>
-      </>
     )
   }
 
@@ -247,23 +171,14 @@ export default function Places({ popularOnly = false }) {
         <main className="places-layout">
           <div className="places-map-area" inert={expanded}>
             <PlaceMap
-              places={regionPlaces}
+              places={places}
               selectedId={selection?.place_id}
               coords={coords}
-              region={region}
-              center={PLACE_REGIONS[region].center}
+              region={mapRegion}
               locateRequest={locateRequest}
-              followLocation={!params.has('region') || locateRequest > 0}
-              onSelect={(id) => changeView({ id })}
+              followLocation={locateRequest > 0}
+              onSelect={changeView}
             />
-            <label className="places-region">
-              <span>{t('지역', 'Region')}</span>
-              <select aria-label={t('관광 지역', 'Places region')} value={region} onChange={chooseRegion}>
-                {Object.entries(PLACE_REGIONS).map(([key, { label }]) => (
-                  <option value={key} key={key}>{t(...label)}</option>
-                ))}
-              </select>
-            </label>
             <button
               type="button"
               className="places-icon places-locate"

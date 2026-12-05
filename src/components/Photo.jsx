@@ -7,7 +7,7 @@
  */
 import { useState } from 'react'
 
-export default function Photo({ src, label = '', className = '' }) {
+export default function Photo({ src, label = '', className = '', loading }) {
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
   const showImage = src && !failed
@@ -21,6 +21,7 @@ export default function Photo({ src, label = '', className = '' }) {
         <img
           src={src}
           alt={label}
+          loading={loading}
           decoding="async"
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
