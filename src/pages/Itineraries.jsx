@@ -19,6 +19,7 @@ function WalkRow({ walk, number, removing, onRemove }) {
   const { travel_date: startDate, end_date: endDate } = walk
   const isOwner = walk.my_role === 'owner'
   const dates = startDate && endDate ? `${startDate} ~ ${endDate}` : startDate || endDate
+  const thumbnailUrl = walk.item_count === 0 ? '/assets/haechi.png' : walk.thumbnail_url
   const context = [
     isOwner ? t('내 일정', 'My walk') : t('초대받은 일정', 'Invited walk'),
     walk.member_count > 1 && t(`함께 ${walk.member_count}명`, `${walk.member_count} people`),
@@ -29,7 +30,7 @@ function WalkRow({ walk, number, removing, onRemove }) {
     <li>
       <Link className="sw-plan-item" to={`/itineraries/${walk.itinerary_id}`}>
         <span className="itinerary-list-number">{number}</span>
-        {walk.thumbnail_url && <Photo src={walk.thumbnail_url} className="itinerary-list-cover" />}
+        {thumbnailUrl && <Photo src={thumbnailUrl} className="itinerary-list-cover" />}
         <span className="itinerary-walk-text">
           <strong>{walk.title}</strong>
           <span className="small">{context}</span>
