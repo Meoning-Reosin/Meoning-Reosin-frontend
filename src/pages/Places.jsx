@@ -21,7 +21,7 @@ function regionOf(place) {
   return /수원|suwon/i.test([place.area, place.address, place.name_en].join(' ')) ? 'suwon' : 'seoul'
 }
 
-function PlacesHeader({ returnTo }) {
+function PlacesHeader({ returnTo, popularOnly = false }) {
   const { t } = useLanguage()
   const back = useGoBack()
 
@@ -30,7 +30,7 @@ function PlacesHeader({ returnTo }) {
       <button type="button" className="places-icon" onClick={back} aria-label={t('뒤로', 'Back')}>
         <Icon name="back" />
       </button>
-      <h1>{t('관광 명소', 'Places to visit')}</h1>
+      <h1>{popularOnly ? t('많이 찾는 장소', 'Popular places') : t('관광 명소', 'Places to visit')}</h1>
       <Link
         className="places-icon"
         to="/search?from=places"
@@ -43,7 +43,7 @@ function PlacesHeader({ returnTo }) {
   )
 }
 
-export default function Places() {
+export default function Places({ popularOnly = false }) {
   const { lang, t } = useLanguage()
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -52,8 +52,9 @@ export default function Places() {
   const [data, setData] = useState(null)
   const [error, setError] = useState(false)
   const [revision, setRevision] = useState(0)
-  const [expanded, setExpanded] = useState(false)
+  const [sheetStop, setSheetStop] = useState(2)
   const [locateRequest, setLocateRequest] = useState(0)
+  const sheet = useRef(null)
   const sheetContent = useRef(null)
   const gesture = useRef(null)
   const skipClick = useRef(false)
@@ -87,11 +88,13 @@ export default function Places() {
   }, [lang, user?.id, lat, lng, revision])
 
   const places = data?.items ?? []
-  const selection = places.find((place) => String(place.place_id) === params.get('focus'))
+  const selection = !popularOnly && places.find((place) => String(place.place_id) === params.get('focus'))
   const activeRegion = params.get('region') === 'suwon' ? 'suwon' : 'seoul'
   const region = selection ? regionOf(selection) : activeRegion
   const regionPlaces = places.filter((place) => regionOf(place) === region)
-  const fullDetail = Boolean(selection && expanded)
+  const stopRatios = selection ? [0, 0.34, 0.68, 1] : [0, 0.21, 0.42, 1]
+  const expanded = sheetStop === 3
+  const collapsed = sheetStop === 0
 
   function changeView({ nextRegion, id = null } = {}) {
     const next = new URLSearchParams(params)
@@ -100,7 +103,7 @@ export default function Places() {
     if (id == null) next.delete('focus')
     else next.set('focus', String(id))
     setParams(next, { replace: true })
-    setExpanded(false)
+    setSheetStop(2)
     sheetContent.current?.scrollTo({ top: 0 })
   }
 
@@ -122,22 +125,63 @@ export default function Places() {
   function dragStart(event) {
     if (!event.isPrimary || event.button !== 0) return
     skipClick.current = false
-    gesture.current = { id: event.pointerId, y: event.clientY }
+    const element = sheet.current
+    const layoutHeight = element.parentElement.clientHeight
+    const minimum = element.firstElementChild.offsetHeight + 1
+    gesture.current = {
+      id: event.pointerId,
+      y: event.clientY,
+      height: element.offsetHeight,
+      stops: stopRatios.map((ratio) => Math.max(minimum, ratio * layoutHeight)),
+    }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
-  function dragEnd(event) {
-    if (gesture.current?.id !== event.pointerId) return
-    const distance = event.clientY - gesture.current.y
-    gesture.current = null
-    if (Math.abs(distance) < 22) return
+  function dragMove(event) {
+    const start = gesture.current
+    if (start?.id !== event.pointerId) return
+    const distance = start.y - event.clientY
+    if (Math.abs(distance) < 5 && !skipClick.current) return
     skipClick.current = true
-    setExpanded(distance < 0)
+    const element = sheet.current
+    const height = Math.max(start.stops[0], Math.min(start.stops.at(-1), start.height + distance))
+    element.dataset.dragging = 'true'
+    element.style.setProperty('--sheet-drag-height', `${height}px`)
+  }
+
+  function dragEnd(event) {
+    const start = gesture.current
+    if (start?.id !== event.pointerId) return
+    gesture.current = null
+    const element = sheet.current
+    const distance = start.y - event.clientY
+    if (event.type === 'pointerup' && skipClick.current) {
+      skipClick.current = true
+      const targetHeight = start.height + distance
+      const nearestStop = start.stops.reduce((closest, height, index) =>
+        Math.abs(height - targetHeight) < Math.abs(start.stops[closest] - targetHeight) ? index : closest, sheetStop)
+      setSheetStop(nearestStop)
+    }
+    if (event.type !== 'pointerup') skipClick.current = false
+    delete element.dataset.dragging
+    element.style.removeProperty('--sheet-drag-height')
   }
 
   function toggleSheet(event) {
-    if (!skipClick.current || event.detail === 0) setExpanded((value) => !value)
+    if (!skipClick.current || event.detail === 0) setSheetStop((value) => value === 2 ? 3 : 2)
     skipClick.current = false
+  }
+
+  function moveSheetWithKeyboard(event) {
+    const target = {
+      ArrowUp: Math.min(3, sheetStop + 1),
+      ArrowDown: Math.max(0, sheetStop - 1),
+      Home: 0,
+      End: 3,
+    }[event.key]
+    if (target === undefined) return
+    event.preventDefault()
+    setSheetStop(target)
   }
 
   function refreshPlaces() {
@@ -148,7 +192,7 @@ export default function Places() {
     ? t('장소 미리보기 펼치기', 'Expand place preview')
     : t('목록 펼치기', 'Expand list')
   const collapseLabel = selection ? t('장소 미리보기 접기', 'Collapse place preview') : t('목록 접기', 'Collapse list')
-  const searchReturnTo = params.size ? '/places?' + params.toString() : '/places'
+  const searchReturnTo = '/places' + (params.size ? '?' + params.toString() : '')
 
   let sheetBody
 
@@ -178,20 +222,30 @@ export default function Places() {
         key={region}
         places={regionPlaces}
         area={PLACE_REGIONS[region].label}
+        region={region}
+        rankingOnly={popularOnly}
+        initialRank={params.get('rank')}
         updatedAt={data.ranking_updated_at}
         onBookmarkChange={refreshPlaces}
       />
     )
   }
 
+  if (popularOnly) {
+    return (
+      <>
+        <PlacesHeader returnTo={searchReturnTo} popularOnly />
+        <main className="places-search-page bottomspace">{sheetBody}</main>
+      </>
+    )
+  }
+
   return (
     <>
-      <div className="places-route" data-full-detail={fullDetail}>
-        <div inert={fullDetail}>
-          <PlacesHeader returnTo={searchReturnTo} />
-        </div>
+      <div className="places-route">
+        <PlacesHeader returnTo={searchReturnTo} />
         <main className="places-layout">
-          <div className="places-map-area" inert={fullDetail}>
+          <div className="places-map-area" inert={expanded}>
             <PlaceMap
               places={regionPlaces}
               selectedId={selection?.place_id}
@@ -222,8 +276,11 @@ export default function Places() {
             {locateRequest > 0 && <LocationStatus status={status} />}
           </div>
           <section
+            ref={sheet}
             className="places-sheet"
             data-expanded={expanded}
+            data-stop={sheetStop}
+            style={{ '--sheet-stop-height': collapsed ? 'var(--sheet-closed)' : `${stopRatios[sheetStop] * 100}%` }}
             data-selection={Boolean(selection)}
             aria-label={selection ? t(selection.name, selection.name_en) : t('지도 관광지 목록', 'Places on the map')}
           >
@@ -231,11 +288,14 @@ export default function Places() {
               <button
                 type="button"
                 className="places-grab"
-                aria-expanded={expanded}
+                aria-expanded={!collapsed}
                 aria-label={expanded ? collapseLabel : expandLabel}
                 onPointerDown={dragStart}
+                onPointerMove={dragMove}
                 onPointerUp={dragEnd}
-                onPointerCancel={() => { gesture.current = null }}
+                onPointerCancel={dragEnd}
+                onLostPointerCapture={dragEnd}
+                onKeyDown={moveSheetWithKeyboard}
                 onClick={toggleSheet}
               />
               {selection && (
@@ -249,7 +309,7 @@ export default function Places() {
                 </button>
               )}
             </div>
-            <div className="places-sheet-scroll" ref={sheetContent}>
+            <div className="places-sheet-scroll" ref={sheetContent} inert={collapsed}>
               {sheetBody}
             </div>
           </section>

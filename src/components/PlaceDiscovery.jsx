@@ -4,6 +4,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx'
 import CardRail from './CardRail.jsx'
 import PlaceActions from './PlaceActions.jsx'
 import Photo from './Photo.jsx'
+import Icon from './icons.jsx'
 
 const PLACE_PREVIEW_COUNT = 3
 
@@ -136,10 +137,10 @@ function TopicGroup({ group, onBookmarkChange }) {
   )
 }
 
-export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChange }) {
+export default function PlaceDiscovery({ places, area, region, updatedAt, onBookmarkChange, rankingOnly = false, initialRank }) {
   const { t, lang } = useLanguage()
   const useKorean = lang !== 'en'
-  const [rank, setRank] = useState('recent')
+  const [rank, setRank] = useState(() => PLACE_RANKS.some(({ key }) => key === initialRank) ? initialRank : 'recent')
   const [theme, setTheme] = useState('era')
   const rankField = PLACE_RANKS.find((option) => option.key === rank).count
   const rankAvailable = rankField === 'bookmark_count' || places.every(
@@ -150,8 +151,8 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
     .localeCompare(t(second.name, second.name_en), useKorean ? 'ko' : 'en')
   const ranked = places.toSorted((a, b) =>
     (b[orderBy] ?? 0) - (a[orderBy] ?? 0) || compareNames(a, b),
-  ).slice(0, 3)
-  const alphabetical = places.toSorted(compareNames)
+  )
+  const visibleRanks = rankingOnly ? ranked : ranked.slice(0, 3)
   const dateFormat = new Intl.DateTimeFormat(useKorean ? 'ko-KR' : 'en', {
     dateStyle: 'medium',
     timeZone: 'Asia/Seoul',
@@ -169,11 +170,10 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
       <section className="places-discovery" aria-labelledby="places-rank">
         <div className="places-section-heading">
           <h2 id="places-rank">{t(area[0] + ' 많이 찾는 장소', 'Popular in ' + area[1])}</h2>
-          {freshness && <small>{freshness} {t('업데이트', 'updated')}</small>}
-          {!rankAvailable && (
-            <small role="status" title={t('집계 준비 중이라 누적 찜 순으로 표시해요.', 'Showing total saves while this ranking is prepared.')}>
-              {t('누적 찜 기준', 'Total saves')}
-            </small>
+          {!rankingOnly && ranked.length > 0 && (
+            <Link className="places-rank-all" to={`/places/popular?${new URLSearchParams({ region, rank })}`}>
+              {t('전체 보기', 'See all')} <Icon name="arrow" />
+            </Link>
           )}
         </div>
         <div className="places-chips" aria-label={t('인기 장소 기준', 'Place ranking')}>
@@ -188,13 +188,18 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
             </button>
           ))}
         </div>
-        {ranked.length ? <div className="places-rank-grid">
-          {ranked.map((place) => (
-            <PlaceCard key={place.place_id} place={place} ranked onBookmarkChange={onBookmarkChange} />
+        {ranked.length ? <div className={rankingOnly ? 'places-preview-cards' : 'places-rank-grid'}>
+          {visibleRanks.map((place) => (
+            <PlaceCard key={place.place_id} place={place} ranked={!rankingOnly} onBookmarkChange={onBookmarkChange} />
           ))}
         </div> : <p className="places-note">{t('이 지역에 등록된 관광지가 없어요.', 'There are no listed places in this area.')}</p>}
+        {(freshness || !rankAvailable) && (
+          <small className="places-rank-freshness" role={!rankAvailable ? 'status' : undefined}>
+            {freshness ? `${freshness} ${t('업데이트', 'updated')}` : t('누적 찜 기준', 'Total saves')}
+          </small>
+        )}
       </section>
-      <section className="places-discovery places-topics" aria-labelledby="places-topics">
+      {!rankingOnly && <section className="places-discovery places-topics" aria-labelledby="places-topics">
         <h2 id="places-topics">{t('주제별로 둘러보기', 'Browse by theme')}</h2>
         <div className="places-chips" aria-label={t('추천 주제', 'Themes')}>
           {PLACE_THEMES.map((option) => (
@@ -205,7 +210,7 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
         </div>
         <p className="places-note">{t(...activeTheme.intro)}</p>
         {groups.length ? (
-          <CardRail key={theme}>
+          <CardRail key={theme} iconArrows centerOn=".places-theme-card:nth-child(2), .places-theme-card:only-child">
             {groups.map((group) => (
               <TopicGroup key={group.title[0]} group={group} onBookmarkChange={onBookmarkChange} />
             ))}
@@ -213,16 +218,7 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
         ) : (
           <p className="places-note">{t('이 주제에 해당하는 관광지가 없어요.', 'There are no places for this theme.')}</p>
         )}
-      </section>
-
-      <section className="places-discovery places-all" aria-labelledby="places-all-title">
-        <h2 id="places-all-title">{t('전체 장소', 'All places')}</h2>
-        {alphabetical.length ? (
-          <PlacePreviewList places={alphabetical} onBookmarkChange={onBookmarkChange} />
-        ) : (
-          <p className="places-note">{t('이 지역에 등록된 관광지가 없어요.', 'There are no listed places in this area.')}</p>
-        )}
-      </section>
+      </section>}
     </>
   )
 }

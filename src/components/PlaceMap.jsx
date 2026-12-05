@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import Icon from './icons.jsx'
+import { escapeHtml } from '../lib/format.js'
 import NaverMap from './NaverMap.jsx'
 
 const BOUNDS = {
@@ -8,12 +9,17 @@ const BOUNDS = {
   suwon: { south: 37.276, north: 37.298, west: 127.002, east: 127.025 },
 }
 
+const PIN_SIZE = 28
+const SAVED_PIN_SIZE = 20
 const atRest = { zoom: 1, x: 0, y: 0 }
 const PIN_OFFSETS = [
   [0, 0], [36, 0], [-36, 0], [0, 36], [0, -36],
   [32, 30], [-32, 30], [32, -30], [-32, -30],
   [52, 0], [-52, 0], [0, 49], [0, -49],
 ]
+
+const NAVER_HEART_CONTENT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 3.9 13a4.8 4.8 0 0 1 6.6-7l1.5 1.4L13.5 6a4.8 4.8 0 0 1 6.6 7Z"/></svg>'
+const pinClass = (saved, active) => `places-map-pin${saved ? ' is-saved' : ''}${active ? ' is-selected' : ''}`
 
 const NAVER_PIN_CONTENT = [
   '<svg viewBox="0 0 24 24" aria-hidden="true">',
@@ -188,13 +194,14 @@ function SketchMap({ places, coords, region, selectedId, locateRequest, onSelect
             <button
               key={place.place_id}
               type="button"
-              className={active ? 'places-map-pin is-selected' : 'places-map-pin'}
+              className={pinClass(place.is_bookmarked, active)}
               style={{ left: x, top: y }}
               aria-label={t(place.name, place.name_en) + t(' 지도 핀', ' map pin')}
               aria-pressed={active}
               onClick={() => onSelect(place.place_id)}
             >
-              <Icon name="pin" />
+              <Icon name={place.is_bookmarked ? 'heart' : 'pin'} />
+              {place.is_bookmarked && <span className="places-map-pin-label">{t(place.name, place.name_en)}</span>}
             </button>
           )
         })}
@@ -220,16 +227,20 @@ export default function PlaceMap(props) {
   const externalMap = 'https://map.naver.com/p/search/' + encodeURIComponent(destination)
   const markers = pins.map((place) => {
     const active = place.place_id === selectedId
-    const className = active ? 'places-map-pin is-selected' : 'places-map-pin'
+    const saved = Boolean(place.is_bookmarked)
+    const size = saved ? SAVED_PIN_SIZE : PIN_SIZE
+    const name = t(place.name, place.name_en)
+    const label = saved ? '<span class="places-map-pin-label">' + escapeHtml(name) + '</span>' : ''
+    const className = pinClass(saved, active)
 
     return {
       key: place.place_id,
       position: [place.lat, place.lng],
-      html: '<span class="' + className + ' naver-map-symbol" aria-hidden="true">' + NAVER_PIN_CONTENT + '</span>',
-      size: [35, 35],
-      anchor: [17.5, 35],
-      title: t(place.name, place.name_en),
-      zIndex: active ? 300 : 100,
+      html: '<span class="' + className + ' naver-map-symbol" aria-hidden="true">' + (saved ? NAVER_HEART_CONTENT : NAVER_PIN_CONTENT) + label + '</span>',
+      size: [size, size],
+      anchor: [size / 2, size],
+      title: name,
+      zIndex: active ? 300 : saved ? 200 : 100,
       onClick: () => onSelect(place.place_id),
     }
   })
