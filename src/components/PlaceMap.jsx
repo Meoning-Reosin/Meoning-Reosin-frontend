@@ -287,7 +287,6 @@ export default function PlaceMap({ places, region, selectedId, locateRequest, co
       viewKey={viewKey}
       markers={markers}
       zoomControl={false}
-      resizeToContainer
       fallback={
         <>
           <SketchMap
