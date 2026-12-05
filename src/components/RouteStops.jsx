@@ -52,7 +52,7 @@ export default function RouteStops({ items, actions, edit }) {
                 <StopEditButtons edit={edit} item={item} first={index === 0} last={!next} />
               ) : actions ? actions(item, index) : <span>›</span>}
             </div>
-            {next && <RouteLeg from={item} to={next} />}
+            {next && <RouteLeg to={next} />}
           </li>
         )
       })}

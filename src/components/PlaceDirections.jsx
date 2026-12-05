@@ -8,10 +8,12 @@ import { getDirections } from '../api/directions.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { formatMeters, formatMinutes } from '../lib/format.js'
 import useCurrentPosition from '../lib/useCurrentPosition.js'
+import { isMobileMapDevice } from '../lib/mapLinks.js'
 import NaverMap from './NaverMap.jsx'
 
 const MAP_PROVIDERS = [
-  { key: 'kakao', label: ['카카오맵', 'KakaoMap'] },
+  { key: 'naver_app', label: ['네이버 지도 앱 · 도보', 'NAVER Map app · Walking'], app: true },
+  { key: 'naver_transit_app', label: ['네이버 지도 앱 · 대중교통', 'NAVER Map app · Transit'], app: true },
   { key: 'naver', label: ['네이버 지도', 'NAVER Map'] },
   { key: 'google', label: ['Google 지도', 'Google Maps'] },
 ]
@@ -38,7 +40,7 @@ export default function PlaceDirections({ place }) {
   const data = result.key === key ? result.data : null
   const failed = result.key === key && result.error
   const path = data?.path ?? []
-  const mapApps = MAP_PROVIDERS.filter(({ key }) => data?.map_links?.[key])
+  const mapApps = MAP_PROVIDERS.filter(({ key, app }) => (!app || isMobileMapDevice()) && data?.map_links?.[key])
 
   return (
     <section className="place-detail-section sw-directions" aria-labelledby="directionsTitle">
@@ -106,8 +108,8 @@ export default function PlaceDirections({ place }) {
         <details className="directions-map-apps">
           <summary>{t('다른 교통수단', 'Other ways to get there')}</summary>
           <div className="sw-directions-links">
-            {mapApps.map(({ key, label }) => (
-              <a key={key} className="outline" href={data.map_links[key]} target="_blank" rel="noopener noreferrer">
+            {mapApps.map(({ key, label, app }) => (
+              <a key={key} className="outline" href={data.map_links[key]} target={app ? undefined : "_blank"} rel="noopener noreferrer">
                 {t(...label)}
               </a>
             ))}
