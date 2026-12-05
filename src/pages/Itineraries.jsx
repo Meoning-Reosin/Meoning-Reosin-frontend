@@ -202,7 +202,7 @@ export default function Itineraries() {
             {t('내 찜 목록', 'My favorites')}
           </button>
         </div>
-        {favorites ? <SavedFavorites returnTo="/itineraries?tab=favorites" /> : (
+        {favorites ? <SavedFavorites returnTo="/itineraries?tab=favorites" defaultSection="courses" /> : (
           <LoginGate
             next="/itineraries"
             message={t(
