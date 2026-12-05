@@ -16,8 +16,9 @@ export default function CardRail({ children, onMore, places = false, iconArrows 
   const [edges, setEdges] = useState({ start: true, end: false })
 
   const updateArrowPosition = useCallback(() => {
-    if (!centerOn) return
     const strip = ref.current
+    const rail = strip?.parentElement
+    if (!centerOn || !rail) return
     const { left, top } = strip.getBoundingClientRect()
     let closestDistance = Infinity
     let visibleCard
@@ -32,12 +33,13 @@ export default function CardRail({ children, onMore, places = false, iconArrows 
     }
     if (visibleCard) {
       const bounds = visibleCard.getBoundingClientRect()
-      strip.parentElement.style.setProperty('--control-center', `${bounds.top - top + bounds.height / 2}px`)
+      rail.style.setProperty('--control-center', `${bounds.top - top + bounds.height / 2}px`)
     }
   }, [centerOn])
 
   const updateEdges = useCallback(() => {
     const strip = ref.current
+    if (!strip) return
     updateArrowPosition()
     setEdges({
       start: strip.scrollLeft < 2,

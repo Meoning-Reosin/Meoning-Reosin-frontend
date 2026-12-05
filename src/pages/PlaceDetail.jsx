@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { getCongestion, getOperatingInfo, getPlace, getScript } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import GuideLine from '../components/GuideLine.jsx'
@@ -195,6 +195,7 @@ function formatDate(iso) {
 export default function PlaceDetail() {
   const { t } = useLanguage()
   const { placeId } = useParams()
+  const { state } = useLocation()
   const [params, setParams] = useSearchParams()
   const requestedTab = params.get('tab')
   const tab = requestedTab === '3' ? 'guide' : PLACE_TABS.find(({ id }) => id === requestedTab)?.id ?? 'info'
@@ -203,7 +204,7 @@ export default function PlaceDetail() {
     const next = new URLSearchParams(params)
     if (selected === 'info') next.delete('tab')
     else next.set('tab', selected)
-    setParams(next, { replace: true })
+    setParams(next, { replace: true, state })
   }
 
   return (
