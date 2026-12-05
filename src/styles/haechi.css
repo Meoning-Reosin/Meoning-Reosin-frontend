@@ -148,7 +148,7 @@ html:has(.haechi-dialog[open]) {
 .haechi-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   height: 100%;
 }
 
@@ -157,6 +157,9 @@ html:has(.haechi-dialog[open]) {
 }
 
 .haechi-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr) 56px;
   align-items: start;
@@ -261,7 +264,7 @@ html:has(.haechi-dialog[open]) {
   flex-direction: column;
   align-items: flex-start;
   gap: 13px;
-  padding: 8px var(--haechi-gutter) 18px;
+  padding: calc(var(--haechi-header-height, 0px) + 8px) var(--haechi-gutter) 18px;
   overflow: hidden auto;
   touch-action: pan-y;
   overscroll-behavior: contain;

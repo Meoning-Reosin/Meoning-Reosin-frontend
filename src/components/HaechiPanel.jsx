@@ -54,6 +54,7 @@ export default function HaechiPanel({ chat, onClose, onHide }) {
   const [draft, setDraft] = useState('')
   const dialog = useRef(null)
   const layout = useRef(null)
+  const header = useRef(null)
   const log = useRef(null)
   const promptDrag = useRef(null)
   const promptRows = []
@@ -93,8 +94,17 @@ export default function HaechiPanel({ chat, onClose, onHide }) {
     viewport?.addEventListener('resize', fitViewport)
     viewport?.addEventListener('scroll', fitViewport)
     element.showModal()
+    const chatHeader = header.current
+    function fitHeader() {
+      element.style.setProperty('--haechi-header-height', `${chatHeader.getBoundingClientRect().height}px`)
+    }
+
+    fitHeader()
+    const headerObserver = new ResizeObserver(fitHeader)
+    headerObserver.observe(chatHeader)
     layout.current.focus({ preventScroll: true })
     return () => {
+      headerObserver.disconnect()
       viewport?.removeEventListener('resize', fitViewport)
       viewport?.removeEventListener('scroll', fitViewport)
       element.close()
@@ -140,7 +150,7 @@ export default function HaechiPanel({ chat, onClose, onHide }) {
       }}
     >
       <div ref={layout} className="haechi-layout" tabIndex={-1}>
-        <header className="haechi-header">
+        <header ref={header} className="haechi-header">
           <button
             className="haechi-back"
             type="button"
