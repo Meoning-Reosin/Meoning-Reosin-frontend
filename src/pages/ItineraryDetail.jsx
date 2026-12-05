@@ -1,7 +1,7 @@
 /**
  * S19-A 일정 상세. 주소: /itineraries/3
  *   제목·편집 → 날짜와 동행자 → 공개 설정·지도 → 예상 시간·교통비 → 장소 순서
- *   제목·시작일 변경과 초대는 소유자가 하고, 종료일은 참여자별 브라우저에 저장한다.
+ *   일정 소유자가 제목, 기간, 대표 사진을 변경한다.
  * 백엔드: GET/PATCH /itineraries/{id}, PATCH/DELETE /itineraries/{id}/items/{itemId},
  *         POST /itineraries/{id}/invites, GET /itineraries/{id}/members
  */
@@ -17,13 +17,12 @@ import Icon from '../components/icons.jsx'
 import ItineraryDateField from '../components/ItineraryDateField.jsx'
 import ItineraryMap from '../components/ItineraryMap.jsx'
 import LoginGate from '../components/LoginGate.jsx'
+import Photo from '../components/Photo.jsx'
 import RouteStops from '../components/RouteStops.jsx'
 import RouteSummary from '../components/RouteSummary.jsx'
 import ShareDialog from '../components/ShareDialog.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { itineraryEndDateKey, validEndDate } from '../lib/itineraryDates.js'
 import notify from '../lib/notify.js'
-import { local } from '../lib/storage.js'
 import useConfirm from '../lib/useConfirm.jsx'
 import useTextPrompt from '../lib/useTextPrompt.jsx'
 import useItinerary from '../lib/useItinerary.js'
@@ -46,8 +45,6 @@ function Plan({ itineraryId, initiallyOpen }) {
   const [confirm, confirmDialog] = useConfirm()
   const [share, setShare] = useState(null)
   const [members, setMembers] = useState(null)
-  const endDateKey = itineraryEndDateKey(user.id, itineraryId)
-  const [savedEndDate, setSavedEndDate] = useState(() => local.get(endDateKey, ''))
   const memberCount = detail?.member_count
 
   // 함께하는 사람 이름 (사람 수가 바뀌면 다시 받는다)
@@ -92,17 +89,21 @@ function Plan({ itineraryId, initiallyOpen }) {
         notify(t('시작일은 종료일보다 늦을 수 없어요.', 'The start date must be on or before the end date.'))
         return
       }
-      setDetail(await updateItinerary(itineraryId, { travel_date: value || null }))
+      const dates = value ? { travel_date: value } : { travel_date: null, end_date: null }
+      setDetail(await updateItinerary(itineraryId, dates))
     })
 
-  function changeEndDate(value) {
-    if (value && startDate && value < startDate) {
-      notify(t('종료일은 시작일보다 빠를 수 없어요.', 'The end date must be on or after the start date.'))
+  const changeEndDate = (value) => run(async () => {
+    if (!startDate || (value && value < startDate)) {
+      notify(t('유효한 시작일을 먼저 입력해 주세요.', 'Enter a valid start date first.'))
       return
     }
-    setSavedEndDate(value)
-    local.set(endDateKey, value)
-  }
+    setDetail(await updateItinerary(itineraryId, { end_date: value || null }))
+  })
+
+  const changeThumbnail = (value) => run(async () => {
+    setDetail(await updateItinerary(itineraryId, { thumbnail_place_id: value ? Number(value) : null }))
+  })
 
   function shareInvite() {
     if (!isOwner) return
@@ -179,7 +180,7 @@ function Plan({ itineraryId, initiallyOpen }) {
     ? t(`${detail.member_count - 1}명`, `${detail.member_count - 1} companions`)
     : t('없음', 'None'))
   const startDate = detail.travel_date
-  const endDate = validEndDate(startDate, savedEndDate)
+  const endDate = detail.end_date
   const companionLabel = t('동행자', 'Companions')
   const titleEnd = titleSegmenter
     ? Array.from(titleSegmenter.segment(detail.title)).at(-1)?.segment ?? ''
@@ -225,9 +226,8 @@ function Plan({ itineraryId, initiallyOpen }) {
           label={t('종료일', 'End date')}
           value={endDate}
           min={startDate}
-          disabled={busy}
-          onChange={changeEndDate}
-          browserOnly
+          disabled={busy || !startDate}
+          onChange={isOwner ? changeEndDate : undefined}
         />
         <div className="itinerary-companions">
           {isOwner ? (
@@ -293,6 +293,18 @@ function Plan({ itineraryId, initiallyOpen }) {
         </div>
       )}
 
+      {detail.thumbnail_url && <Photo key={detail.thumbnail_url} src={detail.thumbnail_url} label={t('일정 대표 사진', 'Walk cover photo')} className="wide" />}
+      {isOwner && hasItems && (
+        <label className="itinerary-cover-picker">
+          {t('대표 사진', 'Cover photo')}
+          <select value={detail.thumbnail_place_id ?? ''} disabled={busy} onChange={(event) => changeThumbnail(event.target.value)}>
+            <option value="">{t('첫 장소 사진', 'First stop photo')}</option>
+            {detail.items.map(({ item_id, place }) => (
+              <option key={item_id} value={place.place_id}>{t(place.name, place.name_en)}</option>
+            ))}
+          </select>
+        </label>
+      )}
       {mapOpen && hasItems && <ItineraryMap items={detail.items} />}
 
       {hasItems ? (

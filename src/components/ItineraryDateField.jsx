@@ -9,7 +9,7 @@ function openCalendar(event) {
   }
 }
 
-export default function ItineraryDateField({ label, value, min, max, onChange, disabled, browserOnly }) {
+export default function ItineraryDateField({ label, value, min, max, onChange, disabled }) {
   const { t } = useLanguage()
   const date = value ? <time dateTime={value}>{value}</time> : t('미정', 'Not set')
 
@@ -22,8 +22,8 @@ export default function ItineraryDateField({ label, value, min, max, onChange, d
       <Icon name="calendar" />
       <input
         type="date"
-        aria-label={browserOnly ? t('종료일 (이 브라우저)', 'End date (this browser)') : label}
-        title={browserOnly ? t('종료일은 이 브라우저에 저장돼요.', 'The end date is saved in this browser.') : label}
+        aria-label={label}
+        title={label}
         value={value || ''}
         min={min || undefined}
         max={max || undefined}

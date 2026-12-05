@@ -12,6 +12,7 @@ import Capture from './pages/Capture.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
 import CourseDetail from './pages/CourseDetail.jsx'
 import Courses from './pages/Courses.jsx'
+import CustomCourses from './pages/CustomCourses.jsx'
 import Credits from './pages/Credits.jsx'
 import Events from './pages/Events.jsx'
 import Favorites from './pages/Favorites.jsx'
@@ -80,6 +81,7 @@ export default function App() {
           <Route path="/places/:placeId" element={<PlaceDetail />} />
           <Route path="/places/:placeId/related" element={<RelatedPlaces />} />
           <Route path="/courses" element={<Courses />} />
+          <Route path="/custom-courses" element={<CustomCourses />} />
           <Route path="/courses/:courseId" element={<CourseDetail />} />
           <Route path="/community" element={<PublicCourses />} />
           <Route path="/community/:courseId" element={<PublicCourseDetail />} />

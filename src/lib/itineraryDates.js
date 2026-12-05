@@ -1,5 +1,3 @@
-export const itineraryEndDateKey = (userId, itineraryId) => `itinerary_end_date_${userId}_${itineraryId}`
-
-export function validEndDate(startDate, endDate) {
-  return endDate && (!startDate || endDate >= startDate) ? endDate : ''
+export function itineraryMonthKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
 }

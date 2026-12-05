@@ -17,6 +17,7 @@ export default function CourseFeedMeta({ course, showPlaces = false }) {
       <p className="course-feed-metrics">
         {t(`총 ${total_minutes}분 · 도보 ${total_walk_minutes}분`, `${total_minutes} min total · ${total_walk_minutes} min walk`)}
         {' · '}{total_distance_m}m
+        {Number.isInteger(course.itinerary_count) && ` · ${t(`담긴 수 ${course.itinerary_count}`, `Added ${course.itinerary_count} times`)}` }
       </p>
       {showPlaces && course.place_count > 0 && (
         <p className="course-feed-stops">

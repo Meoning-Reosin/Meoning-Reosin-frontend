@@ -7,6 +7,7 @@ export function toCourseRoute(course) {
     distance_m_from_previous: place.distance_m_from_previous,
     walk_source_from_previous: place.walk_source_from_previous,
     transit_recommended: place.transit_recommended,
+    transit_links: place.transit_links,
   }))
 
   // 추천 코스 상세는 관람·도보 합계를 따로 제공하지 않는다.
