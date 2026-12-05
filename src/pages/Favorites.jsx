@@ -98,10 +98,11 @@ function sectionPath(returnTo, section) {
   return path + '?' + params.toString()
 }
 
-export function SavedFavorites({ returnTo = '/favorites' }) {
+export function SavedFavorites({ returnTo = '/favorites', defaultSection }) {
   const { t } = useLanguage()
   const [params] = useSearchParams()
   const section = params.get('section')
+  const openSection = section ?? defaultSection
   const placesReturnTo = sectionPath(returnTo, 'places')
   const coursesReturnTo = sectionPath(returnTo, 'courses')
   const loginReturnTo = { places: placesReturnTo, courses: coursesReturnTo }[section] ?? returnTo
@@ -114,7 +115,7 @@ export function SavedFavorites({ returnTo = '/favorites' }) {
           empty={t('아직 찜한 장소가 없어요.', 'No saved places yet.')}
           load={listBookmarks}
           idKey="place_id"
-          initiallyOpen={section === 'places'}
+          initiallyOpen={openSection === 'places'}
           renderItems={(places, removeItem) => places.map((place) => (
             <SavedPlace key={place.place_id} place={place} returnTo={placesReturnTo} onRemoved={removeItem} />
           ))}
@@ -124,7 +125,7 @@ export function SavedFavorites({ returnTo = '/favorites' }) {
           empty={t('아직 찜한 공개 코스가 없어요.', 'No saved public walks yet.')}
           load={listBookmarkedCourses}
           idKey="course_id"
-          initiallyOpen={section === 'courses'}
+          initiallyOpen={openSection === 'courses'}
           renderItems={(courses, removeItem) => (
             <div className="sw-community-grid">
               {courses.map((course) => (
