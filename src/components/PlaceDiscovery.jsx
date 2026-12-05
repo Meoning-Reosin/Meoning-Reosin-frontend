@@ -87,7 +87,6 @@ function TopicGroup({ group, theme, onBookmarkChange }) {
   return (
     <section className="places-topic-group">
       <h3>{t(...group.title)}</h3>
-      <p className="places-note">{t(...group.description)}</p>
       <PlacePreviewList places={group.places} moreTo={moreTo} onBookmarkChange={onBookmarkChange} />
     </section>
   )
@@ -135,7 +134,6 @@ export default function PlaceDiscovery({ places, updatedAt, onBookmarkChange }) 
           <MoreLink to={placeDirectoryUrl({ view: 'themes', theme })}>{t('더보기', 'See more')}</MoreLink>
         </div>
         <PlaceFilters options={PLACE_THEMES} value={theme} onChange={setTheme} label={t('추천 주제', 'Themes')} />
-        <p className="places-note">{t(...activeTheme.intro)}</p>
         {groups.length > 0 ? (
           <CardRail key={theme} iconArrows centerOn=".places-theme-card:nth-child(2), .places-theme-card:only-child">
             {groups.map((group) => (
