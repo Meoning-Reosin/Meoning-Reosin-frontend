@@ -3183,15 +3183,16 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 }
 
 .places-map-area .places-map-pin.is-saved {
+  --saved-pin-color: #bd3f70;
   z-index: 2;
   width: 20px;
   height: 20px;
-  background: #a83249;
+  background: var(--saved-pin-color);
   color: white;
   border: 1px solid white;
   border-radius: 50%;
 }
-.places-map-area .places-map-pin.is-saved.is-selected { z-index: 3; outline: 2px solid #a83249; }
+.places-map-area .places-map-pin.is-saved.is-selected { z-index: 3; outline: 2px solid var(--saved-pin-color); }
 .places-map-pin.is-saved svg { width: 11px; height: 11px; stroke: none; filter: none; }
 .places-map-pin-label {
   position: absolute;
