@@ -2623,8 +2623,10 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 
 .places-directory-summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
+  gap: 3px 8px;
   margin-top: 16px;
   color: var(--places-muted);
   font-size: 12px;
@@ -2632,6 +2634,10 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 
 .places-directory-summary p {
   margin: 0;
+}
+
+.places-directory-summary small {
+  margin-inline-start: auto;
 }
 
 .places-directory-list {
@@ -3257,4 +3263,13 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   text-decoration: none;
 }
 .places-rank-all svg { width: 14px; height: 14px; stroke: currentColor; fill: none; }
-.places-rank-freshness { display: block; margin-top: 6px; color: var(--places-muted); font-size: 10px; text-align: right; }
+.places-rank-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+  margin-top: 6px;
+  color: var(--places-muted);
+}
+.places-rank-meta small { font-size: 11px; }
+.places-rank-freshness { margin-inline-start: auto; }

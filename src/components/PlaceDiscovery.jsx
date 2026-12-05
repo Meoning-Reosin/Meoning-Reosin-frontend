@@ -97,7 +97,7 @@ export default function PlaceDiscovery({ places, updatedAt, onBookmarkChange }) 
   const { t, lang } = useLanguage()
   const [rank, setRank] = useState(PLACE_RANKS[0].key)
   const [theme, setTheme] = useState(PLACE_THEMES[0].key)
-  const { places: ranked, fallback } = orderPlaces(places, rank, lang)
+  const { places: ranked, fallback, basis } = orderPlaces(places, rank, lang)
   const freshness = !fallback && places.length > 0 && Number.isFinite(Date.parse(updatedAt))
     ? new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'Asia/Seoul' }).format(new Date(updatedAt)) : null
   const activeTheme = PLACE_THEMES.find(({ key }) => key === theme)
@@ -122,10 +122,11 @@ export default function PlaceDiscovery({ places, updatedAt, onBookmarkChange }) 
             ))}
           </div>
         ) : <p className="places-note">{empty}</p>}
-        {(freshness || fallback) && (
-          <small className="places-rank-freshness" role={fallback ? 'status' : undefined}>
-            {freshness ? `${freshness} ${t('업데이트', 'updated')}` : t('누적 찜 기준', 'By total saves')}
-          </small>
+        {ranked.length > 0 && (basis || freshness) && (
+          <div className="places-rank-meta">
+            {basis && <small role={fallback ? 'status' : undefined}>{t(...basis)}</small>}
+            {freshness && <small className="places-rank-freshness">{freshness} {t('업데이트', 'updated')}</small>}
+          </div>
         )}
       </section>
       <section className="places-discovery places-topics" aria-labelledby="places-topics">

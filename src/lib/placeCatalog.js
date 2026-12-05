@@ -1,5 +1,13 @@
+// 장소 API의 recent_bookmark_count 집계 기간이다.
+const RECENT_BOOKMARK_DAYS = 7
+
 export const PLACE_RANKS = [
-  { key: 'recent', title: ['지금 인기', 'Trending now'], count: 'recent_bookmark_count' },
+  {
+    key: 'recent',
+    title: [`최근 ${RECENT_BOOKMARK_DAYS}일 인기`, `${RECENT_BOOKMARK_DAYS}-day popularity`],
+    count: 'recent_bookmark_count',
+    basis: [`최근 ${RECENT_BOOKMARK_DAYS}일간 받은 찜 수 기준`, `By saves received in the last ${RECENT_BOOKMARK_DAYS} days`],
+  },
   { key: 'saved', title: ['찜 수 많은', 'Most saved'], count: 'bookmark_count' },
   { key: 'courses', title: ['코스 저장 수 많은', 'Most saved in walks'], count: 'saved_course_count' },
 ]
@@ -96,6 +104,7 @@ export function orderPlaces(places, sort, lang) {
       (countField ? (b[countField] ?? 0) - (a[countField] ?? 0) : 0) || byName(a, b),
     ),
     fallback,
+    basis: fallback ? ['누적 찜 기준', 'By total saves'] : rank?.basis,
   }
 }
 

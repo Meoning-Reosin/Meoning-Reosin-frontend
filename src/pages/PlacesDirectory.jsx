@@ -53,7 +53,7 @@ export default function PlacesDirectory() {
   const items = data?.items ?? []
   const groups = group ? [group] : theme.groups
   const visible = themeView ? items.filter((place) => groups.some((item) => matchesPlaceGroup(place, item))) : items
-  const { places, fallback } = orderPlaces(visible, themeView ? 'name' : rank, lang)
+  const { places, fallback, basis } = orderPlaces(visible, themeView ? 'name' : rank, lang)
   const title = t('관광 명소 전체보기', 'All places to visit')
   const region = params.get('region')
   const mapPath = region === 'suwon' || region === 'seoul' ? `/places?region=${region}` : '/places'
@@ -102,7 +102,7 @@ export default function PlacesDirectory() {
           <>
             <div className="places-directory-summary">
               <p role="status">{t(`총 ${places.length}곳`, `${places.length} places`)}</p>
-              {fallback && <small>{t('누적 찜 기준', 'By total saves')}</small>}
+              {places.length > 0 && basis && <small role={fallback ? 'status' : undefined}>{t(...basis)}</small>}
             </div>
             {places.length > 0 ? (
               <ul className="places-directory-list">
