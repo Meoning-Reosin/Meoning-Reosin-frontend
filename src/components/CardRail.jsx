@@ -4,24 +4,46 @@
  * - 마우스로 끌어서 넘길 수 있다 (끈 직후의 클릭은 무시).
  * - 맨 끝에 '+ 더 보기' 카드가 붙는다.
  */
-import { Children, useEffect, useRef, useState } from 'react'
+import { Children, useCallback, useEffect, useRef, useState } from 'react'
 import Icon from './icons.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
 const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth')
 
-export default function CardRail({ children, onMore, places = false, iconArrows = false }) {
+export default function CardRail({ children, onMore, places = false, iconArrows = false, centerOn }) {
   const { t } = useLanguage()
   const ref = useRef(null)
   const [edges, setEdges] = useState({ start: true, end: false })
 
-  function updateEdges() {
+  const updateArrowPosition = useCallback(() => {
+    if (!centerOn) return
     const strip = ref.current
+    const { left, top } = strip.getBoundingClientRect()
+    let closestDistance = Infinity
+    let visibleCard
+    for (const group of strip.children) {
+      const card = group.querySelector(centerOn)
+      if (!card) continue
+      const distance = Math.abs(group.getBoundingClientRect().left - left)
+      if (distance < closestDistance) {
+        closestDistance = distance
+        visibleCard = card
+      }
+    }
+    if (visibleCard) {
+      const bounds = visibleCard.getBoundingClientRect()
+      strip.parentElement.style.setProperty('--control-center', `${bounds.top - top + bounds.height / 2}px`)
+    }
+  }, [centerOn])
+
+  const updateEdges = useCallback(() => {
+    const strip = ref.current
+    updateArrowPosition()
     setEdges({
       start: strip.scrollLeft < 2,
       end: strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2,
     })
-  }
+  }, [updateArrowPosition])
 
   function scrollByCard(direction) {
     const strip = ref.current
@@ -80,7 +102,7 @@ export default function CardRail({ children, onMore, places = false, iconArrows 
       strip.removeEventListener('click', onClick, true)
       strip.removeEventListener('dragstart', noDrag)
     }
-  }, [])
+  }, [updateEdges])
 
   // 카드가 늦게 들어오면(백엔드 응답) 맨 앞으로 되돌리고 화살표 상태를 다시 계산한다.
   // (스크롤 스냅이 먼저 있던 '더 보기' 카드에 붙어 있으려고 줄을 끝으로 밀어 버리기 때문)
@@ -88,7 +110,16 @@ export default function CardRail({ children, onMore, places = false, iconArrows 
   useEffect(() => {
     ref.current.scrollLeft = 0
     updateEdges()
-  }, [count])
+  }, [count, updateEdges])
+
+  useEffect(() => {
+    if (!centerOn) return
+    const strip = ref.current
+    const observer = new ResizeObserver(updateArrowPosition)
+    observer.observe(strip)
+    for (const group of strip.children) observer.observe(group)
+    return () => observer.disconnect()
+  }, [centerOn, count, updateArrowPosition])
 
   const more = t('더 보기', 'Show more')
 

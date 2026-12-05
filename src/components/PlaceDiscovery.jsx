@@ -210,7 +210,7 @@ export default function PlaceDiscovery({ places, area, region, updatedAt, onBook
         </div>
         <p className="places-note">{t(...activeTheme.intro)}</p>
         {groups.length ? (
-          <CardRail key={theme} iconArrows>
+          <CardRail key={theme} iconArrows centerOn=".places-theme-card:nth-child(2), .places-theme-card:only-child">
             {groups.map((group) => (
               <TopicGroup key={group.title[0]} group={group} onBookmarkChange={onBookmarkChange} />
             ))}
