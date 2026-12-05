@@ -3222,6 +3222,7 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   color: #3d4a63;
   font-size: var(--type-caption);
   font-weight: var(--weight-label);
+  text-decoration: none;
 }
 .places-rank-all svg { width: 14px; height: 14px; stroke: currentColor; fill: none; }
 .places-rank-freshness { display: block; margin-top: 6px; color: var(--places-muted); font-size: 10px; text-align: right; }

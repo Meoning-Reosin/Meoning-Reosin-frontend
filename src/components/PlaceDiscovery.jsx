@@ -137,12 +137,10 @@ function TopicGroup({ group, onBookmarkChange }) {
   )
 }
 
-export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChange }) {
+export default function PlaceDiscovery({ places, area, region, updatedAt, onBookmarkChange, rankingOnly = false, initialRank }) {
   const { t, lang } = useLanguage()
   const useKorean = lang !== 'en'
-  const [rank, setRank] = useState('recent')
-  const [showAllRanks, setShowAllRanks] = useState(false)
-  const rankListId = useId()
+  const [rank, setRank] = useState(() => PLACE_RANKS.some(({ key }) => key === initialRank) ? initialRank : 'recent')
   const [theme, setTheme] = useState('era')
   const rankField = PLACE_RANKS.find((option) => option.key === rank).count
   const rankAvailable = rankField === 'bookmark_count' || places.every(
@@ -154,7 +152,7 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
   const ranked = places.toSorted((a, b) =>
     (b[orderBy] ?? 0) - (a[orderBy] ?? 0) || compareNames(a, b),
   )
-  const visibleRanks = showAllRanks ? ranked : ranked.slice(0, 3)
+  const visibleRanks = rankingOnly ? ranked : ranked.slice(0, 3)
   const dateFormat = new Intl.DateTimeFormat(useKorean ? 'ko-KR' : 'en', {
     dateStyle: 'medium',
     timeZone: 'Asia/Seoul',
@@ -172,11 +170,10 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
       <section className="places-discovery" aria-labelledby="places-rank">
         <div className="places-section-heading">
           <h2 id="places-rank">{t(area[0] + ' 많이 찾는 장소', 'Popular in ' + area[1])}</h2>
-          {ranked.length > 3 && (
-            <button type="button" className="places-rank-all" aria-controls={rankListId} aria-expanded={showAllRanks}
-              onClick={() => setShowAllRanks((value) => !value)}>
-              {showAllRanks ? t('접기', 'Show less') : t('전체 보기', 'See all')} <Icon name="arrow" />
-            </button>
+          {!rankingOnly && ranked.length > 0 && (
+            <Link className="places-rank-all" to={`/places/popular?${new URLSearchParams({ region, rank })}`}>
+              {t('전체 보기', 'See all')} <Icon name="arrow" />
+            </Link>
           )}
         </div>
         <div className="places-chips" aria-label={t('인기 장소 기준', 'Place ranking')}>
@@ -191,9 +188,9 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
             </button>
           ))}
         </div>
-        {ranked.length ? <div id={rankListId} className="places-rank-grid">
+        {ranked.length ? <div className={rankingOnly ? 'places-preview-cards' : 'places-rank-grid'}>
           {visibleRanks.map((place) => (
-            <PlaceCard key={place.place_id} place={place} ranked onBookmarkChange={onBookmarkChange} />
+            <PlaceCard key={place.place_id} place={place} ranked={!rankingOnly} onBookmarkChange={onBookmarkChange} />
           ))}
         </div> : <p className="places-note">{t('이 지역에 등록된 관광지가 없어요.', 'There are no listed places in this area.')}</p>}
         {(freshness || !rankAvailable) && (
@@ -202,7 +199,7 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
           </small>
         )}
       </section>
-      <section className="places-discovery places-topics" aria-labelledby="places-topics">
+      {!rankingOnly && <section className="places-discovery places-topics" aria-labelledby="places-topics">
         <h2 id="places-topics">{t('주제별로 둘러보기', 'Browse by theme')}</h2>
         <div className="places-chips" aria-label={t('추천 주제', 'Themes')}>
           {PLACE_THEMES.map((option) => (
@@ -221,8 +218,7 @@ export default function PlaceDiscovery({ places, area, updatedAt, onBookmarkChan
         ) : (
           <p className="places-note">{t('이 주제에 해당하는 관광지가 없어요.', 'There are no places for this theme.')}</p>
         )}
-      </section>
-
+      </section>}
     </>
   )
 }

@@ -21,7 +21,7 @@ function regionOf(place) {
   return /수원|suwon/i.test([place.area, place.address, place.name_en].join(' ')) ? 'suwon' : 'seoul'
 }
 
-function PlacesHeader({ returnTo }) {
+function PlacesHeader({ returnTo, popularOnly = false }) {
   const { t } = useLanguage()
   const back = useGoBack()
 
@@ -30,7 +30,7 @@ function PlacesHeader({ returnTo }) {
       <button type="button" className="places-icon" onClick={back} aria-label={t('뒤로', 'Back')}>
         <Icon name="back" />
       </button>
-      <h1>{t('관광 명소', 'Places to visit')}</h1>
+      <h1>{popularOnly ? t('많이 찾는 장소', 'Popular places') : t('관광 명소', 'Places to visit')}</h1>
       <Link
         className="places-icon"
         to="/search?from=places"
@@ -43,7 +43,7 @@ function PlacesHeader({ returnTo }) {
   )
 }
 
-export default function Places() {
+export default function Places({ popularOnly = false }) {
   const { lang, t } = useLanguage()
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -88,7 +88,7 @@ export default function Places() {
   }, [lang, user?.id, lat, lng, revision])
 
   const places = data?.items ?? []
-  const selection = places.find((place) => String(place.place_id) === params.get('focus'))
+  const selection = !popularOnly && places.find((place) => String(place.place_id) === params.get('focus'))
   const activeRegion = params.get('region') === 'suwon' ? 'suwon' : 'seoul'
   const region = selection ? regionOf(selection) : activeRegion
   const regionPlaces = places.filter((place) => regionOf(place) === region)
@@ -167,7 +167,7 @@ export default function Places() {
     ? t('장소 미리보기 펼치기', 'Expand place preview')
     : t('목록 펼치기', 'Expand list')
   const collapseLabel = selection ? t('장소 미리보기 접기', 'Collapse place preview') : t('목록 접기', 'Collapse list')
-  const searchReturnTo = params.size ? '/places?' + params.toString() : '/places'
+  const searchReturnTo = '/places' + (params.size ? '?' + params.toString() : '')
 
   let sheetBody
 
@@ -197,9 +197,21 @@ export default function Places() {
         key={region}
         places={regionPlaces}
         area={PLACE_REGIONS[region].label}
+        region={region}
+        rankingOnly={popularOnly}
+        initialRank={params.get('rank')}
         updatedAt={data.ranking_updated_at}
         onBookmarkChange={refreshPlaces}
       />
+    )
+  }
+
+  if (popularOnly) {
+    return (
+      <>
+        <PlacesHeader returnTo={searchReturnTo} popularOnly />
+        <main className="places-search-page bottomspace">{sheetBody}</main>
+      </>
     )
   }
 

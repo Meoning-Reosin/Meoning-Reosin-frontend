@@ -67,6 +67,7 @@ export default function App() {
           {/* 하단 탭과 탭을 유지하는 연결 화면 */}
           <Route index element={<EntryGate><Home /></EntryGate>} />
           <Route path="/places" element={<Places />} />
+          <Route path="/places/popular" element={<Places popularOnly />} />
           <Route path="/capture" element={<Capture />} />
           <Route path="/itineraries" element={<Itineraries />} />
           <Route path="/profile" element={<Profile />} />
