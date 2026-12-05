@@ -1799,11 +1799,14 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 }
 .s25-home .sw-strip > .sw-card { flex: 0 0 calc(100% * var(--home-card-width-share)); min-width: 0; }
 .s25-home .sw-strip > .sw-more-card { display: none; }
+.s25-home .sw-card-rail .sw-side-arrow,
+.places-topics .sw-card-rail .sw-side-arrow {
+  width: 33px;
+  height: 33px;
+}
 .s25-home .sw-card-rail .sw-side-arrow {
   display: grid;
   place-items: center;
-  width: 33px;
-  height: 33px;
   padding: 0;
   font-size: 0;
   border-radius: 50%;
@@ -2487,8 +2490,9 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   padding-inline: 8px;
   max-width: none;
   scroll-padding-inline: 8px;
-  scroll-snap-type: x mandatory;
 }
+
+.places-topics .sw-strip:not(.dragging) { scroll-snap-type: x mandatory; }
 
 .places-topics .sw-more-card {
   display: none;
@@ -2496,8 +2500,6 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 
 .places-topics .sw-side-arrow {
   display: grid;
-  width: 30px;
-  height: 30px;
   place-items: center;
   border: 0;
   border-radius: 50%;
