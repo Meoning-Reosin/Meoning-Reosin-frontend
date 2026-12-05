@@ -42,7 +42,7 @@ export default function PublicCourseDetail() {
         )}
         {course && (
           <>
-            <Photo src={course.places[0]?.thumbnail_url} label={course.title} className="wide" />
+            <Photo src={course.thumbnail_url ?? course.places[0]?.thumbnail_url} label={course.title} className="wide" />
             <div className="pad">
               <div className="sw-route-head">
                 <h1>{course.title}</h1>

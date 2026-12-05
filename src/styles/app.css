@@ -1603,6 +1603,18 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 
 /* 장소 상세 '가는 길' (API 14) */
 .sw-directions{margin:22px 0 6px}
+.route-stop-recommendation {
+  display: inline-block;
+  margin-inline-start: .5em;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--app-accent) 8%, white);
+  color: var(--app-accent);
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
 .sw-directions-sum{margin:4px 0 0}
 .sw-directions-map{height:210px;isolation:isolate;background:#e9e5d9}
 .sw-directions-links{display:flex;gap:12px;align-items:center;margin-top:4px}

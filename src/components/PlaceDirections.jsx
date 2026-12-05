@@ -7,16 +7,10 @@ import { useEffect, useState } from 'react'
 import { getDirections } from '../api/directions.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { formatMeters, formatMinutes } from '../lib/format.js'
-import useCurrentPosition from '../lib/useCurrentPosition.js'
 import { isMobileMapDevice } from '../lib/mapLinks.js'
+import useCurrentPosition from '../lib/useCurrentPosition.js'
 import NaverMap from './NaverMap.jsx'
-
-const MAP_PROVIDERS = [
-  { key: 'naver_app', label: ['네이버 지도 앱 · 도보', 'NAVER Map app · Walking'], app: true },
-  { key: 'naver_transit_app', label: ['네이버 지도 앱 · 대중교통', 'NAVER Map app · Transit'], app: true },
-  { key: 'naver', label: ['네이버 지도', 'NAVER Map'] },
-  { key: 'google', label: ['Google 지도', 'Google Maps'] },
-]
+import NaverMapLink from './NaverMapLink.jsx'
 
 export default function PlaceDirections({ place }) {
   const { t, lang } = useLanguage()
@@ -40,7 +34,9 @@ export default function PlaceDirections({ place }) {
   const data = result.key === key ? result.data : null
   const failed = result.key === key && result.error
   const path = data?.path ?? []
-  const mapApps = MAP_PROVIDERS.filter(({ key, app }) => (!app || isMobileMapDevice()) && data?.map_links?.[key])
+  const mapLinks = data?.map_links
+  const mobile = isMobileMapDevice()
+  const hasAppLinks = mobile && (mapLinks?.naver_app || mapLinks?.naver_transit_app)
 
   return (
     <section className="place-detail-section sw-directions" aria-labelledby="directionsTitle">
@@ -98,21 +94,28 @@ export default function PlaceDirections({ place }) {
                     title: t(place.name, place.name_en),
                   },
                 ]}
-                fallbackLink={data.map_links?.naver}
               />
             </div>
           )}
         </>
       )}
-      {mapApps.length > 0 && (
+      {(mapLinks?.naver || hasAppLinks) && (
         <details className="directions-map-apps">
           <summary>{t('다른 교통수단', 'Other ways to get there')}</summary>
           <div className="sw-directions-links">
-            {mapApps.map(({ key, label, app }) => (
-              <a key={key} className="outline" href={data.map_links[key]} target={app ? undefined : "_blank"} rel="noopener noreferrer">
-                {t(...label)}
-              </a>
-            ))}
+            {mobile && mapLinks.naver_app && (
+              <NaverMapLink className="outline" appUrl={mapLinks.naver_app} webUrl={mapLinks.naver}>
+                {t('네이버 지도 앱 · 도보', 'NAVER Map app · Walking')}
+              </NaverMapLink>
+            )}
+            {mobile && mapLinks.naver_transit_app && (
+              <NaverMapLink className="outline" appUrl={mapLinks.naver_transit_app} webUrl={mapLinks.naver}>
+                {t('네이버 지도 앱 · 대중교통', 'NAVER Map app · Transit')}
+              </NaverMapLink>
+            )}
+            <NaverMapLink className="outline" webUrl={mapLinks.naver}>
+              {t('네이버 지도 웹', 'NAVER Map web')}
+            </NaverMapLink>
           </div>
         </details>
       )}

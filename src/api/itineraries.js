@@ -5,7 +5,7 @@ import { request } from './client.js'
 export const listItineraries = ({ placeId, month, page, size } = {}) =>
   request('/itineraries', { query: { place_id: placeId, month, page, size } })
 
-/** body: {title?, travel_date?} */
+/** body: {title?, travel_date?, end_date?} */
 export const createItinerary = (body = {}) => request('/itineraries', { method: 'POST', body })
 
 /** lat/lng 를 주면 장소까지 거리가 함께 온다. */

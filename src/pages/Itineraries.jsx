@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { createItinerary, listItineraries } from '../api/itineraries.js'
+import { listItineraries } from '../api/itineraries.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import ItineraryCalendar from '../components/ItineraryCalendar.jsx'
-import Photo from '../components/Photo.jsx'
+import ItineraryCreateDialog from '../components/ItineraryCreateDialog.jsx'
 import LoginGate from '../components/LoginGate.jsx'
+import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
-import { itineraryMonthKey } from '../lib/itineraryDates.js'
+import { itineraryMonthKey, migrateItineraryEndDate } from '../lib/itineraryDates.js'
 import notify from '../lib/notify.js'
 import useRemoveItinerary from '../lib/useRemoveItinerary.jsx'
-import useTextPrompt from '../lib/useTextPrompt.jsx'
 import { SavedFavorites } from './Favorites.jsx'
 
 function WalkRow({ walk, number, removing, onRemove }) {
@@ -78,22 +78,26 @@ function WalkList() {
   const [removedIds, setRemovedIds] = useState([])
   const monthKey = itineraryMonthKey(month)
   const monthRequestKey = `${user.id}|${monthKey}`
-  const [askText, textDialog] = useTextPrompt()
+  const [creating, setCreating] = useState(false)
   const [removeWalk, removeDialog] = useRemoveItinerary()
   const [removing, setRemoving] = useState(false)
-  const key = String(user.id)
+  const userId = user.id
+  const listReady = state.key === userId
 
   useEffect(() => {
     let cancelled = false
     loadItineraries()
-      .then((items) => !cancelled && setState({ key, items, error: null }))
-      .catch((error) => !cancelled && setState({ key, items: [], error }))
+      .then((items) => cancelled ? items : Promise.all(items.map((walk) => migrateItineraryEndDate(userId, walk))))
+      .then((items) => !cancelled && setState({ key: userId, items, error: null }))
+      .catch((error) => !cancelled && setState({ key: userId, items: [], error }))
     return () => {
       cancelled = true
     }
-  }, [key])
+  }, [userId])
 
   useEffect(() => {
+    // 먼저 브라우저 종료일을 이관해야 월을 넘기는 일정도 서버의 월별 조회에 포함된다.
+    if (!listReady) return
     let cancelled = false
     loadItineraries(monthKey)
       .then((items) => !cancelled && setMonthly({ key: monthRequestKey, items, error: false }))
@@ -101,18 +105,11 @@ function WalkList() {
     return () => {
       cancelled = true
     }
-  }, [monthKey, monthRequestKey])
+  }, [listReady, monthKey, monthRequestKey])
 
-  async function newWalk() {
-    const created = await askText({
-      title: t('새 일정 만들기', 'New walk'),
-      label: t('일정 이름', 'Walk name'),
-      value: t('서울 산책', 'Seoul walk'),
-      max: 50,
-      confirmText: t('만들기', 'Create'),
-      save: (title) => createItinerary({ title }),
-    })
-    if (created) navigate(`/itineraries/${created.itinerary_id}`)
+  function openCreatedWalk(created) {
+    setCreating(false)
+    navigate(`/itineraries/${created.itinerary_id}`)
   }
 
   async function removeFromList(walk) {
@@ -133,7 +130,7 @@ function WalkList() {
     }
   }
 
-  if (state.key !== key) return <p className="small">{t('불러오는 중…', 'Loading…')}</p>
+  if (!listReady) return <p className="small">{t('불러오는 중…', 'Loading…')}</p>
 
   const walks = state.items.map((walk, index) => ({ walk, number: index + 1 }))
   const numbers = new Map(walks.map(({ walk, number }) => [walk.itinerary_id, number]))
@@ -157,7 +154,7 @@ function WalkList() {
       <section className="itinerary-group" aria-labelledby="saved-walks-title">
         <div className="itinerary-list-heading">
           <h2 id="saved-walks-title">{t('일정 목록', 'Itinerary list')}</h2>
-          <button type="button" onClick={newWalk}>{t('일정 추가', 'Add itinerary')}</button>
+          <button type="button" onClick={() => setCreating(true)}>{t('일정 추가', 'Add itinerary')}</button>
         </div>
         {state.error ? (
           <p role="status">{t('일정을 불러오지 못했어요.', 'Could not load your walks.')}</p>
@@ -171,7 +168,7 @@ function WalkList() {
           <p className="small">{t('아직 저장한 일정이 없어요.', 'You have no saved walks yet.')}</p>
         )}
       </section>
-      {textDialog}
+      {creating && <ItineraryCreateDialog onCreated={openCreatedWalk} onClose={() => setCreating(false)} />}
       {removeDialog}
     </>
   )
