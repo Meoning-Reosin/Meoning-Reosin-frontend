@@ -122,7 +122,6 @@ html:has(.haechi-dialog[open]) {
 
 .haechi-dialog {
   --haechi-gutter: 17px;
-  --haechi-header-height: calc(136px + env(safe-area-inset-top, 0px));
   --chat-reply-fill: color-mix(in srgb, var(--haechi-blue) 9%, transparent);
   --chat-user-fill: color-mix(in srgb, var(--haechi-blue) 15%, transparent);
   position: fixed;
@@ -149,7 +148,7 @@ html:has(.haechi-dialog[open]) {
 .haechi-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   height: 100%;
 }
 
@@ -158,14 +157,10 @@ html:has(.haechi-dialog[open]) {
 }
 
 .haechi-header {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr) 56px;
   align-items: start;
-  height: var(--haechi-header-height);
-  padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 8px;
   background: linear-gradient(#fbfaf899, #fbfaf84d 68%, #fbfaf800);
   pointer-events: none;
 }
@@ -266,7 +261,7 @@ html:has(.haechi-dialog[open]) {
   flex-direction: column;
   align-items: flex-start;
   gap: 13px;
-  padding: calc(var(--haechi-header-height) + 4px) var(--haechi-gutter) 18px;
+  padding: 8px var(--haechi-gutter) 18px;
   overflow: hidden auto;
   touch-action: pan-y;
   overscroll-behavior: contain;
