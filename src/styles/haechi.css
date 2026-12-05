@@ -121,6 +121,8 @@ html:has(.haechi-dialog[open]) {
 }
 
 .haechi-dialog {
+  --haechi-gutter: 17px;
+  --haechi-header-height: calc(136px + env(safe-area-inset-top, 0px));
   --chat-reply-fill: color-mix(in srgb, var(--haechi-blue) 9%, transparent);
   --chat-user-fill: color-mix(in srgb, var(--haechi-blue) 15%, transparent);
   position: fixed;
@@ -146,7 +148,8 @@ html:has(.haechi-dialog[open]) {
 
 .haechi-layout {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
   height: 100%;
 }
 
@@ -155,24 +158,33 @@ html:has(.haechi-dialog[open]) {
 }
 
 .haechi-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
   align-items: start;
-  padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 10px;
-  border-bottom: 1px solid #efede6;
-  background: linear-gradient(180deg, #f0ede8, #faf9f6);
+  height: var(--haechi-header-height);
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 0;
+  background: linear-gradient(#fbfaf899, #fbfaf84d 68%, #fbfaf800);
+  pointer-events: none;
+}
+
+.haechi-header button {
+  pointer-events: auto;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff8c;
+  box-shadow: 0 3px 16px #172b5c0d;
 }
 
 .haechi-back {
   display: grid;
   place-items: center;
-  width: 37px;
-  height: 37px;
-  margin-top: 8px;
+  width: 38px;
+  height: 38px;
   padding: 0;
-  border: 1px solid #edeae3;
-  border-radius: 50%;
-  background: #fff;
+  color: var(--haechi-blue);
 }
 
 .haechi-back:focus-visible {
@@ -185,23 +197,35 @@ html:has(.haechi-dialog[open]) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 2px;
   min-width: 0;
   text-align: center;
 }
 
 .haechi-identity img {
   display: block;
-  width: clamp(54px, calc(var(--haechi-viewport-height, 100dvh) * .24), clamp(97px, 30vw, 116px));
+  width: 80px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #ffffff73;
+  backdrop-filter: blur(16px);
   aspect-ratio: 1;
   object-fit: contain;
+}
+
+.haechi-identity > div {
+  padding: 6px 12px;
+  border-radius: 15px;
+  background: #ffffff73;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 5px 18px #172b5c12;
 }
 
 .haechi-identity h2 {
   margin: 0;
   color: #202635;
   font-family: inherit;
-  font-size: 17px;
+  font-size: 14px;
   font-weight: var(--weight-title);
   line-height: 1.23;
 }
@@ -242,9 +266,14 @@ html:has(.haechi-dialog[open]) {
   flex-direction: column;
   align-items: flex-start;
   gap: 13px;
-  padding: 18px 19px 20px;
-  overflow: auto;
+  padding: calc(var(--haechi-header-height) + 4px) var(--haechi-gutter) 18px;
+  overflow: hidden auto;
+  touch-action: pan-y;
   overscroll-behavior: contain;
+}
+
+.haechi-log > :first-child {
+  margin-top: auto;
 }
 
 .haechi-turn {
@@ -264,7 +293,7 @@ html:has(.haechi-dialog[open]) {
 
 .haechi-bubble {
   padding: 11px 13px;
-  border-radius: 16px 16px 16px 5px;
+  border-radius: 20px 20px 20px 7px;
   background: var(--chat-reply-fill);
   line-height: 1.5;
   white-space: pre-wrap;
@@ -272,7 +301,7 @@ html:has(.haechi-dialog[open]) {
 }
 
 .haechi-turn[data-mine] .haechi-bubble {
-  border-radius: 16px 16px 5px 16px;
+  border-radius: 23px 23px 7px 23px;
   background: var(--chat-user-fill);
   color: #2c2a22;
 }
@@ -284,7 +313,7 @@ html:has(.haechi-dialog[open]) {
   gap: 5px;
   min-height: 35px;
   padding: 0 12px;
-  border-radius: 16px 16px 16px 5px;
+  border-radius: 999px;
   background: var(--chat-reply-fill);
 }
 
@@ -355,16 +384,25 @@ html:has(.haechi-dialog[open]) {
 }
 
 .haechi-prompts {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
-  max-height: min(220px, calc(var(--haechi-viewport-height, 100dvh) * .4));
-  padding: 5px 16px 8px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  margin-inline: var(--haechi-gutter);
+  padding-block: 3px;
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+
+.haechi-prompt-row {
+  display: flex;
+  gap: 6px;
+  width: max-content;
+}
+
+.haechi-prompts:active {
+  cursor: grabbing;
 }
 
 .haechi-prompts:empty {
@@ -374,7 +412,6 @@ html:has(.haechi-dialog[open]) {
 .haechi-prompts button {
   flex: none;
   min-width: 0;
-  max-width: 100%;
   min-height: 37px;
   padding: 5px 10px;
   border: 1px solid #eae6dd;
@@ -385,18 +422,12 @@ html:has(.haechi-dialog[open]) {
   font-size: 12px;
   font-weight: 650;
   line-height: 1.35;
-  overflow-wrap: anywhere;
-  word-break: keep-all;
+  white-space: nowrap;
 }
 
-@media (max-width: 360px) {
-  .haechi-prompts {
-    padding-inline: 12px;
-  }
-
-  .haechi-prompts button {
-    max-width: calc((100% - 6px) / 2);
-    padding-inline: 8px;
+@media (max-width: 350px) {
+  .haechi-dialog {
+    --haechi-gutter: 13px;
   }
 }
 
@@ -404,17 +435,22 @@ html:has(.haechi-dialog[open]) {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 15px calc(10px + env(safe-area-inset-bottom, 0px));
+  min-height: 52px;
+  margin: 5px var(--haechi-gutter) calc(11px + env(safe-area-inset-bottom, 0px));
+  padding: 3px 4px 3px 14px;
+  border: 1px solid #eae6dd;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 3px 13px #172b5c09;
 }
 
 .haechi-form input {
   flex: 1;
   min-width: 0;
-  min-height: 48px;
-  padding: 10px 15px;
-  border: 1px solid #eae6dd;
-  border-radius: 25px;
-  background: #fff;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: #252521;
   font-family: inherit;
   font-size: 16px;
@@ -423,8 +459,8 @@ html:has(.haechi-dialog[open]) {
 .haechi-form button {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  flex: 0 0 42px;
+  height: 42px;
   padding: 0;
   border-radius: 50%;
   background: var(--haechi-blue);

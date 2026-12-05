@@ -55,6 +55,30 @@ export default function HaechiPanel({ chat, onClose, onHide }) {
   const dialog = useRef(null)
   const layout = useRef(null)
   const log = useRef(null)
+  const promptDrag = useRef(null)
+  const promptRows = []
+  for (let start = 0; start < questions.length; start += 3) {
+    promptRows.push(questions.slice(start, start + 3))
+  }
+
+  function startPromptDrag(event) {
+    promptDrag.current = null
+    const strip = event.currentTarget
+    if (event.pointerType !== 'mouse' || event.button !== 0 || strip.scrollWidth <= strip.clientWidth) return
+    promptDrag.current = { id: event.pointerId, x: event.clientX, left: strip.scrollLeft, moved: false }
+  }
+
+  function movePrompts(event) {
+    const drag = promptDrag.current
+    if (!drag || drag.id !== event.pointerId || !(event.buttons & 1)) return
+    const distance = event.clientX - drag.x
+    if (!drag.moved && Math.abs(distance) < 5) return
+    const strip = event.currentTarget
+    if (!drag.moved) strip.setPointerCapture(event.pointerId)
+    drag.moved = true
+    strip.scrollLeft = drag.left - distance
+    event.preventDefault()
+  }
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -150,16 +174,32 @@ export default function HaechiPanel({ chat, onClose, onHide }) {
           {busy && <div className="haechi-typing" aria-hidden="true"><span /><span /><span /></div>}
         </div>
 
-        <div className="haechi-prompts" aria-label={t('추천 질문', 'Suggested questions')}>
-          {questions.map((question) => (
-            <button
-              key={question.question_id}
-              type="button"
-              disabled={busy}
-              onClick={() => send(question.text, question.question_id)}
-            >
-              {question.text}
-            </button>
+        <div
+          className="haechi-prompts"
+          role="group"
+          aria-label={t('추천 질문', 'Suggested questions')}
+          onPointerDown={startPromptDrag}
+          onPointerMove={movePrompts}
+          onPointerCancel={() => { promptDrag.current = null }}
+          onClickCapture={(event) => {
+            if (!promptDrag.current?.moved || event.detail === 0) return
+            promptDrag.current = null
+            event.stopPropagation()
+          }}
+        >
+          {promptRows.map((row) => (
+            <div className="haechi-prompt-row" key={row[0].question_id}>
+              {row.map((question) => (
+                <button
+                  key={question.question_id}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => send(question.text, question.question_id)}
+                >
+                  {question.text}
+                </button>
+              ))}
+            </div>
           ))}
         </div>
 
