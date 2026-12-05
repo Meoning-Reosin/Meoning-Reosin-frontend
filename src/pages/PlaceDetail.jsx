@@ -290,16 +290,14 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
   const name = t(place.name, place.name_en)
   const address = place.address?.trim()
   const image = place.images[0]
-  const areaParts = place.area?.split('·').map((part) => part.trim()) ?? []
-  const detailSubtitle = [...new Set([...areaParts, place.categories[0]?.name?.trim()].filter(Boolean))].join(' · ')
   const Heading = fullDetail ? 'h1' : 'h2'
   const Container = fullDetail ? 'main' : 'article'
   const audioUrl = place.audio?.url || script.data?.audio_url
-  const categoryTags = place.categories.length > 0 && (
+  const categoryTags = place.categories?.length ? (
     <div className="plain-tags place-title-tags">
       {place.categories.map((category) => <span key={category.category_id}>#{category.name}</span>)}
     </div>
-  )
+  ) : null
 
   return (
     <Container className={fullDetail ? 'pad bottomspace place-detail-page' : 'places-detail'}>
@@ -322,7 +320,7 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
         </div>
         {!fullDetail && (
           <div className="place-detail-meta">
-            <p className="places-detail-area">{detailSubtitle}</p>
+            {categoryTags}
             <Link className="place-detail-link" to={path}>
               {t('상세 보기', 'View details')} <Icon name="arrow" />
             </Link>
