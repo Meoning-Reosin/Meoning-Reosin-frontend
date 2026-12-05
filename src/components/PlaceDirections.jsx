@@ -9,12 +9,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { formatMeters, formatMinutes } from '../lib/format.js'
 import useCurrentPosition from '../lib/useCurrentPosition.js'
 import NaverMap from './NaverMap.jsx'
-
-const MAP_PROVIDERS = [
-  { key: 'kakao', label: ['카카오맵', 'KakaoMap'] },
-  { key: 'naver', label: ['네이버 지도', 'NAVER Map'] },
-  { key: 'google', label: ['Google 지도', 'Google Maps'] },
-]
+import NaverMapLink from './NaverMapLink.jsx'
 
 export default function PlaceDirections({ place }) {
   const { t, lang } = useLanguage()
@@ -38,7 +33,7 @@ export default function PlaceDirections({ place }) {
   const data = result.key === key ? result.data : null
   const failed = result.key === key && result.error
   const path = data?.path ?? []
-  const mapApps = MAP_PROVIDERS.filter(({ key }) => data?.map_links?.[key])
+  const mapLinks = data?.map_links
 
   return (
     <section className="place-detail-section sw-directions" aria-labelledby="directionsTitle">
@@ -96,23 +91,21 @@ export default function PlaceDirections({ place }) {
                     title: t(place.name, place.name_en),
                   },
                 ]}
-                fallbackLink={data.map_links?.naver}
               />
             </div>
           )}
         </>
       )}
-      {mapApps.length > 0 && (
-        <details className="directions-map-apps">
-          <summary>{t('다른 교통수단', 'Other ways to get there')}</summary>
-          <div className="sw-directions-links">
-            {mapApps.map(({ key, label }) => (
-              <a key={key} className="outline" href={data.map_links[key]} target="_blank" rel="noopener noreferrer">
-                {t(...label)}
-              </a>
-            ))}
-          </div>
-        </details>
+      {mapLinks?.naver && (
+        <div className="sw-directions-links">
+          <NaverMapLink
+            className="outline"
+            appUrl={mapLinks.naver_transit_app ?? mapLinks.naver_app}
+            webUrl={mapLinks.naver}
+          >
+            {t('네이버지도에서 길찾기', 'Directions in NAVER Map')}
+          </NaverMapLink>
+        </div>
       )}
     </section>
   )

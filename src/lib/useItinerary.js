@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { getItinerary } from '../api/itineraries.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { migrateItineraryEndDate } from './itineraryDates.js'
 
 export default function useItinerary(itineraryId) {
   const { lang } = useLanguage()
@@ -19,6 +20,7 @@ export default function useItinerary(itineraryId) {
     if (!user) return
     let cancelled = false
     getItinerary(itineraryId)
+      .then((detail) => cancelled ? detail : migrateItineraryEndDate(user.id, detail))
       .then((detail) => !cancelled && setState({ key, detail, error: null }))
       .catch((error) => !cancelled && setState({ key, detail: null, error }))
     return () => {

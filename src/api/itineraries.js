@@ -5,14 +5,14 @@ import { request } from './client.js'
 export const listItineraries = ({ placeId, page, size } = {}) =>
   request('/itineraries', { query: { place_id: placeId, page, size } })
 
-/** body: {title?, travel_date?} */
+/** body: {title?, travel_date?, end_date?} */
 export const createItinerary = (body = {}) => request('/itineraries', { method: 'POST', body })
 
 /** lat/lng 를 주면 장소까지 거리가 함께 온다. */
 export const getItinerary = (itineraryId, { lat, lng } = {}) =>
   request(`/itineraries/${itineraryId}`, { query: { lat, lng } })
 
-/** body: {title?, travel_date?} */
+/** body: {title?, travel_date?, end_date?, thumbnail_place_id?} */
 export const updateItinerary = (itineraryId, body) =>
   request(`/itineraries/${itineraryId}`, { method: 'PATCH', body })
 

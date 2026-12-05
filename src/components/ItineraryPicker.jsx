@@ -12,10 +12,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { addCourseToItinerary, addPlaceToItinerary, createItinerary, listItineraries } from '../api/itineraries.js'
+import { addCourseToItinerary, addPlaceToItinerary, listItineraries } from '../api/itineraries.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import notify from '../lib/notify.js'
-import useTextPrompt from '../lib/useTextPrompt.jsx'
+import ItineraryCreateDialog from './ItineraryCreateDialog.jsx'
 
 export default function ItineraryPicker({ placeId, course, onClose }) {
   const { t } = useLanguage()
@@ -23,7 +23,7 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
   const ref = useRef(null)
   const [state, setState] = useState({ loaded: false, items: [], error: null })
   const [busy, setBusy] = useState(false)
-  const [askText, textDialog] = useTextPrompt()
+  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     if (!ref.current.open) ref.current.showModal()
@@ -78,16 +78,8 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
     }
   }
 
-  async function createAndAdd() {
-    const created = await askText({
-      title: t('새 일정 만들기', 'New walk'),
-      label: t('일정 이름', 'Walk name'),
-      value: t('서울 산책', 'Seoul walk'),
-      max: 50,
-      confirmText: t('만들고 담기', 'Create and add'),
-      save: (title) => createItinerary({ title }),
-    })
-    if (!created) return
+  async function addToCreatedWalk(created) {
+    setCreating(false)
     // 담기에 실패해도 이미 만든 일정으로 다시 시도할 수 있다.
     setState((prev) => ({
       ...prev,
@@ -132,11 +124,17 @@ export default function ItineraryPicker({ placeId, course, onClose }) {
             {t('코스 이름으로 새 일정 만들기', 'New walk named after this course')}
           </button>
         )}
-        <button className="outline" disabled={busy} onClick={createAndAdd}>
+        <button className="outline" disabled={busy} onClick={() => setCreating(true)}>
           {t('새 일정 만들기', 'Create a walk')}
         </button>
       </dialog>
-      {textDialog}
+      {creating && (
+        <ItineraryCreateDialog
+          confirmText={t('만들고 담기', 'Create and add')}
+          onCreated={addToCreatedWalk}
+          onClose={() => setCreating(false)}
+        />
+      )}
     </>,
     document.body,
   )

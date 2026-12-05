@@ -41,7 +41,12 @@ export default function RouteStops({ items, actions, edit }) {
             <div className="item">
               <Photo src={place.thumbnail_url} label={name} />
               <button className="text" onClick={() => navigate(`/places/${place.place_id}`)}>
-                <h3>{name}</h3>
+                <h3>
+                  {name}
+                  {place.from_bookmarks === false && (
+                    <span className="route-stop-recommendation">{t('추천', 'Suggested')}</span>
+                  )}
+                </h3>
                 <div className="small">
                   {place.expected_visit_minutes}
                   {t('분 관람', ' min visit')}
@@ -52,7 +57,7 @@ export default function RouteStops({ items, actions, edit }) {
                 <StopEditButtons edit={edit} item={item} first={index === 0} last={!next} />
               ) : actions ? actions(item, index) : <span>›</span>}
             </div>
-            {next && <RouteLeg from={item} to={next} />}
+            {next && <RouteLeg to={next} />}
           </li>
         )
       })}

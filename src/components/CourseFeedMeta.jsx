@@ -18,6 +18,9 @@ export default function CourseFeedMeta({ course, showPlaces = false }) {
         {t(`총 ${total_minutes}분 · 도보 ${total_walk_minutes}분`, `${total_minutes} min total · ${total_walk_minutes} min walk`)}
         {' · '}{total_distance_m}m
       </p>
+      {Number.isSafeInteger(course.itinerary_count) && course.itinerary_count >= 0 && (
+        <p>{t(`${course.itinerary_count}명이 담았어요`, `${course.itinerary_count} people added this walk`)}</p>
+      )}
       {showPlaces && course.place_count > 0 && (
         <p className="course-feed-stops">
           {t(`${course.place_count}곳`, `${course.place_count} stops`)}

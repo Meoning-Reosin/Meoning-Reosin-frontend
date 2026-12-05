@@ -21,6 +21,13 @@ function wrap(store) {
         // 저장소를 못 쓰는 환경(사생활 보호 모드 등)이면 조용히 넘어간다.
       }
     },
+    remove(key) {
+      try {
+        store.removeItem('wcc_' + key)
+      } catch {
+        // 저장소가 비활성화된 환경에서는 건너뛴다.
+      }
+    },
   }
 }
 
