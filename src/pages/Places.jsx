@@ -54,6 +54,7 @@ export default function Places() {
   const [revision, setRevision] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [locateRequest, setLocateRequest] = useState(0)
+  const sheet = useRef(null)
   const sheetContent = useRef(null)
   const gesture = useRef(null)
   const skipClick = useRef(false)
@@ -91,7 +92,7 @@ export default function Places() {
   const activeRegion = params.get('region') === 'suwon' ? 'suwon' : 'seoul'
   const region = selection ? regionOf(selection) : activeRegion
   const regionPlaces = places.filter((place) => regionOf(place) === region)
-  const fullDetail = Boolean(selection && expanded)
+
 
   function changeView({ nextRegion, id = null } = {}) {
     const next = new URLSearchParams(params)
@@ -122,17 +123,35 @@ export default function Places() {
   function dragStart(event) {
     if (!event.isPrimary || event.button !== 0) return
     skipClick.current = false
-    gesture.current = { id: event.pointerId, y: event.clientY }
+    gesture.current = { id: event.pointerId, y: event.clientY, height: sheet.current.offsetHeight }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
-  function dragEnd(event) {
-    if (gesture.current?.id !== event.pointerId) return
-    const distance = event.clientY - gesture.current.y
-    gesture.current = null
-    if (Math.abs(distance) < 22) return
+  function dragMove(event) {
+    const start = gesture.current
+    if (start?.id !== event.pointerId) return
+    const distance = start.y - event.clientY
+    if (Math.abs(distance) < 5 && !skipClick.current) return
     skipClick.current = true
-    setExpanded(distance < 0)
+    const element = sheet.current
+    const height = Math.max(140, Math.min(element.parentElement.clientHeight, start.height + distance))
+    element.dataset.dragging = 'true'
+    element.style.setProperty('--sheet-drag-height', `${height}px`)
+  }
+
+  function dragEnd(event) {
+    const start = gesture.current
+    if (start?.id !== event.pointerId) return
+    gesture.current = null
+    const element = sheet.current
+    const distance = start.y - event.clientY
+    if (event.type === 'pointerup' && Math.abs(distance) >= 22) {
+      skipClick.current = true
+      setExpanded(distance > 0)
+    }
+    if (event.type !== 'pointerup') skipClick.current = false
+    delete element.dataset.dragging
+    element.style.removeProperty('--sheet-drag-height')
   }
 
   function toggleSheet(event) {
@@ -186,12 +205,10 @@ export default function Places() {
 
   return (
     <>
-      <div className="places-route" data-full-detail={fullDetail}>
-        <div inert={fullDetail}>
-          <PlacesHeader returnTo={searchReturnTo} />
-        </div>
+      <div className="places-route">
+        <PlacesHeader returnTo={searchReturnTo} />
         <main className="places-layout">
-          <div className="places-map-area" inert={fullDetail}>
+          <div className="places-map-area" inert={expanded}>
             <PlaceMap
               places={regionPlaces}
               selectedId={selection?.place_id}
@@ -222,6 +239,7 @@ export default function Places() {
             {locateRequest > 0 && <LocationStatus status={status} />}
           </div>
           <section
+            ref={sheet}
             className="places-sheet"
             data-expanded={expanded}
             data-selection={Boolean(selection)}
@@ -234,8 +252,10 @@ export default function Places() {
                 aria-expanded={expanded}
                 aria-label={expanded ? collapseLabel : expandLabel}
                 onPointerDown={dragStart}
+                onPointerMove={dragMove}
                 onPointerUp={dragEnd}
-                onPointerCancel={() => { gesture.current = null }}
+                onPointerCancel={dragEnd}
+                onLostPointerCapture={dragEnd}
                 onClick={toggleSheet}
               />
               {selection && (

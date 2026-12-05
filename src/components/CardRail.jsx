@@ -5,11 +5,12 @@
  * - 맨 끝에 '+ 더 보기' 카드가 붙는다.
  */
 import { Children, useEffect, useRef, useState } from 'react'
+import Icon from './icons.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
 const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth')
 
-export default function CardRail({ children, onMore, places = false }) {
+export default function CardRail({ children, onMore, places = false, iconArrows = false }) {
   const { t } = useLanguage()
   const ref = useRef(null)
   const [edges, setEdges] = useState({ start: true, end: false })
@@ -108,7 +109,7 @@ export default function CardRail({ children, onMore, places = false }) {
         disabled={edges.start}
         onClick={() => scrollByCard(-1)}
       >
-        ‹
+        {iconArrows ? <Icon name="chevron" /> : '‹'}
       </button>
       <button
         type="button"
@@ -117,7 +118,7 @@ export default function CardRail({ children, onMore, places = false }) {
         disabled={edges.end}
         onClick={() => scrollByCard(1)}
       >
-        ›
+        {iconArrows ? <Icon name="chevron" /> : '›'}
       </button>
     </div>
   )
