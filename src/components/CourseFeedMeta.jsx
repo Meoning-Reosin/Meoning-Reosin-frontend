@@ -10,6 +10,7 @@ export default function CourseFeedMeta({ course, showPlaces = false }) {
   const { t } = useLanguage()
   const { author, total_minutes, total_walk_minutes, total_distance_m } = course
   const badge = author.is_official ? t('공식', 'Official') : t('공개 코스', 'Public walk')
+  const count = course.itinerary_count
 
   return (
     <>
@@ -17,10 +18,8 @@ export default function CourseFeedMeta({ course, showPlaces = false }) {
       <p className="course-feed-metrics">
         {t(`총 ${total_minutes}분 · 도보 ${total_walk_minutes}분`, `${total_minutes} min total · ${total_walk_minutes} min walk`)}
         {' · '}{total_distance_m}m
+        {Number.isSafeInteger(count) && count >= 0 && ` · ${t(`${count}명이 담았어요`, `${count} people added this walk`)}`}
       </p>
-      {Number.isSafeInteger(course.itinerary_count) && course.itinerary_count >= 0 && (
-        <p>{t(`${course.itinerary_count}명이 담았어요`, `${course.itinerary_count} people added this walk`)}</p>
-      )}
       {showPlaces && course.place_count > 0 && (
         <p className="course-feed-stops">
           {t(`${course.place_count}곳`, `${course.place_count} stops`)}

@@ -4,13 +4,11 @@ import { listCourseFeed } from '../api/courseFeed.js'
 import { listCategories } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import CourseFeedMeta, { CourseFeedLink } from '../components/CourseFeedMeta.jsx'
-import CustomCourse from '../components/CustomCourse.jsx'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
 const PAGE_SIZE = 20
-const CUSTOM_PATH = '/courses?view=custom'
 const TYPES = {
   all: ['전체', 'All'],
   curated: ['추천 코스', 'Curated walks'],
@@ -28,10 +26,11 @@ function positiveInteger(value, fallback) {
   return Number.isSafeInteger(number) && number > 0 ? number : fallback
 }
 
-function CourseList({ allCourses }) {
+export default function Courses() {
   const { lang, t } = useLanguage()
   const { user } = useAuth()
   const [search, setSearch] = useSearchParams()
+  const allCourses = search.get('view') === 'all'
   const selectedType = search.get('type')
   const selectedSort = search.get('sort')
   const defaultType = allCourses ? 'all' : 'curated'
@@ -81,73 +80,7 @@ function CourseList({ allCourses }) {
 
   const ready = state.key === key
   const data = ready ? state.data : null
-
-  return (
-    <>
-      {allCourses && (
-        <div className="course-feed-filters">
-          <label>
-            {t('코스 종류', 'Walk type')}
-            <select value={type} onChange={(event) => setFilter('type', event.target.value === 'all' ? '' : event.target.value)}>
-              {Object.entries(TYPES).map(([value, label]) => <option key={value} value={value}>{t(...label)}</option>)}
-            </select>
-          </label>
-          <label>
-            {t('정렬', 'Sort')}
-            <select value={sort} onChange={(event) => setFilter('sort', event.target.value === 'popular' ? '' : event.target.value)}>
-              {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{t(...label)}</option>)}
-            </select>
-          </label>
-          <label>
-            {t('주제', 'Category')}
-            <select value={categoryId ?? ''} onChange={(event) => setFilter('category_id', event.target.value)}>
-              <option value="">{t('전체 주제', 'All categories')}</option>
-              {categories.lang === lang && categories.items.map((category) => (
-                <option key={category.category_id} value={category.category_id}>{t(category.name, category.name_en)}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
-      {!ready && <p className="small" role="status">{t('불러오는 중…', 'Loading…')}</p>}
-      {ready && state.error && <p>{t('목록을 불러오지 못했어요.', 'Could not load the list.')}</p>}
-      {data?.items.length === 0 && <p>{t('표시할 여행 코스가 없어요.', 'No walks to show.')}</p>}
-      {data?.items.map((course) => (
-        <CourseFeedLink key={`${course.type}:${course.course_id}`} course={course} className="journal-entry course-feed-entry">
-          <div className="journal-photo">
-            <Photo src={course.thumbnail_url} label={course.title} />
-          </div>
-          <div className="journal-caption">
-            <h3>{course.title}</h3>
-            <CourseFeedMeta course={course} showPlaces />
-            <span className="journal-arrow">↗</span>
-          </div>
-        </CourseFeedLink>
-      ))}
-      {data && (page > 1 || page * data.size < data.total) && (
-        <div className="row course-feed-pagination">
-          <button type="button" className="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            {t('이전', 'Previous')}
-          </button>
-          <button type="button" className="outline" disabled={page * data.size >= data.total} onClick={() => setPage(page + 1)}>
-            {t('다음', 'Next')}
-          </button>
-        </div>
-      )}
-    </>
-  )
-}
-
-export default function Courses() {
-  const { t } = useLanguage()
-  const [search] = useSearchParams()
-  const view = search.get('view')
-  const allCourses = view === 'all'
-  const custom = view === 'custom'
-  const curated = !allCourses && !custom
-  const title = custom
-    ? t('맞춤코스', 'For you')
-    : allCourses ? t('전체코스', 'All walks') : t('추천 여행 코스', 'Curated walks')
+  const title = allCourses ? t('전체코스', 'All walks') : t('추천 여행 코스', 'Curated walks')
 
   return (
     <>
@@ -156,10 +89,59 @@ export default function Courses() {
         <h1>{title}</h1>
         <nav className="tabs course-feed-tabs" aria-label={t('코스 목록', 'Walk listings')}>
           <Link to="/courses?view=all" aria-current={allCourses ? 'page' : undefined}>{t('전체코스', 'All walks')}</Link>
-          <Link to="/courses" aria-current={curated ? 'page' : undefined}>{t('추천 코스', 'Curated walks')}</Link>
-          <Link to={CUSTOM_PATH} aria-current={custom ? 'page' : undefined}>{t('맞춤코스', 'For you')}</Link>
+          <Link to="/courses" aria-current={allCourses ? undefined : 'page'}>{t('추천 코스', 'Curated walks')}</Link>
+          <Link to="/custom-courses">{t('맞춤 코스', 'Personalized walks')}</Link>
         </nav>
-        {custom ? <CustomCourse next={CUSTOM_PATH} /> : <CourseList allCourses={allCourses} />}
+        {allCourses && (
+          <div className="course-feed-filters">
+            <label>
+              {t('코스 종류', 'Walk type')}
+              <select value={type} onChange={(event) => setFilter('type', event.target.value === 'all' ? '' : event.target.value)}>
+                {Object.entries(TYPES).map(([value, label]) => <option key={value} value={value}>{t(...label)}</option>)}
+              </select>
+            </label>
+            <label>
+              {t('정렬', 'Sort')}
+              <select value={sort} onChange={(event) => setFilter('sort', event.target.value === 'popular' ? '' : event.target.value)}>
+                {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{t(...label)}</option>)}
+              </select>
+            </label>
+            <label>
+              {t('주제', 'Category')}
+              <select value={categoryId ?? ''} onChange={(event) => setFilter('category_id', event.target.value)}>
+                <option value="">{t('전체 주제', 'All categories')}</option>
+                {categories.lang === lang && categories.items.map((category) => (
+                  <option key={category.category_id} value={category.category_id}>{t(category.name, category.name_en)}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
+        {!ready && <p className="small" role="status">{t('불러오는 중…', 'Loading…')}</p>}
+        {ready && state.error && <p>{t('목록을 불러오지 못했어요.', 'Could not load the list.')}</p>}
+        {data?.items.length === 0 && <p>{t('표시할 여행 코스가 없어요.', 'No walks to show.')}</p>}
+        {data?.items.map((course) => (
+          <CourseFeedLink key={`${course.type}:${course.course_id}`} course={course} className="journal-entry course-feed-entry">
+            <div className="journal-photo">
+              <Photo src={course.thumbnail_url} label={course.title} />
+            </div>
+            <div className="journal-caption">
+              <h3>{course.title}</h3>
+              <CourseFeedMeta course={course} showPlaces />
+              <span className="journal-arrow">↗</span>
+            </div>
+          </CourseFeedLink>
+        ))}
+        {data && (page > 1 || page * data.size < data.total) && (
+          <div className="row course-feed-pagination">
+            <button type="button" className="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              {t('이전', 'Previous')}
+            </button>
+            <button type="button" className="outline" disabled={page * data.size >= data.total} onClick={() => setPage(page + 1)}>
+              {t('다음', 'Next')}
+            </button>
+          </div>
+        )}
       </main>
     </>
   )

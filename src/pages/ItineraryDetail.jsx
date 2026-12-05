@@ -1,7 +1,7 @@
 /**
  * S19-A 일정 상세. 주소: /itineraries/3
  *   제목·편집 → 날짜와 동행자 → 공개 설정·지도 → 예상 시간과 장소 순서
- *   제목·날짜·대표 사진 변경과 초대는 소유자가 한다.
+ *   일정 소유자가 제목, 기간, 대표 사진을 변경한다.
  * 백엔드: GET/PATCH /itineraries/{id}, PATCH/DELETE /itineraries/{id}/items/{itemId},
  *         POST /itineraries/{id}/invites, GET /itineraries/{id}/members
  */
@@ -93,29 +93,24 @@ function Plan({ itineraryId, initiallyOpen }) {
         return
       }
       const savedEndDate = !endDate && value ? readLegacyEndDate(user.id, itineraryId, value) : ''
-      const changes = { travel_date: value || null }
-      if (!value || savedEndDate) changes.end_date = savedEndDate || null
-      setDetail(await updateItinerary(itineraryId, changes))
-      if (Object.hasOwn(changes, 'end_date')) local.remove(endDateKey)
+      const dates = { travel_date: value || null }
+      if (!value || savedEndDate) dates.end_date = savedEndDate || null
+      setDetail(await updateItinerary(itineraryId, dates))
+      if (Object.hasOwn(dates, 'end_date')) local.remove(endDateKey)
     })
 
-  const changeEndDate = (value) =>
-    run(async () => {
-      if (!startDate || (value && value < startDate)) {
-        notify(t('종료일은 시작일보다 빠를 수 없어요.', 'The end date must be on or after the start date.'))
-        return
-      }
-      setDetail(await updateItinerary(itineraryId, { end_date: value || null }))
-      local.remove(endDateKey)
-    })
+  const changeEndDate = (value) => run(async () => {
+    if (!startDate || (value && value < startDate)) {
+      notify(t('종료일은 시작일보다 빠를 수 없어요.', 'The end date must be on or after the start date.'))
+      return
+    }
+    setDetail(await updateItinerary(itineraryId, { end_date: value || null }))
+    local.remove(endDateKey)
+  })
 
-  const changeThumbnail = (event) => {
-    const placeId = event.target.value ? Number(event.target.value) : null
-    return run(async () => {
-      const updated = await updateItinerary(itineraryId, { thumbnail_place_id: placeId })
-      setDetail(updated)
-    })
-  }
+  const changeThumbnail = (value) => run(async () => {
+    setDetail(await updateItinerary(itineraryId, { thumbnail_place_id: value ? Number(value) : null }))
+  })
 
   function shareInvite() {
     if (!isOwner) return
@@ -263,22 +258,6 @@ function Plan({ itineraryId, initiallyOpen }) {
           )}
         </div>
       </div>
-      {(thumbnail || (isOwner && hasItems)) && (
-        <div className="itinerary-cover">
-          {thumbnail && <Photo key={thumbnail} src={thumbnail} label={t('일정 대표 사진', 'Walk cover photo')} className="itinerary-cover-photo" />}
-          {isOwner && hasItems && (
-            <label className="itinerary-cover-choice">
-              {t('대표 사진', 'Cover photo')}
-              <select value={detail.thumbnail_place_id ?? ''} onChange={changeThumbnail} disabled={busy}>
-                <option value="">{t('첫 장소 사진', 'First stop photo')}</option>
-                {detail.items.map(({ item_id: itemId, place }) => (
-                  <option key={itemId} value={place.place_id}>{t(place.name, place.name_en)}</option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-      )}
       {(isOwner || hasItems) && (
         <div className="itinerary-summary-actions">
           {(isOwner || canSharePublicCourse) && (
@@ -322,6 +301,18 @@ function Plan({ itineraryId, initiallyOpen }) {
         </div>
       )}
 
+      {thumbnail && <Photo key={thumbnail} src={thumbnail} label={t('일정 대표 사진', 'Walk cover photo')} className="wide" />}
+      {isOwner && hasItems && (
+        <label className="itinerary-cover-picker">
+          {t('대표 사진', 'Cover photo')}
+          <select value={detail.thumbnail_place_id ?? ''} disabled={busy} onChange={(event) => changeThumbnail(event.target.value)}>
+            <option value="">{t('첫 장소 사진', 'First stop photo')}</option>
+            {detail.items.map(({ item_id, place }) => (
+              <option key={item_id} value={place.place_id}>{t(place.name, place.name_en)}</option>
+            ))}
+          </select>
+        </label>
+      )}
       {mapOpen && hasItems && <ItineraryMap items={detail.items} />}
 
       {hasItems ? (

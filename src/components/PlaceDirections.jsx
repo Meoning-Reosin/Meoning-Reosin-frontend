@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { getDirections } from '../api/directions.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { formatMeters, formatMinutes } from '../lib/format.js'
+import { isMobileMapDevice } from '../lib/mapLinks.js'
 import useCurrentPosition from '../lib/useCurrentPosition.js'
 import NaverMap from './NaverMap.jsx'
 import NaverMapLink from './NaverMapLink.jsx'
@@ -34,6 +35,8 @@ export default function PlaceDirections({ place }) {
   const failed = result.key === key && result.error
   const path = data?.path ?? []
   const mapLinks = data?.map_links
+  const mobile = isMobileMapDevice()
+  const hasAppLinks = mobile && (mapLinks?.naver_app || mapLinks?.naver_transit_app)
 
   return (
     <section className="place-detail-section sw-directions" aria-labelledby="directionsTitle">
@@ -96,16 +99,25 @@ export default function PlaceDirections({ place }) {
           )}
         </>
       )}
-      {mapLinks?.naver && (
-        <div className="sw-directions-links">
-          <NaverMapLink
-            className="outline"
-            appUrl={mapLinks.naver_transit_app ?? mapLinks.naver_app}
-            webUrl={mapLinks.naver}
-          >
-            {t('네이버지도에서 길찾기', 'Directions in NAVER Map')}
-          </NaverMapLink>
-        </div>
+      {(mapLinks?.naver || hasAppLinks) && (
+        <details className="directions-map-apps">
+          <summary>{t('다른 교통수단', 'Other ways to get there')}</summary>
+          <div className="sw-directions-links">
+            {mobile && mapLinks.naver_app && (
+              <NaverMapLink className="outline" appUrl={mapLinks.naver_app} webUrl={mapLinks.naver}>
+                {t('네이버 지도 앱 · 도보', 'NAVER Map app · Walking')}
+              </NaverMapLink>
+            )}
+            {mobile && mapLinks.naver_transit_app && (
+              <NaverMapLink className="outline" appUrl={mapLinks.naver_transit_app} webUrl={mapLinks.naver}>
+                {t('네이버 지도 앱 · 대중교통', 'NAVER Map app · Transit')}
+              </NaverMapLink>
+            )}
+            <NaverMapLink className="outline" webUrl={mapLinks.naver}>
+              {t('네이버 지도 웹', 'NAVER Map web')}
+            </NaverMapLink>
+          </div>
+        </details>
       )}
     </section>
   )

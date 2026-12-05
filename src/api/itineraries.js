@@ -2,8 +2,8 @@
 import { request } from './client.js'
 
 /** placeId 를 주면 각 일정에 contains_place(이미 담겼는지)가 함께 온다. */
-export const listItineraries = ({ placeId, page, size } = {}) =>
-  request('/itineraries', { query: { place_id: placeId, page, size } })
+export const listItineraries = ({ placeId, month, page, size } = {}) =>
+  request('/itineraries', { query: { place_id: placeId, month, page, size } })
 
 /** body: {title?, travel_date?, end_date?} */
 export const createItinerary = (body = {}) => request('/itineraries', { method: 'POST', body })

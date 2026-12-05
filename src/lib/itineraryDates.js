@@ -43,3 +43,7 @@ export async function migrateItineraryEndDate(userId, walk) {
   const updated = await migrations.get(key)
   return updated ? { ...walk, ...updated } : walk
 }
+
+export function itineraryMonthKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}

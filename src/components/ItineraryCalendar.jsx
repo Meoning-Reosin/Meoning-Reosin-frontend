@@ -15,10 +15,9 @@ const EVENT_COLORS = [
 ]
 const pad = (number) => String(number).padStart(2, '0')
 
-export default function ItineraryCalendar({ periods }) {
+export default function ItineraryCalendar({ periods, month, onMonthChange }) {
   const { lang, t } = useLanguage()
   const [today] = useState(() => new Date())
-  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
   const [expandedDate, setExpandedDate] = useState(null)
   const orderedPeriods = [...periods].sort((a, b) => a.number - b.number)
   const topRowPeriods = []
@@ -52,7 +51,7 @@ export default function ItineraryCalendar({ periods }) {
 
   function moveMonth(offset) {
     setExpandedDate(null)
-    setMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1))
+    onMonthChange(new Date(year, monthIndex + offset, 1))
   }
 
   return (

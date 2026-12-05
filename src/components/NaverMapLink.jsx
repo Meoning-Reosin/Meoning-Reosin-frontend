@@ -1,19 +1,16 @@
 import { useEffect, useRef } from 'react'
+import { isMobileMapDevice } from '../lib/mapLinks.js'
 
 const APP_OPEN_TIMEOUT = 1500
 
-function canOpenMapApp() {
-  const { userAgent, platform, maxTouchPoints } = navigator
-  return /Android|iPhone|iPad|iPod/i.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1)
-}
-
 export default function NaverMapLink({ appUrl, webUrl, children, className }) {
   const cancelPending = useRef(null)
+  const canOpenApp = appUrl?.startsWith('nmap://') && isMobileMapDevice()
 
   useEffect(() => () => cancelPending.current?.(), [])
 
   function open(event) {
-    if (!appUrl?.startsWith('nmap://') || !canOpenMapApp()) return
+    if (!canOpenApp || !webUrl) return
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 
     event.preventDefault()
@@ -47,9 +44,10 @@ export default function NaverMapLink({ appUrl, webUrl, children, className }) {
     }
   }
 
-  if (!webUrl) return null
+  const href = webUrl || (canOpenApp ? appUrl : null)
+  if (!href) return null
   return (
-    <a className={className} href={webUrl} target="_blank" rel="noopener noreferrer" onClick={open}>
+    <a className={className} href={href} target={webUrl ? '_blank' : undefined} rel="noopener noreferrer" onClick={open}>
       {children}
     </a>
   )

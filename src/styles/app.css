@@ -554,39 +554,6 @@ button.itinerary-add-action {
   margin: 5px 0 8px;
 }
 
-.itinerary-cover {
-  display: grid;
-  gap: 8px;
-  margin-block: 12px;
-}
-
-.itinerary-cover > .itinerary-cover-photo {
-  width: 100%;
-  aspect-ratio: 2 / 1;
-  margin: 0;
-  border-radius: 8px;
-}
-
-.itinerary-cover-choice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.itinerary-cover-choice select {
-  max-width: 100%;
-  min-height: 36px;
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  color: var(--ink);
-  background: var(--paper);
-  font: inherit;
-}
-
 .itinerary-companions {
   flex-basis: 100%;
   min-width: 0;
@@ -1636,10 +1603,25 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 
 /* 장소 상세 '가는 길' (API 14) */
 .sw-directions{margin:22px 0 6px}
+.route-stop-recommendation {
+  display: inline-block;
+  margin-inline-start: .5em;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--app-accent) 8%, white);
+  color: var(--app-accent);
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
 .sw-directions-sum{margin:4px 0 0}
 .sw-directions-map{height:210px;isolation:isolate;background:#e9e5d9}
 .sw-directions-links{display:flex;gap:12px;align-items:center;margin-top:4px}
 #app .sw-directions-links .outline{flex:1;width:auto;text-align:center;text-decoration:none;border-radius:9px}
+.directions-map-apps{margin-top:12px}
+.directions-map-apps summary{cursor:pointer;color:var(--app-accent);font-weight:700}
+.directions-map-apps .sw-directions-links{flex-wrap:wrap;gap:8px}
 
 /* S25 home. Shared components keep their existing styles on other routes. */
 .s25-home {
@@ -1961,18 +1943,6 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 
 .course-feed-pagination {
   margin-top: 16px;
-}
-
-.route-stop-recommendation {
-  display: inline-block;
-  margin-inline-start: .5em;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--app-accent) 8%, white);
-  color: var(--app-accent);
-  font-size: 12px;
-  font-weight: 700;
-  vertical-align: middle;
 }
 
 .s25-home-course-card {
@@ -3132,16 +3102,6 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 .itinerary-calendar-day:nth-child(7) { color: #245ba8; }
 .itinerary-calendar-event { display: flex; align-items: center; gap: 5px; }
 .itinerary-walk-list .sw-plan-item { grid-template-columns: max-content minmax(0, 1fr); align-items: center; column-gap: 16px; }
-.itinerary-walk-list .sw-plan-item.itinerary-list-cover {
-  grid-template-columns: max-content 48px minmax(0, 1fr);
-  column-gap: 10px;
-}
-.itinerary-list-cover > .itinerary-list-photo {
-  width: 48px;
-  aspect-ratio: 1;
-  margin: 0;
-  border-radius: 6px;
-}
 .itinerary-list-number { min-width: 12px; text-align: center; font-size: 14px; font-weight: 700; color: var(--soft); }
 .itinerary-walk-text { display: grid; }
 .itinerary-walk-text > strong { margin-bottom: 4px; }
@@ -3316,3 +3276,10 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 }
 .places-rank-meta small { font-size: 11px; }
 .places-rank-freshness { margin-inline-start: auto; }
+
+.itinerary-walk-list .sw-plan-item:has(.itinerary-list-cover) {
+  grid-template-columns: max-content 48px minmax(0, 1fr);
+}
+.itinerary-walk-list .itinerary-list-cover { width: 48px; height: 48px; margin: 0; border-radius: 6px; }
+.itinerary-cover-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 12px; }
+.itinerary-cover-picker select { max-width: 100%; min-height: 36px; }
