@@ -2148,37 +2148,26 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 .places-map-pin {
   position: absolute;
   display: grid;
-  width: 35px;
-  height: 35px;
+  width: 24px;
+  height: 24px;
   place-items: center;
   padding: 0;
   transform: translate(-50%, -100%);
-  border: 2px solid white;
-  border-radius: 14px 14px 14px 4px;
-  background: var(--places-accent);
-  color: white;
-  box-shadow: 0 3px 8px #1c32634b;
+  color: var(--places-accent);
 }
 
 .places-map-pin svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  stroke: white;
+  stroke-width: 1.3;
   stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px #1c32634b);
 }
 
-.places-map-pin.is-selected {
-  z-index: 2;
-  background: #962d25;
-  outline: none;
-}
-
-.places-map-area:has(.is-selected) .places-map-pin:not(.is-selected) {
-  background: color-mix(in srgb, var(--places-accent) 63%, white);
-  box-shadow: 0 2px 4px #1c32632b;
-}
+.places-map-pin svg circle { fill: white; stroke: none; }
+.places-map-pin.is-selected { z-index: 2; color: #962d25; }
 
 .places-map-location {
   position: absolute;
@@ -3191,10 +3180,12 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 .places-map-area .places-map-pin.is-saved {
   z-index: 2;
   background: #a83249;
+  color: white;
+  border: 1px solid white;
   border-radius: 50%;
 }
 .places-map-area .places-map-pin.is-saved.is-selected { z-index: 3; outline: 2px solid #a83249; }
-.places-map-pin.is-saved svg { fill: currentColor; }
+.places-map-pin.is-saved svg { width: 13px; height: 13px; stroke: none; filter: none; }
 .places-map-pin-label {
   position: absolute;
   top: 100%;
