@@ -57,8 +57,7 @@ function EntryGate({ children }) {
 // 카테고리에서 접근할 수 있지만 아직 연결된 기능 화면이 없는 항목.
 const COMING_SOON = [
   ['/playlist', ['내 재생목록', 'My playlist']],
-  ['/support/inquiry', ['1:1 문의', '1:1 inquiry']],
-  ['/support/email', ['이메일문의', 'Email support']],
+  ['/support/inquiry', ['1:1 문의', '1:1 inquiry'], false],
 ]
 
 export default function App() {
@@ -110,8 +109,8 @@ export default function App() {
             }
           />
 
-          {COMING_SOON.map(([path, title]) => (
-            <Route key={path} path={path} element={<ComingSoon title={title} />} />
+          {COMING_SOON.map(([path, title, bell]) => (
+            <Route key={path} path={path} element={<ComingSoon title={title} bell={bell} />} />
           ))}
         </Route>
 

@@ -40,7 +40,6 @@ const GROUPS = [
       { title: ['공지사항', 'Announcements'], to: '/announcements' },
       { title: ['1:1 문의', '1:1 inquiry'], to: '/support/inquiry' },
       { title: ['챗봇문의', 'Chat support'] },
-      { title: ['이메일문의', 'Email support'], to: '/support/email' },
     ],
   },
   {

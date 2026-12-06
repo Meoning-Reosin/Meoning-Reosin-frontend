@@ -30,7 +30,7 @@ export default function Announcements() {
 
   return (
     <>
-      <Header title={pageTitle} onBack={noticeId ? returnToList : undefined} />
+      <Header title={pageTitle} menu bell={false} onBack={noticeId ? returnToList : undefined} />
       <section className="announcements-page bottomspace" aria-label={pageTitle}>
         {!noticeId ? (
           <ul className="announcement-list">
