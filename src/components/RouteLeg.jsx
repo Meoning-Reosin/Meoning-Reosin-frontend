@@ -19,18 +19,20 @@ export default function RouteLeg({ to }) {
       {to.transit_recommended && (
         <div className="itinerary-leg">
           <p>{t('걷기엔 멀어요. 대중교통을 추천해요', 'It’s a long walk. Consider public transit.')}</p>
-          <NaverMapLink
-            className="itinerary-leg-map"
-            appUrl={links?.naver_app}
-            webUrl={links?.naver}
-          >
-            {t('네이버지도 대중교통 길찾기 ↗', 'Public transit in NAVER Map ↗')}
-          </NaverMapLink>
-          {links?.naver_app && links.naver && isMobileMapDevice() && (
-            <NaverMapLink className="itinerary-leg-map" webUrl={links.naver}>
-              {t('웹으로 보기 ↗', 'Open web map ↗')}
+          <div className="itinerary-leg-links">
+            <NaverMapLink
+              className="itinerary-leg-map"
+              appUrl={links?.naver_app}
+              webUrl={links?.naver}
+            >
+              {t('네이버지도 대중교통 길찾기 ↗', 'Public transit in NAVER Map ↗')}
             </NaverMapLink>
-          )}
+            {links?.naver_app && links.naver && isMobileMapDevice() && (
+              <NaverMapLink className="itinerary-leg-map" webUrl={links.naver}>
+                {t('웹으로 보기 ↗', 'Open web map ↗')}
+              </NaverMapLink>
+            )}
+          </div>
         </div>
       )}
     </>
