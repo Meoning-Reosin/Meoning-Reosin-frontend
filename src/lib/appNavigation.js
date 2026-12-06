@@ -6,7 +6,7 @@ const HOME_INDEX_KEY = 'home_history_index'
 const HOME_SECTIONS = new Set([
   '/places', '/capture', '/itineraries', '/profile', '/menu', '/favorites',
   '/explore', '/courses', '/community', '/events', '/settings', '/announcements',
-  '/support/inquiry', '/support/email', '/notifications',
+  '/support/inquiry', '/notifications',
 ])
 
 // 메뉴와 하단 탭의 직전 기록을 홈으로 맞춰 기기의 뒤로가기도 같은 순서로 동작하게 한다.
