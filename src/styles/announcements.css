@@ -40,7 +40,7 @@
 
 .announcement-row-title {
   color: var(--ink);
-  font-size: 17px;
+  font-size: var(--type-list-title);
   font-weight: 650;
   line-height: 1.4;
 }

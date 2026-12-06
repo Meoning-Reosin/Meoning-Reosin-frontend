@@ -22,6 +22,7 @@
   --type-page: clamp(1.5625rem, calc(1rem + 2.7vw), 1.875rem);
   --type-section: clamp(1.1875rem, calc(.75rem + 2vw), 1.375rem);
   --type-item: 1rem;
+  --type-list-title: 17px;
   --type-body: .9375rem;
   --type-label: .875rem;
   --type-caption: .8125rem;
@@ -786,7 +787,7 @@ button.itinerary-add-action {
   padding-block-start: 0;
 }
 
-.sw-event-card h2{font-size:21px;margin:4px 0}
+.sw-event-card h2{font-size:var(--type-list-title);margin:4px 0}
 .sw-event-card p{margin:0}
 .profile-cover{background:#eee7db;padding:31px 20px 25px}
 .sw-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;border-bottom:1px solid var(--line);font-size:14px}
