@@ -298,7 +298,7 @@ export default function Home() {
           )}
         </section>
 
-        <section className="s25-home-section" aria-labelledby="home-courses-title">
+        <section className="s25-home-section s25-home-popular-courses" aria-labelledby="home-courses-title">
           <SectionHead id="home-courses-title" title={t('인기 여행 코스 TOP 10', 'Top 10 walks')} to={ALL_COURSES_PATH} />
           <ListStatus list={courses} empty={t('표시할 여행 코스가 없어요.', 'No walks to show.')} />
           {courses.items.length > 0 && (

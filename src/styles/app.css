@@ -1807,6 +1807,7 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 .s25-home-hero :is(a, button):focus-visible { outline-color: #fff; }
 
 .s25-home-section { padding: 19px var(--home-edge) 6px; }
+.s25-home-popular-courses { padding-block-start: 7px; }
 .s25-home-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .s25-home-section-head a,
 .itinerary-list-heading > button { color: #3d4a63; }
