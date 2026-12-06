@@ -33,7 +33,7 @@ export default function Haechi({ open, onOpen, onClose }) {
   return (
     <>
       {visible && <HaechiLauncher open={open} onOpen={onOpen} onHide={hide} />}
-      {open && <HaechiPanel chat={chat} onClose={onClose} onHide={hide} />}
+      {open && <HaechiPanel chat={chat} onClose={onClose} />}
     </>
   )
 }

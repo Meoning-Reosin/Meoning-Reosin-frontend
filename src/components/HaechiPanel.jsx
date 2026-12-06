@@ -45,7 +45,7 @@ function HaechiMessage({ message, onNavigate }) {
   )
 }
 
-export default function HaechiPanel({ chat, onClose, onHide }) {
+export default function HaechiPanel({ chat, onClose }) {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const { greeting, questions, messages, busy, ask } = chat
@@ -171,9 +171,6 @@ export default function HaechiPanel({ chat, onClose, onHide }) {
               </span>
             </div>
           </div>
-          <button className="haechi-hide" type="button" onClick={() => dismiss(onHide)}>
-            {t('숨기기', 'Hide')}
-          </button>
         </header>
 
         <div ref={log} className="haechi-log" role="log" aria-label={t('해치와의 대화', 'Conversation with Haechi')}>
