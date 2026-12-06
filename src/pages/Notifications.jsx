@@ -1,7 +1,7 @@
 /**
  * 알림 목록. 주소: /notifications (위쪽 막대의 종에서 연다)
  *   GET /notifications → 최근 것부터. 누르면 읽음(POST /notifications/{id}/read) 후 그 일정·대화로 간다.
- *   '모두 읽음' → POST /notifications/read-all
+ *   '전체 읽음' → POST /notifications/read-all
  * 문장은 서버가 준 재료(type, 한 사람, 일정 이름, 메시지 앞부분)로 화면 언어에 맞춰 여기서 만든다.
  * 지금은 앱 안 알림만 있다 (휴대폰 푸시는 확장안). 일정 대화 알림은 서비스 설정에서 끌 수 있다.
  */
@@ -48,49 +48,110 @@ function timeAgo(iso, t, lang) {
   return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-US' : 'ko-KR', { month: 'short', day: 'numeric' })
 }
 
-function List() {
+function NotificationList({ data, error, pending, onOpen, onRead }) {
+  const { lang, t } = useLanguage()
+  if (error) return <p>{t('알림을 불러오지 못했어요.', 'Could not load notifications.')}</p>
+  if (!data) return <p className="small">{t('불러오는 중…', 'Loading…')}</p>
+  if (!data.items.length) return <p className="small">{t('알림이 없어요.', 'No notifications yet.')}</p>
+
+  return (
+    <ul className="sw-notice-list">
+      {data.items.map((n) => (
+        <li key={n.notification_id} className={n.is_read ? 'sw-notice' : 'sw-notice unread'}>
+          {!n.is_read && <span className="sw-notice-dot" aria-hidden="true" />}
+          <button type="button" className="sw-notice-open" disabled={pending} onClick={() => onOpen(n)}>
+            <span className="sw-notice-title">{sentence(n, t)}</span>
+            {n.type === 'message' && n.preview && (
+              <span className="small sw-notice-preview">
+                {n.actor.nickname}: {n.preview}
+              </span>
+            )}
+          </button>
+          <div className="small sw-notice-meta">
+            <time dateTime={n.created_at}>{timeAgo(n.created_at, t, lang)}</time>
+            {n.is_read ? (
+              <span className="sw-notice-status">{t('읽음', 'Read')}</span>
+            ) : (
+              <button
+                type="button"
+                className="sw-notice-status"
+                disabled={pending}
+                onClick={() => onRead(n.notification_id)}
+                aria-label={t('안 읽음. 읽음으로 표시', 'Unread. Mark as read')}
+              >
+                {t('안 읽음', 'Unread')}
+              </button>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export default function Notifications() {
   const { lang, t } = useLanguage()
   const navigate = useNavigate()
   const { user } = useAuth()
   const [state, setState] = useState({ key: null, data: null, error: null })
-  const key = `${user?.id}|${lang}`
+  const [pending, setPending] = useState(false)
+  const userId = user?.id
+  const key = userId == null ? null : `${userId}|${lang}`
+  const { data, error } = state.key === key ? state : { data: null, error: null }
+  const title = t('알림', 'Notifications')
 
   useEffect(() => {
+    if (key === null) return
     let cancelled = false
     listNotifications({ size: PAGE_SIZE })
       .then((data) => {
         if (cancelled) return
         setState({ key, data, error: null })
-        setUnreadCount(data.unread_count)
+        setUnreadCount(userId, data.unread_count)
       })
       .catch((error) => !cancelled && setState({ key, data: null, error }))
     return () => {
       cancelled = true
     }
-  }, [key])
+  }, [key, userId])
 
-  if (state.key !== key) return <p className="small">{t('불러오는 중…', 'Loading…')}</p>
-  if (state.error) return <p>{t('알림을 불러오지 못했어요.', 'Could not load notifications.')}</p>
+  function markRead(id, unreadCount) {
+    setState((prev) => {
+      if (prev.key !== key || !prev.data) return prev
+      return {
+        ...prev,
+        data: {
+          ...prev.data,
+          unread_count: unreadCount,
+          items: prev.data.items.map((n) => (id === null || n.notification_id === id ? { ...n, is_read: true } : n)),
+        },
+      }
+    })
+    setUnreadCount(userId, unreadCount)
+  }
 
-  const { items, unread_count: unread } = state.data
+  async function markOneRead(id) {
+    setPending(true)
+    try {
+      const res = await readNotification(id)
+      markRead(id, res.unread_count)
+    } finally {
+      setPending(false)
+    }
+  }
 
-  function markRead(ids, unreadCount) {
-    setState((prev) => ({
-      ...prev,
-      data: {
-        ...prev.data,
-        unread_count: unreadCount,
-        items: prev.data.items.map((n) => (ids === 'all' || ids.includes(n.notification_id) ? { ...n, is_read: true } : n)),
-      },
-    }))
-    setUnreadCount(unreadCount)
+  async function read(id) {
+    try {
+      await markOneRead(id)
+    } catch (error) {
+      notify(error.message)
+    }
   }
 
   async function open(n) {
     if (!n.is_read) {
       try {
-        const res = await readNotification(n.notification_id)
-        markRead([n.notification_id], res.unread_count)
+        await markOneRead(n.notification_id)
       } catch {
         // 읽음 표시에 실패해도 이동은 한다
       }
@@ -100,68 +161,37 @@ function List() {
   }
 
   async function readAll() {
+    setPending(true)
     try {
       const res = await readAllNotifications()
-      markRead('all', res.unread_count)
+      markRead(null, res.unread_count)
     } catch (error) {
       notify(error.message)
+    } finally {
+      setPending(false)
     }
   }
 
-  if (!items.length)
-    return (
-      <p>
-        {t(
-          '아직 알림이 없어요. 친구가 일정에 참여하거나 대화를 보내면 여기에 알려 드려요.',
-          'No notifications yet. You’ll see them here when friends join your walks or send messages.',
-        )}
-      </p>
-    )
-
   return (
     <>
-      <div className="sw-notice-head">
-        <p className="small">{unread ? t(`안 읽은 알림 ${unread}개`, `${unread} unread`) : t('모두 읽었어요', 'All caught up')}</p>
-        {unread > 0 && (
-          <button type="button" className="linkbtn" onClick={readAll}>
-            {t('모두 읽음', 'Mark all read')}
-          </button>
-        )}
-      </div>
-      <ul className="sw-notice-list">
-        {items.map((n) => (
-          <li key={n.notification_id}>
-            <button type="button" className={n.is_read ? 'sw-notice' : 'sw-notice unread'} onClick={() => open(n)}>
-              {!n.is_read && <span className="sw-notice-dot" aria-label={t('안 읽음', 'Unread')} />}
-              <span className="sw-notice-text">
-                <strong>{sentence(n, t)}</strong>
-                {n.type === 'message' && n.preview && (
-                  <span className="small">
-                    {n.actor.nickname}: {n.preview}
-                  </span>
-                )}
-                <span className="small">{timeAgo(n.created_at, t, lang)}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {state.data.total > items.length && (
-        <p className="small">{t(`최근 ${items.length}개만 보여요.`, `Showing the latest ${items.length}.`)}</p>
-      )}
-    </>
-  )
-}
-
-export default function Notifications() {
-  const { t } = useLanguage()
-  return (
-    <>
-      <Header title={t('알림', 'Notifications')} bell={false} />
-      <main className="pad bottomspace">
-        <h1>{t('알림', 'Notifications')}</h1>
+      <Header title={title} bell={false} />
+      <main className="pad bottomspace sw-notifications-page" aria-label={title}>
         <LoginGate next="/notifications">
-          <List />
+          <button
+            type="button"
+            className="sw-notice-read-all"
+            onClick={readAll}
+            disabled={pending || !data?.unread_count}
+          >
+            {t('전체 읽음', 'Mark all as read')}
+          </button>
+          <NotificationList
+            data={data}
+            error={error}
+            pending={pending}
+            onOpen={open}
+            onRead={read}
+          />
         </LoginGate>
       </main>
     </>

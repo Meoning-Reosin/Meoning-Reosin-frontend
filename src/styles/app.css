@@ -2054,18 +2054,97 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 
 /* 알림: 위쪽 종 + 알림 목록 */
 .bar .sw-bell{position:relative}
-.sw-bell-badge{position:absolute;top:5px;right:4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--seal);color:var(--paper);font:600 10.5px/17px 'Noto Sans KR',sans-serif;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
-.sw-notice-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 6px}
-#app .sw-notice-head .linkbtn{width:auto;min-height:0;margin:0;padding:6px 0}
-.sw-notice-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.sw-bell-badge {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-end: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--seal);
+  pointer-events: none;
+}
+#screen .pad.sw-notifications-page:has(> .sw-notice-read-all) {
+  padding-block-start: 0;
+}
+
+.sw-notice-read-all {
+  display: block;
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-accent);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-body);
+  white-space: nowrap;
+}
+.sw-notice-list{list-style:none;margin:0;padding:0}
 .sw-notice-list li{border-bottom:1px solid var(--line)}
-.sw-notice{position:relative;display:flex;gap:10px;width:100%;padding:14px 4px 14px 18px;text-align:left;background:none;border:0;color:var(--soft)}
+.sw-notice {
+  --notice-top-padding: 14px;
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: var(--notice-top-padding) 4px 14px 18px;
+  color: var(--soft);
+}
+
+.sw-notice-list > .sw-notice:first-child {
+  --notice-top-padding: 0px;
+}
 .sw-notice.unread{color:var(--ink)}
-.sw-notice strong{font-weight:500}
-.sw-notice.unread strong{font-weight:700}
-.sw-notice-dot{position:absolute;left:3px;top:21px;width:7px;height:7px;border-radius:50%;background:var(--seal)}
-.sw-notice-text{display:flex;flex-direction:column;gap:3px;min-width:0}
-.sw-notice-text .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.sw-notice-open {
+  display: grid;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--type-body);
+  text-align: start;
+}
+
+.sw-notice-open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.sw-notice-title {
+  font-weight: 400;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.sw-notice.unread .sw-notice-title { font-weight: 700; }
+.sw-notice-dot{position:absolute;left:3px;top:calc(var(--notice-top-padding) + 7px);width:7px;height:7px;border-radius:50%;background:var(--seal)}
+.sw-notice-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.sw-notice-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.sw-notice-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  white-space: nowrap;
+}
+
+button.sw-notice-status {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
 
 /* 로그인 (S17): 소셜 버튼은 각 회사 디자인 규칙 색 그대로 */
 .social-login{display:flex;flex-direction:column;gap:9px;margin:4px 0 10px}
