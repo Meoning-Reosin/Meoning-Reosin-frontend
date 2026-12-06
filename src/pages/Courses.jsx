@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { listCourseFeed } from '../api/courseFeed.js'
-import { useAuth } from '../auth/AuthContext.jsx'
 import CourseFeedMeta, { CourseFeedLink } from '../components/CourseFeedMeta.jsx'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
@@ -16,14 +15,13 @@ function positiveInteger(value, fallback) {
 
 export function CourseList({ allCourses = false, sortControl }) {
   const { lang, t } = useLanguage()
-  const { user } = useAuth()
   const location = useLocation()
   const [search, setSearch] = useSearchParams()
   const selectedType = search.get('type')
   const type = allCourses ? (Object.hasOwn(COURSE_TYPES, selectedType) ? selectedType : 'all') : 'curated'
   const sort = (allCourses && COURSE_SORTS.find(({ key }) => key === search.get('sort'))?.key) || 'popular'
   const page = positiveInteger(search.get('page'), 1)
-  const key = `${type}|${sort}|${page}|${lang}|${user?.id}`
+  const key = `${type}|${sort}|${page}|${lang}`
   const [state, setState] = useState({ key: null, data: null, error: false })
 
   useEffect(() => {

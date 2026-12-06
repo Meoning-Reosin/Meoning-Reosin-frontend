@@ -1,10 +1,10 @@
 // 관광지·카테고리·코스 API (명세 11~13, 15~17, 32, 33). 로그인 없이도 부를 수 있다.
-import { request } from './client.js'
+import { request, requestPublic } from './client.js'
 
 const PAGE_SIZE = 100
 
 /** query: {q, category_id, group, sort: 'distance'|'bookmarks'|'name', lat, lng, page, size} */
-export const listPlaces = (query, { signal } = {}) => request('/places', { query, signal })
+export const listPlaces = (query, { signal } = {}) => requestPublic('/places', { query, signal })
 
 export async function listAllPlaces(query = {}, { signal } = {}) {
   const filters = { ...query, size: PAGE_SIZE }
@@ -17,7 +17,8 @@ export async function listAllPlaces(query = {}, { signal } = {}) {
   return { ...first, items }
 }
 
-export const getPlace = (placeId, { signal } = {}) => request(`/places/${placeId}`, { signal })
+export const getPlace = (placeId, { signal, anonymous = false } = {}) =>
+  (anonymous ? requestPublic : request)(`/places/${placeId}`, { signal })
 
 export const getOperatingInfo = (placeId) => request(`/places/${placeId}/operating-info`)
 

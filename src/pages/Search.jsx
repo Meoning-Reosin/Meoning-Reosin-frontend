@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { listPlaces } from '../api/places.js'
-import { useAuth } from '../auth/AuthContext.jsx'
 import { useGoBack } from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import PlaceActions from '../components/PlaceActions.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { local } from '../lib/storage.js'
+import useListBookmarks from '../lib/useListBookmarks.js'
 
 const HISTORY_KEY = 'places_search_recent'
 
@@ -45,7 +45,7 @@ function SearchHeader({ fromMap, returnTo }) {
   )
 }
 
-function SearchResult({ place, mapReturnTo, onClick }) {
+function SearchResult({ place, mapReturnTo, onClick, onBookmarkChange }) {
   const { t } = useLanguage()
   const name = t(place.name, place.name_en)
   const mapParams = new URLSearchParams(mapReturnTo?.split('?')[1])
@@ -61,14 +61,13 @@ function SearchResult({ place, mapReturnTo, onClick }) {
           <small>{place.area}</small>
         </span>
       </Link>
-      <PlaceActions place={place} />
+      <PlaceActions place={place} onBookmarkChange={onBookmarkChange} />
     </div>
   )
 }
 
 export default function Search() {
   const { lang, t } = useLanguage()
-  const { user } = useAuth()
   const { state: navigation } = useLocation()
   const [params, setParams] = useSearchParams()
   const fromMap = params.get('from') === 'places'
@@ -77,8 +76,9 @@ export default function Search() {
   const [input, setInput] = useState(q)
   const [recent, setRecent] = useState(() => local.get(HISTORY_KEY, []))
   const [state, setState] = useState({ key: null, items: [], error: false })
-  const key = [lang, group, user?.id].join('|')
+  const key = `${lang}|${group}`
   const loading = state.key !== key
+  const { items, updateBookmark } = useListBookmarks(loading ? null : state.items, 'places')
 
   useEffect(() => {
     let cancelled = false
@@ -135,7 +135,7 @@ export default function Search() {
   }
 
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean)
-  const results = state.items.filter((place) => matchesTerms(place, terms))
+  const results = items?.filter((place) => matchesTerms(place, terms)) ?? []
   const keywords = [...new Set(state.items.flatMap((place) => (place.categories ?? []).map(({ name }) => name)))].slice(0, 7)
 
   return (
@@ -214,6 +214,7 @@ export default function Search() {
               place={place}
               mapReturnTo={fromMap ? (navigation?.returnTo ?? '/places') : null}
               onClick={() => remember(input.trim())}
+              onBookmarkChange={updateBookmark}
             />
           ))}
         </section>

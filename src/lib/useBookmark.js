@@ -17,7 +17,7 @@ import notify from './notify.js'
 
 export default function useBookmark(place, { onChange, next } = {}) {
   const { t } = useLanguage()
-  const { requireLogin } = useAuth()
+  const { loading, requireLogin } = useAuth()
   // 상세를 새로 받으면(다른 장소, 로그인 후 다시 받기) 그 값으로 다시 시작한다.
   const key = `${place?.place_id}|${place?.is_bookmarked}|${place?.bookmark_count}`
   const [state, setState] = useState({ key: null, saved: false, count: 0 })
@@ -26,7 +26,7 @@ export default function useBookmark(place, { onChange, next } = {}) {
     state.key === key ? state : { key, saved: Boolean(place?.is_bookmarked), count: place?.bookmark_count ?? 0 }
 
   async function toggle() {
-    if (!place || busy) return
+    if (!place || busy || loading) return
     if (!requireLogin(next ?? `/places/${place.place_id}`)) return
 
     const before = current
@@ -50,5 +50,5 @@ export default function useBookmark(place, { onChange, next } = {}) {
     }
   }
 
-  return { saved: current.saved, count: current.count, toggle, busy }
+  return { saved: current.saved, count: current.count, toggle, busy: busy || loading }
 }

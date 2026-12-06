@@ -16,7 +16,7 @@ import notify from './notify.js'
 
 export default function useCourseBookmark(course, { next, onChange } = {}) {
   const { t } = useLanguage()
-  const { requireLogin } = useAuth()
+  const { loading, requireLogin } = useAuth()
   const key = `${course?.course_id}|${course?.is_bookmarked}|${course?.bookmark_count}`
   const [state, setState] = useState({ key: null, saved: false, count: 0 })
   const [busy, setBusy] = useState(false)
@@ -24,7 +24,7 @@ export default function useCourseBookmark(course, { next, onChange } = {}) {
     state.key === key ? state : { key, saved: Boolean(course?.is_bookmarked), count: course?.bookmark_count ?? 0 }
 
   async function toggle() {
-    if (!course || busy) return
+    if (!course || busy || loading) return
     if (!requireLogin(next ?? `/community/${course.course_id}`)) return
 
     const before = current
@@ -32,14 +32,16 @@ export default function useCourseBookmark(course, { next, onChange } = {}) {
     setState(after)
     setBusy(true)
     try {
+      let count = after.count
       if (after.saved) {
         const result = await bookmarkCourse(course.course_id)
-        setState({ key, saved: true, count: result.bookmark_count })
+        count = result.bookmark_count
+        setState({ key, saved: true, count })
       } else {
         await unbookmarkCourse(course.course_id)
       }
       notify(after.saved ? t('코스를 찜했어요.', 'Walk saved.') : t('찜을 해제했어요.', 'Removed.'))
-      onChange?.(after.saved)
+      onChange?.(after.saved, course.course_id, count)
     } catch (error) {
       setState(before)
       notify(error.message || t('찜을 바꾸지 못했어요.', 'Could not update your saves.'))
@@ -48,5 +50,5 @@ export default function useCourseBookmark(course, { next, onChange } = {}) {
     }
   }
 
-  return { saved: current.saved, count: current.count, toggle, busy }
+  return { saved: current.saved, count: current.count, toggle, busy: busy || loading }
 }

@@ -29,7 +29,7 @@ function DirectoryRow({ place, returnTo, onBookmarkChange }) {
 export default function PlacesDirectory({ rank, groups, sortControl }) {
   const { t, lang } = useLanguage()
   const { pathname, search } = useLocation()
-  const { data, error, refresh } = usePlaceCatalog()
+  const { data, error, refresh, updateBookmark } = usePlaceCatalog()
   const items = data?.items ?? []
   const visible = groups.length ? items.filter((place) => groups.some((group) => matchesPlaceGroup(place, group))) : items
   const { places, fallback, basis } = orderPlaces(visible, rank, lang)
@@ -49,7 +49,7 @@ export default function PlacesDirectory({ rank, groups, sortControl }) {
           {places.length > 0 ? (
             <ul className="places-directory-list">
               {places.map((place) => (
-                <DirectoryRow key={place.place_id} place={place} returnTo={pathname + search} onBookmarkChange={refresh} />
+                <DirectoryRow key={place.place_id} place={place} returnTo={pathname + search} onBookmarkChange={updateBookmark} />
               ))}
             </ul>
           ) : <p className="places-message" role="status">{t('표시할 관광지가 없어요.', 'No places to show.')}</p>}

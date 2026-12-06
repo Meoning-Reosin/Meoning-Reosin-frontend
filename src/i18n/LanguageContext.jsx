@@ -7,7 +7,7 @@
  *
  * 고른 언어는 브라우저에 기억하고, 백엔드 요청에도 같은 언어를 보낸다.
  */
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react'
 import { setApiLanguage } from '../api/client.js'
 
 const STORAGE_KEY = 'wcc_lang'
@@ -21,7 +21,7 @@ function initialLanguage() {
 export function LanguageProvider({ children }) {
   const [lang, setLang] = useState(initialLanguage)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     localStorage.setItem(STORAGE_KEY, lang)
     document.documentElement.lang = lang
     setApiLanguage(lang)

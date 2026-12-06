@@ -39,7 +39,7 @@ function buildUrl(path, query) {
   return text ? `${url}?${text}` : url
 }
 
-async function send(path, { method = 'GET', query, body, signal } = {}) {
+async function send(path, { method = 'GET', query, body, signal, credentials = 'include' } = {}) {
   const headers = { 'Accept-Language': language }
   let payload = body
   // FormData(사진 업로드)는 브라우저가 Content-Type 을 직접 정하게 둔다.
@@ -47,7 +47,7 @@ async function send(path, { method = 'GET', query, body, signal } = {}) {
     headers['Content-Type'] = 'application/json'
     payload = JSON.stringify(body)
   }
-  return fetch(buildUrl(path, query), { method, headers, body: payload, credentials: 'include', signal })
+  return fetch(buildUrl(path, query), { method, headers, body: payload, credentials, signal })
 }
 
 async function toError(response) {
@@ -96,7 +96,7 @@ function refreshOnce() {
 /**
  * 백엔드를 부른다. 성공하면 JSON(204면 null)을 돌려준다.
  * @param {string} path  예: '/places'
- * @param {{method?: string, query?: object, body?: object|FormData, retry?: boolean, signal?: AbortSignal}} options
+ * @param {{method?: string, query?: object, body?: object|FormData, retry?: boolean, signal?: AbortSignal, credentials?: RequestCredentials}} options
  */
 export async function request(path, options = {}) {
   let response = await send(path, options)
@@ -110,6 +110,9 @@ export async function request(path, options = {}) {
   if (response.status === 204) return null
   return response.json()
 }
+
+// 공개 목록은 사용자 조회나 토큰 갱신과 독립적으로 불러온다.
+export const requestPublic = (path, options = {}) => request(path, { ...options, credentials: 'omit', retry: false })
 
 /** 소셜 로그인 시작 주소. 이 주소로 페이지를 이동시키면 된다 (fetch 아님). */
 export const LOGIN_URLS = {
