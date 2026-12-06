@@ -5,7 +5,7 @@ import { session } from './storage.js'
 const HOME_INDEX_KEY = 'home_history_index'
 const HOME_SECTIONS = new Set([
   '/places', '/capture', '/itineraries', '/profile', '/menu', '/favorites',
-  '/courses', '/community', '/events', '/settings', '/announcements',
+  '/explore', '/courses', '/community', '/events', '/settings', '/announcements',
   '/support/inquiry', '/support/email', '/notifications',
 ])
 

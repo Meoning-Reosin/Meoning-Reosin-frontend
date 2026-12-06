@@ -29,9 +29,7 @@ const GROUPS = [
     title: 'Explore',
     icon: 'map',
     items: [
-      { title: ['인기 여행 코스', 'Popular routes'], to: '/courses' },
-      { title: ['맞춤코스', 'For you'], to: '/custom-courses' },
-      { title: ['이용자 추천 코스', 'Community walks'], to: '/community' },
+      { title: ['전체 관광지', 'All places'], to: '/explore' },
       { title: ['축제 행사 소식', 'Festival and event news'], to: '/events' },
     ],
   },
