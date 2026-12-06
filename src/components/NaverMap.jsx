@@ -8,6 +8,7 @@
  *     viewKey="..."                                     // 이 값이 바뀔 때만 view를 다시 적용한다 (다시 그릴 때마다 지도가 튀지 않게)
  *     markers={[{ key, position: [lat, lng], html, size: [w, h], anchor: [x, y], title, zIndex, onClick }]}
  *     lines={[{ path: [[lat, lng], ...], color, weight, opacity, dashed }]}
+ *     padding={{ bottom: 20 }}                      // 가려진 가장자리를 제외하고 지도 중심 맞추기
  *     fallbackLink="https://..."                        // 지도를 못 불러오면 보여 줄 외부 지도 주소
  *     fallback={<IllustratedMap />}                     // 관광지 화면의 약도처럼 화면별 대체 콘텐츠
  *   />
@@ -28,6 +29,7 @@ export default function NaverMap({
   lines = [],
   scrollWheel = true,
   zoomControl = true,
+  padding,
   fallbackLink,
   fallback,
 }) {
@@ -63,6 +65,7 @@ export default function NaverMap({
           zoomControl,
           zoomControlOptions: { position: maps.Position.TOP_RIGHT, style: maps.ZoomControlStyle.SMALL },
           scaleControl: false,
+          ...(padding && { padding }),
           mapDataControl: false,
           logoControlOptions: { position: maps.Position.BOTTOM_LEFT },
         })

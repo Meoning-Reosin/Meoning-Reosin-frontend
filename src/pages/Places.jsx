@@ -11,6 +11,8 @@ import useCurrentPosition from '../lib/useCurrentPosition.js'
 import usePlaceCatalog from '../lib/usePlaceCatalog.js'
 import { PlaceDetailContent } from './PlaceDetail.jsx'
 
+const SHEET_CORNER_RADIUS = 20
+
 function PlacesHeader({ returnTo }) {
   const { t } = useLanguage()
   const back = useGoBack()
@@ -168,13 +170,14 @@ export default function Places() {
     <>
       <div className="places-route">
         <PlacesHeader returnTo={searchReturnTo} />
-        <main className="places-layout">
+        <main className="places-layout" style={{ '--places-sheet-radius': `${SHEET_CORNER_RADIUS}px` }}>
           <div className="places-map-area" inert={expanded}>
             <PlaceMap
               places={places}
               selectedId={selection?.place_id}
               coords={coords}
               region={mapRegion}
+              bottomInset={SHEET_CORNER_RADIUS}
               locateRequest={locateRequest}
               followLocation={locateRequest > 0}
               onSelect={changeView}
