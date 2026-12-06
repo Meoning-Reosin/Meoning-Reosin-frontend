@@ -161,7 +161,7 @@ function RecommendationCard({ item, baseId, next, relationSearch, onPick }) {
             aria-pressed={bookmark.saved}
             disabled={bookmark.busy}
             onClick={bookmark.toggle}
-            style={{ color: bookmark.saved ? '#9b604d' : 'inherit' }}
+            style={{ color: bookmark.saved ? 'var(--bookmark-active)' : 'inherit' }}
           >
             {bookmark.saved ? '♥' : <Icon name="heart" />}
           </button>

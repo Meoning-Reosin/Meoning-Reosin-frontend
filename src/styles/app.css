@@ -18,6 +18,9 @@
   --green: var(--app-accent);
   --gold: #91724e;
   --seal: #962d25;
+  --bookmark-rose: #c52455;
+  --bookmark-active: var(--bookmark-rose);
+  --bookmark-on-photo: #ee7296;
   --gutter: clamp(16px, calc(20vw - 56px), 22px);
   --type-page: clamp(1.5625rem, calc(1rem + 2.7vw), 1.875rem);
   --type-section: clamp(1.1875rem, calc(.75rem + 2vw), 1.375rem);
@@ -30,6 +33,7 @@
   --weight-label: 550;
   --weight-title: 650;
 }
+[data-appearance='dark'] { --bookmark-active: #ef87a5; }
 html,body{background:#e7e6e3;color:var(--ink)}
 html{scrollbar-gutter:stable both-edges}
 body,button,input,select,textarea{font-family:var(--app-font-family)}
@@ -1296,7 +1300,7 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 .sw-public-meta>p{margin:0 auto 0 0;min-width:100px}
 .sw-public-votes{display:flex;align-items:center;gap:4px;margin-left:auto}
 #app .sw-public-votes .chip{border:0;background:transparent;min-height:26px;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
-.sw-public-votes button[aria-pressed=true]{color:var(--seal)}
+.sw-public-votes button[aria-pressed=true]{color:var(--bookmark-active)}
 .sw-public-votes svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.55}
 #screen .public-route{margin-top:8px}
 #screen .profile-cover{padding:26px 20px 21px}
@@ -1602,7 +1606,7 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 .public-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .public-card-actions .sw-save{min-height:29px;padding:2px 0}
 .public-card-actions .sw-like{color:var(--green)}
-.public-card-actions button[aria-pressed="true"]{font-weight:700;color:var(--seal)}
+.public-card-actions button[aria-pressed="true"]{font-weight:700;color:var(--bookmark-active)}
 
 .route-show-map{margin-top:1px;flex:none;min-height:38px;padding:4px 0 4px 6px;
  border:0;background:none;color:var(--green);font-size:12px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
@@ -1911,7 +1915,7 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 }
 .s25-home-card-action svg { width: 18px; height: 18px; }
 .s25-home-course-heart { right: 38px; }
-.s25-home-course-heart[aria-pressed="true"] { color: var(--seal); }
+.s25-home-course-heart[aria-pressed="true"] { color: var(--bookmark-on-photo); }
 .s25-home-course-heart[aria-pressed="true"] svg { fill: currentColor; }
 
 .s25-home-feature {
@@ -2025,10 +2029,6 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   height: 36px;
   color: #fff;
   filter: drop-shadow(0 1px 3px #111a29);
-}
-
-.s25-home-place-card .s25-home-place-actions .icon[aria-pressed="true"] {
-  color: var(--seal);
 }
 
 .s25-home-events .sw-card-rail { --control-center: 185px; }
@@ -2578,7 +2578,7 @@ button.sw-notice-status {
 }
 
 .place-quick-actions:not(.s25-home-card-actions) .icon[aria-pressed="true"] {
-  color: var(--seal);
+  color: var(--bookmark-active);
 }
 
 .place-quick-actions:not(.s25-home-card-actions) .icon[aria-pressed="true"] svg {
@@ -2598,8 +2598,9 @@ button.sw-notice-status {
   filter: drop-shadow(0 1px 3px #111a29);
 }
 
+.s25-home-place-card .s25-home-place-actions .icon[aria-pressed="true"],
 .places-rank-card .places-card-actions .icon[aria-pressed="true"] {
-  color: #ff9bb0;
+  color: var(--bookmark-on-photo);
 }
 
 .places-topics {
@@ -2818,7 +2819,7 @@ button.sw-notice-status {
 }
 
 .places-detail-heart[aria-pressed='true'] {
-  color: #962d25;
+  color: var(--bookmark-active);
 }
 
 .places-detail-heart[aria-pressed='true'] svg {
@@ -3340,7 +3341,7 @@ button.sw-notice-status {
 }
 
 .places-map-area .places-map-pin.is-saved {
-  --saved-pin-color: #bd3f70;
+  --saved-pin-color: var(--bookmark-rose);
   z-index: 2;
   width: 20px;
   height: 20px;
