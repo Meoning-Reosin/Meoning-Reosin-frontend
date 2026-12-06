@@ -777,8 +777,15 @@ button.itinerary-add-action {
 .sw-route li:last-child{border-color:transparent}
 .sw-stop-number{display:grid;place-items:center;position:absolute;left:-13px;top:10px;width:25px;height:25px;border-radius:50%;background:var(--green);color:white;font-size:13px}
 .sw-eta{font-size:12px;color:var(--soft);margin:4px 0 10px}
-.sw-event-list{margin:16px 0}
+.sw-event-list {
+  margin: 0 0 16px;
+}
+
 .sw-event-list a.sw-event-card{display:block;text-decoration:none;padding:16px 0;border-bottom:1px solid var(--line)}
+.sw-event-list .sw-event-card:first-child {
+  padding-block-start: 0;
+}
+
 .sw-event-card h2{font-size:21px;margin:4px 0}
 .sw-event-card p{margin:0}
 .profile-cover{background:#eee7db;padding:31px 20px 25px}
@@ -1279,6 +1286,9 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 #screen .pad>h1,#screen .pad>h2{margin-bottom:9px}
 #screen .pad>h1+p,#screen .pad>h2+p{margin-top:4px;margin-bottom:12px}
 #screen .pad:not(.section){padding-top:19px}
+#screen .pad.sw-events-page {
+  padding-block-start: 12px;
+}
 #screen .tabs+section.pad{padding-top:13px}
 #screen .tabs+section.pad>h2{margin-bottom:7px}
 .sw-title h1{margin:0}
