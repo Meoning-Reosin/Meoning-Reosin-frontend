@@ -42,7 +42,7 @@ export default function CourseDetail() {
   return (
     <>
       <Header title={t('코스 상세', 'Walk details')} />
-      <div className="bottomspace">
+      <div className="bottomspace course-detail-page">
         {!ready && <p className="pad small">{t('불러오는 중…', 'Loading…')}</p>}
         {ready && state.error && (
           <p className="pad">
@@ -56,7 +56,8 @@ export default function CourseDetail() {
               <div className="eyebrow">CURATED JOURNEY</div>
               <h1>{t(course.title, course.title_en)}</h1>
               <p className="course-official-meta small">
-                {t('공식 코스', 'Official walk')} · {t(`${route.items.length}곳`, `${route.items.length} stops`)}
+                {t('공식 코스', 'Official walk')} ·{' '}
+                <span className="course-detail-stop-count">{t(`${route.items.length}곳`, `${route.items.length} stops`)}</span>
               </p>
               <CourseVisitSummary key={course.course_id} route={route} />
               <p>{course.subtitle}</p>

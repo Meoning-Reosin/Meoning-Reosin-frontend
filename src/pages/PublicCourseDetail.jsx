@@ -27,7 +27,7 @@ export default function PublicCourseDetail() {
   return (
     <>
       <Header title={t('공개 코스 상세', 'Public walk details')} />
-      <main className="bottomspace">
+      <main className="bottomspace course-detail-page">
         {loading && <p className="pad small">{t('불러오는 중…', 'Loading…')}</p>}
         {error && (
           <div className="pad">
@@ -49,8 +49,8 @@ export default function PublicCourseDetail() {
               <div className="sw-public-meta">
                 <p className="small">
                   {course.author.nickname}
-                  {course.is_mine && t(' (나)', ' (me)')} · {t('공개 코스', 'Public walk')} · {course.place_count}
-                  {t('곳', ' stops')}
+                  {course.is_mine && t(' (나)', ' (me)')} · {t('공개 코스', 'Public walk')} ·{' '}
+                  <span className="course-detail-stop-count">{t(`${course.place_count}곳`, `${course.place_count} stops`)}</span>
                 </p>
                 <div className="sw-public-votes">
                   <button className="chip" aria-pressed={bookmark.saved} disabled={bookmark.busy} onClick={bookmark.toggle}>
