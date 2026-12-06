@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
-import { getPlace, listPlaces } from '../api/places.js'
+import { getPlace } from '../api/places.js'
 import Header from '../components/Header.jsx'
 import { CULTURE_CALENDAR_URL } from '../data/events.js'
 import policies from '../data/policies.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import usePlaceCatalog from '../lib/usePlaceCatalog.js'
+
+const PHOTO_DETAIL_BATCH_SIZE = 10
 
 const GUIDE_SOURCES = [
   ['서울문화포털 행사 일정', 'Seoul culture calendar', CULTURE_CALENDAR_URL],
@@ -32,25 +35,40 @@ function SourceList({ title, sources }) {
 }
 
 export default function Credits() {
-  const { lang, t } = useLanguage()
-  const [state, setState] = useState({ key: null, entries: [], error: null })
+  const { t } = useLanguage()
+  const { data: catalog, error: catalogError } = usePlaceCatalog()
+  const [state, setState] = useState(null)
 
   useEffect(() => {
+    if (!catalog) return
     let cancelled = false
-    listPlaces({ size: 100 })
-      .then((data) => Promise.allSettled((data.items ?? []).map((place) => getPlace(place.place_id))))
-      .then((details) => {
-        const entries = details
-          .filter((result) => result.status === 'fulfilled')
-          .flatMap(({ value: place }) => place.images.map((image) => ({ place, image })))
-        const error = details.some((result) => result.status === 'rejected')
-        if (!cancelled) setState({ key: lang, entries, error })
-      })
-      .catch((error) => !cancelled && setState({ key: lang, entries: [], error }))
-    return () => {
-      cancelled = true
+
+    async function loadPhotoCredits() {
+      const entries = []
+      let error = false
+      const { items } = catalog
+      for (let offset = 0; !cancelled && offset < items.length; offset += PHOTO_DETAIL_BATCH_SIZE) {
+        const batch = items.slice(offset, offset + PHOTO_DETAIL_BATCH_SIZE)
+        const details = await Promise.allSettled(batch.map(({ place_id }) => getPlace(place_id)))
+        for (const detail of details) {
+          if (detail.status === 'rejected') {
+            error = true
+            continue
+          }
+          const place = detail.value
+          for (const image of place.images ?? []) entries.push({ place, image })
+        }
+      }
+      if (!cancelled) setState({ catalog, entries, error })
     }
-  }, [lang])
+
+    loadPhotoCredits()
+    return () => { cancelled = true }
+  }, [catalog])
+
+  const ready = Boolean(catalog && state?.catalog === catalog)
+  const entries = ready ? state.entries : []
+  const error = catalogError || (ready && state.error)
 
   return (
     <>
@@ -60,12 +78,12 @@ export default function Credits() {
 
         <section className="credits-section">
           <h2>{t('장소 사진', 'Place photos')}</h2>
-          {state.key !== lang && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
-          {state.error && <p>{t('일부 사진 출처를 불러오지 못했어요.', 'Some photo credits could not be loaded.')}</p>}
-          {state.key === lang && !state.error && !state.entries.length && (
+          {!ready && !error && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
+          {error && <p>{t('일부 사진 출처를 불러오지 못했어요.', 'Some photo credits could not be loaded.')}</p>}
+          {ready && !error && !entries.length && (
             <p>{t('아직 등록된 장소 사진이 없어요.', 'No place photos have been added yet.')}</p>
           )}
-          {state.entries.map(({ place, image }) => (
+          {entries.map(({ place, image }) => (
             <div key={`${place.place_id}-${image.image_id}`} className="item">
               <div className="text">
                 <a href={image.url} target="_blank" rel="noopener noreferrer">
