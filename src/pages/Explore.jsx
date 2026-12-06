@@ -21,7 +21,7 @@ export default function Explore() {
   const { state } = useLocation()
   const [params, setParams] = useSearchParams()
   const placesTab = params.get('tab') === 'places'
-  const title = t('전체보기', 'Browse all')
+  const title = t('전체 관광지', 'All places')
   const theme = PLACE_THEMES.find(({ key }) => key === params.get('theme'))
     ?? (params.get('view') === 'themes' ? PLACE_THEMES[0] : undefined)
   const group = theme?.groups.find(({ key }) => key === params.get('group'))
@@ -89,7 +89,7 @@ export default function Explore() {
         </Link>
       )} />
       <main className="places-directory explore-page pad bottomspace" aria-label={title}>
-        <div className="sw-segments places-directory-tabs" role="group" aria-label={t('목록 선택', 'Browse lists')}>
+        <div className="sw-segments sw-segments--filled places-directory-tabs" role="group" aria-label={t('목록 선택', 'Browse lists')}>
           <button type="button" className={placesTab ? undefined : 'active'} aria-pressed={!placesTab} onClick={() => switchTab(false)}>
             {t('코스', 'Walks')}
           </button>

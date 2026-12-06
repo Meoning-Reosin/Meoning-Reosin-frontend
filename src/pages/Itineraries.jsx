@@ -184,7 +184,7 @@ export default function Itineraries() {
     <>
       <Header title={t('내 일정', 'My walks')} menu />
       <main className="pad bottomspace itinerary-list-page" aria-label={t('내 일정', 'My walks')}>
-        <div className="sw-segments" role="group" aria-label={t('일정 보기 전환', 'Itinerary views')}>
+        <div className="sw-segments sw-segments--filled" role="group" aria-label={t('일정 보기 전환', 'Itinerary views')}>
           <button
             type="button"
             className={favorites ? undefined : 'active'}
