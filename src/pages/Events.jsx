@@ -16,7 +16,7 @@ export default function Events() {
   return (
     <>
       <Header title={title} />
-      <main className="pad bottomspace" aria-label={title}>
+      <main className="pad bottomspace sw-events-page" aria-label={title}>
         <div className="sw-event-list">
           {events.length ? (
             events.map((event) => (
