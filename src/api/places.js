@@ -14,10 +14,4 @@ export const getScript = (placeId) => request(`/places/${placeId}/script`)
 /** 서울시 실시간 도시데이터. 못 받으면 level=null, is_available=false */
 export const getCongestion = (placeId) => request(`/places/${placeId}/congestion`)
 
-/** group: 'history' | 'sns' | 'content' | 'festival' */
-export const listCategories = (group) => request('/categories', { query: { group } })
-
-/** query: {category_id, group, page, size} */
-export const listCourses = (query) => request('/courses', { query })
-
 export const getCourse = (courseId) => request(`/courses/${courseId}`)

@@ -765,11 +765,6 @@ button.itinerary-add-action {
 .sw-route li:last-child{border-color:transparent}
 .sw-stop-number{display:grid;place-items:center;position:absolute;left:-13px;top:10px;width:25px;height:25px;border-radius:50%;background:var(--green);color:white;font-size:13px}
 .sw-eta{font-size:12px;color:var(--soft);margin:4px 0 10px}
-.sw-chatbox{margin:10px 0 20px;padding:14px;border:1px solid var(--line);border-radius:5px;background:#f1ece3}
-.sw-chatbox .chatlog{min-height:0;max-height:260px;overflow:auto}
-.sw-chatbox .chatinput{margin:12px 0 0}
-.sw-chatbox .bubble{font-size:14px}
-.sw-chatbox small{display:block}
 .sw-event-list{margin:16px 0}
 .sw-event-list a.sw-event-card{display:block;text-decoration:none;padding:16px 0;border-bottom:1px solid var(--line)}
 .sw-event-card h2{font-size:21px;margin:4px 0}
@@ -937,7 +932,7 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 #app .chip{border-radius:12px}
 #app .listbutton{border-top-color:transparent;border-left-color:transparent;border-right-color:transparent;border-radius:0}
 #app .outline{border-color:var(--line)}
-.sw-search,.sw-slide,.sw-track,.sw-card .photo,.sw-map-wrap,.sw-chatbox{border-radius:9px}
+.sw-search,.sw-slide,.sw-track,.sw-card .photo,.sw-map-wrap{border-radius:9px}
 .sw-search,.sw-map-wrap{overflow:hidden}
 .sw-search button.located{color:var(--green);background:#e9eddd}
 .location-status{margin:0 0 10px;color:var(--soft);font-size:13px;line-height:1.5}
@@ -1307,10 +1302,6 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 @media(max-width:360px){.detail-actions .icon{width:34px}.guide-line{gap:5px}}
 #screen .pad.detail-summary{padding-top:10px;padding-bottom:11px}
 
-.sw-chatbox .chatlog{gap:9px}
-.sw-chatbox .bubble{line-height:1.52;padding:8px 11px}
-.sw-chatbox .bubble.mine{width:fit-content;padding:8px 11px}
-.sw-chatbox .bubble small{margin-bottom:2px}
 .sw-home .sw-carousel{width:100%;margin-inline:0}
 .sw-home .sw-carousel :is(.sw-track,.sw-slide){border-radius:0}
 .sw-home .sw-carousel .sw-slide-copy,
@@ -1926,28 +1917,6 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 .course-feed-tabs a[aria-current="page"] {
   border-bottom: 2px solid var(--app-accent);
   font-weight: 700;
-}
-
-.course-feed-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
-  gap: 8px;
-  margin: 0 0 16px;
-}
-
-.course-feed-filters label {
-  min-width: 0;
-  font-size: 13px;
-}
-
-.course-feed-filters select {
-  display: block;
-  width: 100%;
-  min-height: 40px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--paper);
 }
 
 .course-feed-entry {

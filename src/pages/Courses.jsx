@@ -104,7 +104,6 @@ export default function Courses() {
         <nav className="tabs course-feed-tabs" aria-label={t('코스 목록', 'Walk listings')}>
           <Link to="/explore">{t('전체보기', 'Browse all')}</Link>
           <Link to="/courses" aria-current="page">{t('추천 코스', 'Curated walks')}</Link>
-          <Link to="/custom-courses">{t('맞춤 코스', 'Personalized walks')}</Link>
         </nav>
         <CourseList />
       </main>
