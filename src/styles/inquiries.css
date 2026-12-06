@@ -54,8 +54,7 @@
 .inquiry-thread h2 { margin: 0 0 4px; font-size: var(--type-item); }
 .inquiry-thread p { margin: 0; color: inherit; white-space: pre-wrap; }
 .inquiry-thread p.small { color: var(--soft); }
-.inquiry-thread ul { overflow-wrap: anywhere; }
-.inquiry-form label, .inquiry-form legend { font-weight: var(--weight-title); }
+.inquiry-form label { font-weight: var(--weight-title); }
 .inquiry-form select, .inquiry-form textarea {
   display: block;
   width: 100%;
@@ -66,19 +65,4 @@
   background: var(--paper);
 }
 .inquiry-form textarea { min-height: 135px; resize: vertical; }
-.inquiry-form fieldset { margin: 16px 0; padding: 0; border: 0; }
 .inquiry-counter { margin-top: -8px; text-align: end; }
-.inquiry-attachments { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.inquiry-attachments button {
-  display: grid;
-  width: 72px;
-  min-height: 58px;
-  place-items: center;
-  padding: 4px;
-  border: 1px dashed var(--line);
-  border-radius: 8px;
-  color: var(--ink);
-  font-size: 11px;
-}
-.inquiry-attachments button span { max-width: 100%; overflow-wrap: anywhere; }
-.inquiry-attachments svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; }

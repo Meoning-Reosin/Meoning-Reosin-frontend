@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import Header from '../components/Header.jsx'
-import Icon from '../components/icons.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import useConfirm from '../lib/useConfirm.jsx'
 import '../styles/inquiries.css'
@@ -24,8 +23,6 @@ const SAMPLES = [
     answer: ['인식 실패 화면의 내 근처 장소에서 혜화문을 선택하거나, 관광지 탭에서 혜화문을 검색해 장소 상세의 해설 탭을 열어주세요.', 'Select Hyehwamun Gate from the nearby places on the recognition screen, or search for it in Places and open its Guide tab.'],
   },
 ]
-const FILE_LIMIT = 3
-const MAX_FILE_BYTES = 5 * 1024 * 1024
 const MAX_MESSAGE_LENGTH = 4000
 const DATE_FORMAT = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' })
 
@@ -45,20 +42,7 @@ function InquiryForm({ item, onSave }) {
   const { t } = useLanguage()
   const [type, setType] = useState(item?.type ?? '')
   const [question, setQuestion] = useState(item ? t(...item.question) : '')
-  const [files, setFiles] = useState(item?.files ?? [])
   const [error, setError] = useState('')
-  const inputRef = useRef(null)
-
-  function addFiles(event) {
-    const next = [...files, ...event.target.files]
-    event.target.value = ''
-    if (next.length > FILE_LIMIT || next.some((file) => !['image/jpeg', 'image/png'].includes(file.type) || file.size >= MAX_FILE_BYTES)) {
-      setError(t('5MB 미만의 JPG 또는 PNG 사진을 최대 3장까지 선택해 주세요.', 'Select up to three JPG or PNG photos under 5 MB each.'))
-      return
-    }
-    setError('')
-    setFiles(next)
-  }
 
   function submit(event) {
     event.preventDefault()
@@ -73,7 +57,6 @@ function InquiryForm({ item, onSave }) {
       type,
       title: item && message === t(...item.question) ? item.title : [heading, heading],
       question: item && message === t(...item.question) ? item.question : [message, message],
-      files,
     })
   }
 
@@ -88,22 +71,6 @@ function InquiryForm({ item, onSave }) {
       <label htmlFor="inquiry-question">{t('문의 내용', 'Message')}</label>
       <textarea id="inquiry-question" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={MAX_MESSAGE_LENGTH} required />
       <p className="inquiry-counter small">{question.length} / {MAX_MESSAGE_LENGTH}</p>
-      <fieldset>
-        <legend>{t('사진 첨부', 'Attach photos')} <span className="small">{t('(선택)', '(optional)')}</span></legend>
-        <input ref={inputRef} type="file" accept="image/jpeg,image/png" multiple hidden onChange={addFiles} />
-        <div className="inquiry-attachments">
-          {files.map((file, index) => (
-            <button key={index} type="button" aria-label={t(`${file.name} 제거`, `Remove ${file.name}`)}
-              onClick={() => { setFiles(files.filter((_, fileIndex) => index !== fileIndex)); setError('') }}>
-              <span>{file.name}</span><Icon name="close" />
-            </button>
-          ))}
-          {files.length < FILE_LIMIT && (
-            <button type="button" aria-label={t('사진 선택', 'Choose photos')} onClick={() => inputRef.current.click()}><Icon name="cam" /></button>
-          )}
-        </div>
-        <p className="small">{t('5MB 미만의 JPG 또는 PNG 사진을 최대 3장까지 첨부할 수 있어요.', 'Attach up to three JPG or PNG photos under 5 MB each.')}</p>
-      </fieldset>
       {error && <p role="alert" className="inquiry-error">{error}</p>}
       <button className="primary" type="submit">{item ? t('수정 완료', 'Save changes') : t('시연 문의 등록', 'Add demo inquiry')}</button>
       <p className="inquiry-disclaimer small">{t('시연 화면이며 문의는 실제로 접수되지 않아요.', 'This is a demo. Inquiries are not submitted.')}</p>
@@ -171,7 +138,6 @@ export default function SupportInquiry() {
                 <h2>{t('내 문의', 'My inquiry')}</h2>
                 <p className="small">{t(...TYPES[item.type])}</p>
                 <p>{t(...item.question)}</p>
-                {item.files?.length > 0 && <ul className="small">{item.files.map((file, index) => <li key={index}>{file.name}</li>)}</ul>}
               </div>
             </section>
             <section className="inquiry-thread">
