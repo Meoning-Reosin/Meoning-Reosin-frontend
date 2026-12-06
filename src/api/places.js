@@ -1,10 +1,23 @@
 // 관광지·카테고리·코스 API (명세 11~13, 15~17, 32, 33). 로그인 없이도 부를 수 있다.
 import { request } from './client.js'
 
-/** query: {q, category_id, group, sort: 'distance'|'bookmarks'|'name', lat, lng, page, size} */
-export const listPlaces = (query) => request('/places', { query })
+const PAGE_SIZE = 100
 
-export const getPlace = (placeId) => request(`/places/${placeId}`)
+/** query: {q, category_id, group, sort: 'distance'|'bookmarks'|'name', lat, lng, page, size} */
+export const listPlaces = (query, { signal } = {}) => request('/places', { query, signal })
+
+export async function listAllPlaces(query = {}, { signal } = {}) {
+  const filters = { ...query, size: PAGE_SIZE }
+  const first = await listPlaces({ ...filters, page: 1 }, { signal })
+  const pageCount = Math.ceil(first.total / (first.size || PAGE_SIZE))
+  const remaining = await Promise.all(Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) => (
+    listPlaces({ ...filters, page: index + 2 }, { signal })
+  )))
+  const items = first.items.concat(remaining.flatMap((page) => page.items))
+  return { ...first, items }
+}
+
+export const getPlace = (placeId, { signal } = {}) => request(`/places/${placeId}`, { signal })
 
 export const getOperatingInfo = (placeId) => request(`/places/${placeId}/operating-info`)
 
