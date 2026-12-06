@@ -40,7 +40,7 @@ export default function Places() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const { coords, status, refresh } = useCurrentPosition()
-  const { data, error, refresh: refreshPlaces } = usePlaceCatalog(coords ?? undefined)
+  const { data, error, refresh: refreshPlaces, updateBookmark } = usePlaceCatalog(coords ?? undefined)
   const [sheetStop, setSheetStop] = useState(2)
   const [locateRequest, setLocateRequest] = useState(0)
   const sheet = useRef(null)
@@ -151,7 +151,7 @@ export default function Places() {
         key={selection.place_id}
         placeId={selection.place_id}
         previewReturnTo={searchReturnTo}
-        onBookmarkChange={refreshPlaces}
+        onBookmarkChange={updateBookmark}
       />
     )
   } else if (!data || error) {
@@ -161,7 +161,7 @@ export default function Places() {
       <PlaceDiscovery
         places={places}
         updatedAt={data.ranking_updated_at}
-        onBookmarkChange={refreshPlaces}
+        onBookmarkChange={updateBookmark}
       />
     )
   }

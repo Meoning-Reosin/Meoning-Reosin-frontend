@@ -39,7 +39,7 @@ function buildUrl(path, query) {
   return text ? `${url}?${text}` : url
 }
 
-async function send(path, { method = 'GET', query, body } = {}) {
+async function send(path, { method = 'GET', query, body, signal } = {}) {
   const headers = { 'Accept-Language': language }
   let payload = body
   // FormData(사진 업로드)는 브라우저가 Content-Type 을 직접 정하게 둔다.
@@ -47,7 +47,7 @@ async function send(path, { method = 'GET', query, body } = {}) {
     headers['Content-Type'] = 'application/json'
     payload = JSON.stringify(body)
   }
-  return fetch(buildUrl(path, query), { method, headers, body: payload, credentials: 'include' })
+  return fetch(buildUrl(path, query), { method, headers, body: payload, credentials: 'include', signal })
 }
 
 async function toError(response) {
@@ -96,7 +96,7 @@ function refreshOnce() {
 /**
  * 백엔드를 부른다. 성공하면 JSON(204면 null)을 돌려준다.
  * @param {string} path  예: '/places'
- * @param {{method?: string, query?: object, body?: object|FormData, retry?: boolean}} options
+ * @param {{method?: string, query?: object, body?: object|FormData, retry?: boolean, signal?: AbortSignal}} options
  */
 export async function request(path, options = {}) {
   let response = await send(path, options)

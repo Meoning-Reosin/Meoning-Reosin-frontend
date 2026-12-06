@@ -41,7 +41,7 @@ export default function useBookmark(place, { onChange, next } = {}) {
         await removeBookmark(place.place_id)
       }
       notify(after.saved ? t('찜했어요.', 'Saved.') : t('찜을 해제했어요.', 'Removed.'))
-      onChange?.(after.saved)
+      onChange?.(after.saved, place.place_id)
     } catch (error) {
       setState(before)
       notify(error.message || t('찜을 바꾸지 못했어요.', 'Could not update your saves.'))

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { listCourseFeed } from '../api/courseFeed.js'
+import { listPlaces } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import CardRail from '../components/CardRail.jsx'
 import { CourseFeedLink } from '../components/CourseFeedMeta.jsx'
@@ -19,46 +20,29 @@ import { coachPending, finishCoach } from '../lib/entryFlow.js'
 import { placeDirectoryUrl } from '../lib/placeCatalog.js'
 import useCourseBookmark from '../lib/useCourseBookmark.js'
 import useEvents from '../lib/useEvents.js'
-import usePlaceCatalog from '../lib/usePlaceCatalog.js'
 
 const CARD_COUNT = 5
 const RANKING_COUNT = 10
 const ALL_COURSES_PATH = '/explore'
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-const RECENT_POOL_SIZE = 15
 const SLIDE_INTERVAL_MS = 3000
 const ALL_POPULAR_PLACES_PATH = placeDirectoryUrl({ rank: 'saved' })
+const LOADING_LIST = { items: [], error: null, loading: true }
 
-function pickRecentPlaces(places) {
-  if (!places?.length) return []
-  // The list API currently omits creation dates. Use the highest IDs as a proxy.
-  const hasDates = places.every((place) => Number.isFinite(Date.parse(place.created_at)))
-  const pool = places.toSorted((a, b) =>
-    (hasDates ? Date.parse(b.created_at) - Date.parse(a.created_at) : 0) || b.place_id - a.place_id,
-  ).slice(0, RECENT_POOL_SIZE)
-  const count = Math.min(CARD_COUNT, pool.length)
-  for (let index = 0; index < count; index++) {
-    const next = index + Math.floor(Math.random() * (pool.length - index))
-    const place = pool[index]
-    pool[index] = pool[next]
-    pool[next] = place
-  }
-  return pool.slice(0, count)
-}
-
-function useList(load, deps) {
-  const [list, setList] = useState({ items: [], error: null, loading: true })
+function useList(load, key, enabled) {
+  const [list, setList] = useState(null)
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
     load()
-      .then((data) => !cancelled && setList({ ...data, items: data.items ?? [], error: null, loading: false }))
-      .catch((error) => !cancelled && setList({ items: [], error, loading: false }))
+      .then((data) => !cancelled && setList({ key, items: data.items ?? [], error: null, loading: false }))
+      .catch((error) => !cancelled && setList({ key, items: [], error, loading: false }))
     return () => {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
-  return list
+  }, [key, enabled])
+  return list?.key === key ? list : LOADING_LIST
 }
 
 function moveStory(track, direction, count) {
@@ -102,11 +86,16 @@ function StoryBanner({ places }) {
   }
 
   return (
-    <section className="s25-home-hero" aria-label={t('최근 추가 장소', 'Recently added places')}>
+    <section className="s25-home-hero" aria-label={t('인기 여행 장소', 'Popular places')}>
       <div className="s25-home-track" ref={track} onScroll={synchronize}>
         {stories.length ? stories.map((story, position) => (
           <article key={story.key} className="s25-home-story" aria-hidden={position !== active}>
-            <Photo key={story.image ?? story.key} src={story.image} label={story.name} />
+            <Photo
+              key={story.image ?? story.key}
+              src={story.image}
+              label={story.name}
+              loading={position === 0 ? 'eager' : 'lazy'}
+            />
             <div className="s25-home-story-copy">
               <small>{story.caption}</small>
               {position === 0 ? <h1>{story.name}</h1> : <h2>{story.name}</h2>}
@@ -114,7 +103,7 @@ function StoryBanner({ places }) {
           </article>
         )) : (
           <article className="s25-home-story">
-            <Photo src="/assets/hanok.jpg" label={t('서울의 한옥', 'Hanok in Seoul')} />
+            <Photo src="/assets/hanok.jpg" label={t('서울의 한옥', 'Hanok in Seoul')} loading="eager" />
             <div className="s25-home-story-copy">
               <h1>{t('옛것을 벗 삼아, 서울을 걷다.', 'Walk Seoul, with the past.')}</h1>
             </div>
@@ -169,7 +158,7 @@ function ListStatus({ list, empty }) {
   return <p className="s25-home-list-status" role="status">{text}</p>
 }
 
-function PopularPlaceCard({ place, onBookmarkChange }) {
+function PopularPlaceCard({ place }) {
   const { t } = useLanguage()
   const name = t(place.name, place.name_en)
 
@@ -182,7 +171,7 @@ function PopularPlaceCard({ place, onBookmarkChange }) {
           {place.area && <p>{place.area}</p>}
         </div>
       </Link>
-      <PlaceActions place={place} className="s25-home-place-actions places-card-actions" onBookmarkChange={onBookmarkChange} />
+      <PlaceActions place={place} className="s25-home-place-actions places-card-actions" />
     </article>
   )
 }
@@ -262,16 +251,14 @@ function SuwonBanner() {
 
 export default function Home() {
   const { lang, t } = useLanguage()
-  const { user, requireLogin } = useAuth()
+  const { user, loading, requireLogin } = useAuth()
   const navigate = useNavigate()
   const [pickingCourse, setPickingCourse] = useState(null)
   const [showCoach, setShowCoach] = useState(coachPending)
   const { events } = useEvents()
-  const catalog = usePlaceCatalog({ sort: 'bookmarks' })
-  const places = catalog.data?.items
-  const recentPlaces = useMemo(() => pickRecentPlaces(places), [places])
-  const popularPlaces = places?.slice(0, RANKING_COUNT) ?? []
-  const courses = useList(() => listCourseFeed({ size: RANKING_COUNT }), [lang, user?.id])
+  const key = `${lang}|${user?.id ?? ''}`
+  const popularPlaces = useList(() => listPlaces({ sort: 'bookmarks', size: RANKING_COUNT }), key, !loading)
+  const courses = useList(() => listCourseFeed({ size: RANKING_COUNT }), key, !loading)
 
   return (
     <>
@@ -293,18 +280,18 @@ export default function Home() {
         }
       />
       <main className="s25-home">
-        <StoryBanner places={recentPlaces} />
+        <StoryBanner places={popularPlaces.items.slice(0, CARD_COUNT)} />
 
         <section className="s25-home-section" aria-labelledby="home-places-title">
           <SectionHead id="home-places-title" title={t('인기 여행 장소 TOP 10', 'Top 10 places')} to={ALL_POPULAR_PLACES_PATH} />
           <ListStatus
-            list={{ items: popularPlaces, loading: !catalog.data && !catalog.error, error: catalog.error }}
+            list={popularPlaces}
             empty={t('표시할 여행 장소가 없어요.', 'No places to show.')}
           />
-          {popularPlaces.length > 0 && (
+          {popularPlaces.items.length > 0 && (
             <CardRail onMore={() => navigate(ALL_POPULAR_PLACES_PATH)}>
-              {popularPlaces.map((place) => (
-                <PopularPlaceCard key={place.place_id} place={place} onBookmarkChange={catalog.refresh} />
+              {popularPlaces.items.map((place) => (
+                <PopularPlaceCard key={place.place_id} place={place} />
               ))}
             </CardRail>
           )}

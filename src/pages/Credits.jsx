@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { getPlace, listPlaces } from '../api/places.js'
+import { getPlace, listAllPlaces } from '../api/places.js'
 import Header from '../components/Header.jsx'
 import { CULTURE_CALENDAR_URL } from '../data/events.js'
 import policies from '../data/policies.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+
+const CREDIT_BATCH_SIZE = 16
 
 const GUIDE_SOURCES = [
   ['서울문화포털 행사 일정', 'Seoul culture calendar', CULTURE_CALENDAR_URL],
@@ -33,24 +35,41 @@ function SourceList({ title, sources }) {
 
 export default function Credits() {
   const { lang, t } = useLanguage()
-  const [state, setState] = useState({ key: null, entries: [], error: null })
+  const [state, setState] = useState(null)
 
   useEffect(() => {
-    let cancelled = false
-    listPlaces({ size: 100 })
-      .then((data) => Promise.allSettled((data.items ?? []).map((place) => getPlace(place.place_id))))
-      .then((details) => {
-        const entries = details
-          .filter((result) => result.status === 'fulfilled')
+    const controller = new AbortController()
+    const { signal } = controller
+
+    async function load() {
+      const { items } = await listAllPlaces({}, { signal })
+      let entries = []
+      let error = false
+
+      // 사진 출처는 장소 상세에만 있어서 상세 요청을 제한된 묶음으로 보낸다.
+      for (let index = 0; index < items.length && !signal.aborted; index += CREDIT_BATCH_SIZE) {
+        const batch = items.slice(index, index + CREDIT_BATCH_SIZE)
+        const details = await Promise.allSettled(batch.map((place) => getPlace(place.place_id, { signal })))
+        if (signal.aborted) return
+
+        const credits = details
+          .filter((detail) => detail.status === 'fulfilled')
           .flatMap(({ value: place }) => place.images.map((image) => ({ place, image })))
-        const error = details.some((result) => result.status === 'rejected')
-        if (!cancelled) setState({ key: lang, entries, error })
-      })
-      .catch((error) => !cancelled && setState({ key: lang, entries: [], error }))
-    return () => {
-      cancelled = true
+        entries = entries.concat(credits)
+        error ||= details.some((detail) => detail.status === 'rejected')
+        const loading = index + CREDIT_BATCH_SIZE < items.length
+        setState({ key: lang, entries, error, loading })
+      }
+      if (!signal.aborted && !items.length) setState({ key: lang, entries, error, loading: false })
     }
+
+    load().catch(() => {
+      if (!signal.aborted) setState({ key: lang, entries: [], error: true, loading: false })
+    })
+    return () => controller.abort()
   }, [lang])
+
+  const current = state?.key === lang ? state : null
 
   return (
     <>
@@ -60,12 +79,12 @@ export default function Credits() {
 
         <section className="credits-section">
           <h2>{t('장소 사진', 'Place photos')}</h2>
-          {state.key !== lang && <p className="small">{t('불러오는 중…', 'Loading…')}</p>}
-          {state.error && <p>{t('일부 사진 출처를 불러오지 못했어요.', 'Some photo credits could not be loaded.')}</p>}
-          {state.key === lang && !state.error && !state.entries.length && (
+          {(!current || current.loading) && <p className="small" role="status">{t('불러오는 중…', 'Loading…')}</p>}
+          {current?.error && <p>{t('일부 사진 출처를 불러오지 못했어요.', 'Some photo credits could not be loaded.')}</p>}
+          {current && !current.loading && !current.error && !current.entries.length && (
             <p>{t('아직 등록된 장소 사진이 없어요.', 'No place photos have been added yet.')}</p>
           )}
-          {state.entries.map(({ place, image }) => (
+          {current?.entries.map(({ place, image }) => (
             <div key={`${place.place_id}-${image.image_id}`} className="item">
               <div className="text">
                 <a href={image.url} target="_blank" rel="noopener noreferrer">
