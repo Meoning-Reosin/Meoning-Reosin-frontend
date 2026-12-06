@@ -1872,6 +1872,9 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   filter: drop-shadow(0 1px 2px #111c32);
 }
 .s25-home-card-action svg { width: 18px; height: 18px; }
+.s25-home-course-heart { right: 38px; }
+.s25-home-course-heart[aria-pressed="true"] { color: var(--seal); }
+.s25-home-course-heart[aria-pressed="true"] svg { fill: currentColor; }
 
 .s25-home-feature {
   justify-content: space-between;
@@ -1992,6 +1995,17 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   color: var(--home-soft);
   font-size: var(--type-caption);
   line-height: 1.45;
+}
+
+.s25-home-place-card .s25-home-place-actions .icon {
+  width: 32px;
+  height: 36px;
+  color: #fff;
+  filter: drop-shadow(0 1px 3px #111a29);
+}
+
+.s25-home-place-card .s25-home-place-actions .icon[aria-pressed="true"] {
+  color: var(--seal);
 }
 
 .s25-home-events .sw-card-rail { --control-center: 185px; }
