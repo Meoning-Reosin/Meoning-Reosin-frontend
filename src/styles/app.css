@@ -2164,7 +2164,7 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   flex-direction: column;
   height: calc(100dvh - var(--tab-safe) - var(--app-header-height) - env(safe-area-inset-top, 0px));
   min-height: 0;
-  background: #eaece2;
+  background: var(--places-map-background, #eaece2);
 }
 
 .places-map-area {
@@ -2180,7 +2180,7 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   inset: 0;
   width: 100%;
   height: 100%;
-  background-color: #eaece2;
+  background-color: var(--places-map-background, #eaece2);
 }
 
 /* The SDK positions the logo at the tile edge, below the visible map area. */
@@ -2198,6 +2198,12 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 }
 
 .places-sketch-scene {
+  --sketch-land: #eef1e7;
+  --sketch-park: #d7e6cd;
+  --sketch-street: #fff;
+  --sketch-road: #f6df9f;
+  --sketch-water: #b7dce6;
+  --sketch-label: #6a756e;
   transform-origin: top left;
 }
 
@@ -3463,4 +3469,37 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 .explore-filter-options button[aria-pressed='true'] {
   color: var(--places-accent);
   background: color-mix(in srgb, var(--places-accent) 8%, white);
+}
+
+/* 다크 모드의 지도 컨트롤과 위치 약도 */
+[data-appearance='dark'] .places-layout {
+  --places-map-background: var(--dark-raised);
+}
+
+[data-appearance='dark'] .places-sketch-scene {
+  --sketch-land: #232c39;
+  --sketch-park: #30453d;
+  --sketch-street: #3c4658;
+  --sketch-road: #7b694a;
+  --sketch-water: #426075;
+  --sketch-label: #c3cddc;
+}
+
+[data-appearance='dark'] .places-sketch-stage .places-map-pin-label {
+  color: var(--ink);
+  -webkit-text-stroke-color: var(--dark-canvas);
+}
+
+[data-appearance='dark'] .places-map-pin:not(.is-saved, .is-selected) {
+  color: var(--dark-accent-fill);
+}
+
+[data-appearance='dark'] :is(.sw-map-wrap, #walkRouteMap, .sw-directions-map) {
+  background-color: var(--dark-raised);
+}
+
+[data-appearance='dark'] :is(.places-map-credit, .places-map-area .location-status, .places-locate) {
+  background: rgb(35 42 55 / 94%);
+  border-color: var(--line);
+  color: var(--ink);
 }

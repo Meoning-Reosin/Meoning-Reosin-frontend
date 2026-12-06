@@ -1,5 +1,6 @@
 /**
  * S20 서비스 설정. 주소: /settings
+ * - 화면 모드: 이 브라우저에 저장하고 앱 전체에 적용한다.
  * - 알림 설정: 이 기기에 저장하고, 로그인했으면 계정(PATCH /users/me/notification-settings, API 69)에도 저장한다.
  * - 선택 동의: 위치 · 카메라·사진 · 사진 학습
  *   스위치는 이 기기에서 실제로 쓰는 값(기기 저장값)을 보여 주고, 바꾸면 기기 값을 바꾼다.
@@ -17,6 +18,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
 import MenuRow from '../components/MenuRow.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { getAppearance, saveAppearance } from '../lib/appearance.js'
 import { setHaechiVisible, useHaechiVisible } from '../lib/haechi.js'
 import { photoAccessAgreed, photoTrainingAgreed, setPhotoTraining, withdrawPhotoAccess } from '../lib/capture.js'
 import { locationAllowed, replayCoach, setLocationChoice } from '../lib/entryFlow.js'
@@ -31,6 +33,11 @@ const deviceConsents = () => ({
   photo_training: photoTrainingAgreed(),
 })
 
+const APPEARANCES = [
+  ['light', '라이트 모드', 'Light mode'],
+  ['dark', '다크 모드', 'Dark mode'],
+]
+
 function Toggle({ label, checked, onChange, disabled }) {
   return (
     <label className="sw-toggle">
@@ -44,6 +51,7 @@ export default function Settings() {
   const { lang, t } = useLanguage()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const [appearance, setAppearance] = useState(getAppearance)
   const [eventNotice, setEventNotice] = useState(() => local.get('notice_event', true))
   const [consents, setConsents] = useState(deviceConsents)
   const haechiOn = useHaechiVisible()
@@ -116,6 +124,24 @@ export default function Settings() {
       <Header title={t('서비스 설정', 'Settings')} />
       <main className="pad bottomspace">
         <h1>{t('서비스 설정', 'Settings')}</h1>
+
+        <h2 id="appearance-title">{t('화면 모드', 'Appearance')}</h2>
+        <div className="sw-segments sw-segments--filled" role="group" aria-labelledby="appearance-title">
+          {APPEARANCES.map(([mode, ko, en]) => (
+            <button
+              key={mode}
+              type="button"
+              className={appearance === mode ? 'active' : undefined}
+              aria-pressed={appearance === mode}
+              onClick={() => {
+                saveAppearance(mode)
+                setAppearance(mode)
+              }}
+            >
+              {t(ko, en)}
+            </button>
+          ))}
+        </div>
 
         <h2>{t('알림 설정', 'Notifications')}</h2>
         <Toggle label={t('서울 행사 소식', 'Seoul event updates')} checked={eventNotice} onChange={changeEventNotice} />

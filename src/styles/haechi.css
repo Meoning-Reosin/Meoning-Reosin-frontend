@@ -462,3 +462,57 @@ html:has(.haechi-dialog[open]) {
   color: #77746e;
   opacity: 1;
 }
+
+[data-appearance='dark'] :is(.haechi-label, .haechi-form button:not(:disabled)) {
+  background: var(--dark-accent-fill);
+  border-color: var(--dark-accent-fill);
+  color: var(--dark-on-fill);
+}
+
+[data-appearance='dark'] .haechi-hide-target[data-drag] {
+  background: var(--dark-danger-fill);
+  border-color: var(--dark-danger-fill);
+  color: var(--dark-on-fill);
+}
+
+[data-appearance='dark'] .haechi-dialog::backdrop {
+  background: var(--dark-canvas);
+}
+
+[data-appearance='dark'] .haechi-dialog {
+  --chat-reply-fill: var(--dark-surface);
+  --chat-user-fill: var(--dark-accent-surface);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+[data-appearance='dark'] .haechi-header {
+  background: linear-gradient(#191e28b8, #191e2866 68%, transparent);
+}
+
+[data-appearance='dark'] :is(.haechi-header button, .haechi-identity img, .haechi-identity > div) {
+  background: rgb(43 52 68 / 72%);
+}
+
+[data-appearance='dark'] :is(.haechi-identity h2, .haechi-turn[data-mine] .haechi-bubble, .haechi-form input) {
+  color: var(--ink);
+}
+
+[data-appearance='dark'] .haechi-status:not([data-working]) {
+  color: var(--soft);
+}
+
+[data-appearance='dark'] :is(.haechi-prompts button, .haechi-form, .haechi-result) {
+  background: var(--dark-surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+[data-appearance='dark'] .haechi-form button:disabled {
+  background: var(--dark-raised);
+  color: var(--soft);
+}
+
+[data-appearance='dark'] .haechi-typing span {
+  background: var(--soft);
+}

@@ -289,3 +289,33 @@
   color: var(--auth-blue);
   font-weight: 720;
 }
+
+[data-appearance='dark'] #app:has(> #screen > .s25-auth-page) {
+  --auth-surface: var(--dark-surface);
+  --auth-line: var(--line);
+}
+
+[data-appearance='dark'] :is(.s25-auth-code, .s25-auth-progress [aria-current='step']) {
+  background: var(--dark-accent-surface);
+}
+
+[data-appearance='dark'] .s25-auth-social .social-btn.google {
+  background: var(--dark-raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+[data-appearance='dark'] #app :is(.s25-auth-page > .primary, .s25-auth-form .primary) {
+  background: var(--dark-accent-fill);
+  border-color: var(--dark-accent-fill);
+  color: var(--dark-on-fill);
+}
+
+[data-appearance='dark'] .s25-auth-error {
+  background: var(--dark-danger-surface);
+  color: var(--seal);
+}
+
+[data-appearance='dark'] :is(.s25-auth-field small.s25-auth-field-error, .s25-auth-hint) {
+  color: var(--seal);
+}
