@@ -13,6 +13,21 @@ import { applyAppearance } from './lib/appearance.js'
 
 applyAppearance()
 
+document.addEventListener('pointerdown', () => {
+  document.documentElement.setAttribute('data-pointer-focus', '')
+}, { capture: true, passive: true })
+
+document.addEventListener('keydown', (event) => {
+  const { key, target } = event
+  const isEditing = target instanceof HTMLElement
+    && (target.matches('input, textarea') || target.isContentEditable)
+
+  // 클릭한 입력칸에서 글을 입력할 때는 포커스 테두리를 다시 표시하지 않는다.
+  if ((isEditing && key !== 'Tab') || event.metaKey || event.ctrlKey || event.altKey) return
+
+  document.documentElement.removeAttribute('data-pointer-focus')
+}, true)
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>

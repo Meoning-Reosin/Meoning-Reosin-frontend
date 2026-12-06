@@ -3503,3 +3503,9 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   border-color: var(--line);
   color: var(--ink);
 }
+
+:root[data-pointer-focus] :focus,
+:root[data-pointer-focus] .itinerary-date-edit:focus-within,
+:root[data-pointer-focus] .places-grab:focus::before {
+  outline-style: none;
+}
