@@ -217,27 +217,13 @@ function Plan({ itineraryId, initiallyOpen }) {
         ) : detail.title}
       </h1>
       <div className="itinerary-meta small">
-        {ownerName && (
-          <div className="itinerary-date-field itinerary-meta-text">
-            <strong>{t('방장', 'Owner')}</strong>
-            {ownerName}
-          </div>
-        )}
-        <ItineraryDateField
-          label={t('시작일', 'Start date')}
-          value={startDate}
-          max={endDate}
-          disabled={busy}
-          onChange={isOwner ? changeStartDate : undefined}
-        />
-        <ItineraryDateField
-          label={t('종료일', 'End date')}
-          value={endDate}
-          min={startDate}
-          disabled={busy || !startDate}
-          onChange={isOwner ? changeEndDate : undefined}
-        />
-        <div className="itinerary-companions">
+        <div className="itinerary-meta-row">
+          {ownerName && (
+            <div className="itinerary-date-field itinerary-meta-text">
+              <strong>{t('방장', 'Owner')}</strong>
+              {ownerName}
+            </div>
+          )}
           {isOwner ? (
             <button
               type="button"
@@ -256,6 +242,22 @@ function Plan({ itineraryId, initiallyOpen }) {
               {participantLabel}
             </div>
           )}
+        </div>
+        <div className="itinerary-meta-row">
+          <ItineraryDateField
+            label={t('시작일', 'Start date')}
+            value={startDate}
+            max={endDate}
+            disabled={busy}
+            onChange={isOwner ? changeStartDate : undefined}
+          />
+          <ItineraryDateField
+            label={t('종료일', 'End date')}
+            value={endDate}
+            min={startDate}
+            disabled={busy || !startDate}
+            onChange={isOwner ? changeEndDate : undefined}
+          />
         </div>
       </div>
       {(isOwner || hasItems) && (
