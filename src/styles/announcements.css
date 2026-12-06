@@ -20,6 +20,7 @@
   min-height: 75px;
   padding-block: 14px;
   color: var(--soft);
+  text-decoration: none;
 }
 
 .announcement-row-text {

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 
 const haechiAndLogoContent = (
   <>
-    <p>워크크를 열면 화면 아래에서 반겨주는 해치와, 홈 화면 위쪽에 찍힌 인주색 로고를 만나실 수 있어요. 명소의 이야기를 함께 찾아가는 워크크에서 두 모습이 각각 어떤 역할을 하는지 소개합니다.</p>
+    <p>워크크를 열면 화면 아래에서 반겨주는 해치와, 홈 화면 위쪽에 찍힌 로고를 만나실 수 있어요. 명소의 이야기를 함께 찾아가는 워크크에서 두 모습이 각각 어떤 역할을 하는지 소개합니다.</p>
 
     <section>
       <h2>산책길에서 만나는 도승지 해치</h2>
@@ -32,14 +32,14 @@ const haechiAndLogoContent = (
     </section>
 
     <section>
-      <h2>도장을 찍은 듯한 인주색 로고</h2>
+      <h2>도장을 찍은 듯한 로고</h2>
       <p>로고 위쪽에는 끝이 살짝 올라간 <strong>한옥의 처마선</strong>을 담았어요. 그 아래에는 워크크의 이름을 줄인 <strong>‘ㅇㅋㅋ’</strong>를 새겼어요. 종이빛 배경 위의 짙은 인주색은 도장을 찍은 듯한 느낌을 줘요.</p>
       <p>홈 화면의 <strong>WALK CREATOR CREW</strong> 옆에서 작은 로고를 만나실 수 있어요. 아래 그림에서 지붕의 윤곽과 그 안에 들어간 글자를 찾아보세요.</p>
       <figure className="announcement-logo">
         <div className="announcement-brand-image">
           <img
             src="/assets/brand-logo.png"
-            alt="워크크 인주색 로고"
+            alt="워크크 로고"
             width="190"
             height="170"
             loading="lazy"
@@ -172,7 +172,7 @@ const planContent = (
 export const ANNOUNCEMENTS = [
   {
     id: 'suwon',
-    title: '[공지] 수원이 추가됐어요. 수원화성의 대표 명소를 만나보세요',
+    title: '[공지] 새로운 서비스 지역, 수원을 지금 바로 만나보세요',
     publishedAt: '2026-12-07T00:30:00+09:00',
     content: suwonContent,
   },
@@ -190,7 +190,7 @@ export const ANNOUNCEMENTS = [
   },
   {
     id: 'haechi-and-logo',
-    title: '[소개] 워크크의 산책 친구 해치와 인주색 로고를 소개합니다',
+    title: '[소개] 워크크의 산책 친구 해치와 로고를 소개합니다',
     publishedAt: '2026-12-06T00:00:00+09:00',
     content: haechiAndLogoContent,
   },
