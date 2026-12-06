@@ -4,6 +4,7 @@
  * 첫 진입: /opening(S01) → /language(S02) → /location(S06) → /privacy-consent(S06-A) → /(S07)
  * 이번 탭에서 첫 진입을 안 마쳤으면 홈(/)에 들어올 때 오프닝(또는 언어 선택)으로 보낸다.
  */
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppShell, { AppScreen } from './components/AppShell.jsx'
 import { entryDone, introPlayed } from './lib/entryFlow.js'
@@ -45,6 +46,8 @@ import Signup from './pages/Signup.jsx'
 import Suwon from './pages/Suwon.jsx'
 import Notifications from './pages/Notifications.jsx'
 
+const Announcements = lazy(() => import('./pages/Announcements.jsx'))
+
 /** 첫 진입을 마친 뒤에만 홈을 보여 준다. */
 function EntryGate({ children }) {
   if (entryDone()) return children
@@ -54,7 +57,6 @@ function EntryGate({ children }) {
 // 카테고리에서 접근할 수 있지만 아직 연결된 기능 화면이 없는 항목.
 const COMING_SOON = [
   ['/playlist', ['내 재생목록', 'My playlist']],
-  ['/announcements', ['공지사항', 'Announcements']],
   ['/support/inquiry', ['1:1 문의', '1:1 inquiry']],
   ['/support/email', ['이메일문의', 'Email support']],
 ]
@@ -99,6 +101,14 @@ export default function App() {
           <Route path="/invites/:token" element={<Invite />} />
           <Route path="/conversations" element={<Navigate to="/itineraries" replace />} />
           <Route path="/notifications" element={<Notifications />} />
+          <Route
+            path="/announcements/:noticeId?"
+            element={
+              <Suspense fallback={null}>
+                <Announcements />
+              </Suspense>
+            }
+          />
 
           {COMING_SOON.map(([path, title]) => (
             <Route key={path} path={path} element={<ComingSoon title={title} />} />
