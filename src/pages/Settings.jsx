@@ -7,7 +7,7 @@
  *   로그인했으면 계정(PATCH /users/me/consents, API 43)에도 같은 값을 저장한다.
  *   - 위치를 끄면 위치 동의 선택을 '거부'로 바꾸고 받아 둔 좌표를 버린다 → 다시 켤 때까지 위치를 묻지 않는다.
  *   - 카메라를 켜려면 사진 접근 동의 화면(S09-A)을 거친다. 끄면 학습 활용도 함께 끈다.
- * - 언어, 온보딩 다시 보기, 사진 동의 다시 설정, 내 계정 관리, 콘텐츠 출처
+ * - 온보딩 다시 보기, 내 계정 관리, 콘텐츠 출처
  * - 해치봇 표시: 화면 구석의 해치 버튼을 보일지 (이 기기에 저장)
  */
 import { useEffect, useState } from 'react'
@@ -48,13 +48,14 @@ function Toggle({ label, checked, onChange, disabled }) {
 }
 
 export default function Settings() {
-  const { lang, t } = useLanguage()
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const { user } = useAuth()
   const [appearance, setAppearance] = useState(getAppearance)
   const [eventNotice, setEventNotice] = useState(() => local.get('notice_event', true))
   const [consents, setConsents] = useState(deviceConsents)
   const haechiOn = useHaechiVisible()
+  const title = t('서비스 설정', 'Settings')
 
   // 로그인했으면 계정에 저장된 값이 기기와 다를 때 기기 값으로 맞춘다 (앱이 실제로 쓰는 값은 기기 값).
   useEffect(() => {
@@ -113,89 +114,71 @@ export default function Settings() {
     if (user) updateConsents(changes).catch((error) => notify(error.message))
   }
 
-  function resetPhotoConsent() {
-    withdrawPhotoAccess()
-    if (user) updateConsents({ camera: false, photo_training: false }).catch(() => {})
-    navigate('/capture')
-  }
-
   return (
     <>
-      <Header title={t('서비스 설정', 'Settings')} />
-      <main className="pad bottomspace">
-        <h1>{t('서비스 설정', 'Settings')}</h1>
+      <Header title={title} menu bell={false} />
+      <main className="pad bottomspace sw-settings-page" aria-label={title}>
+        <section aria-labelledby="appearance-title">
+          <h2 id="appearance-title">{t('화면 모드', 'Appearance')}</h2>
+          <div className="sw-segments sw-segments--filled" role="group" aria-labelledby="appearance-title">
+            {APPEARANCES.map(([mode, ko, en]) => (
+              <button
+                key={mode}
+                type="button"
+                className={appearance === mode ? 'active' : undefined}
+                aria-pressed={appearance === mode}
+                onClick={() => {
+                  saveAppearance(mode)
+                  setAppearance(mode)
+                }}
+              >
+                {t(ko, en)}
+              </button>
+            ))}
+          </div>
+        </section>
 
-        <h2 id="appearance-title">{t('화면 모드', 'Appearance')}</h2>
-        <div className="sw-segments sw-segments--filled" role="group" aria-labelledby="appearance-title">
-          {APPEARANCES.map(([mode, ko, en]) => (
-            <button
-              key={mode}
-              type="button"
-              className={appearance === mode ? 'active' : undefined}
-              aria-pressed={appearance === mode}
-              onClick={() => {
-                saveAppearance(mode)
-                setAppearance(mode)
-              }}
-            >
-              {t(ko, en)}
-            </button>
-          ))}
+        <section aria-labelledby="notification-settings-title">
+          <h2 id="notification-settings-title">{t('알림 설정', 'Notifications')}</h2>
+          <Toggle label={t('서울 행사 소식', 'Seoul event updates')} checked={eventNotice} onChange={changeEventNotice} />
+        </section>
+
+        <section aria-labelledby="haechi-settings-title">
+          <h2 id="haechi-settings-title">{t('해치봇', 'Haechi')}</h2>
+          <Toggle
+            label={t('해치봇 표시', 'Show Haechi')}
+            checked={haechiOn}
+            onChange={setHaechiVisible}
+          />
+        </section>
+
+        <section aria-labelledby="consent-settings-title">
+          <h2 id="consent-settings-title">{t('선택 동의', 'Optional consents')}</h2>
+          <Toggle label={t('위치 정보 이용', 'Use my location')} checked={consents.location} onChange={(v) => setConsent('location', v)} />
+          <Toggle
+            label={t('카메라·사진 접근', 'Camera and photo access')}
+            checked={consents.camera}
+            onChange={(v) => setConsent('camera', v)}
+          />
+          <Toggle
+            label={t('사진 학습 이용 동의', 'Consent to photo use for training')}
+            checked={consents.photo_training}
+            disabled={!consents.camera}
+            onChange={(v) => setConsent('photo_training', v)}
+          />
+        </section>
+
+        <div className="sw-settings-links">
+          <MenuRow
+            label={t('온보딩 다시 보기', 'Replay tutorial')}
+            onClick={() => {
+              replayCoach()
+              navigate('/')
+            }}
+          />
+          <MenuRow label={t('내 계정 관리', 'Manage my account')} onClick={() => navigate('/account')} />
+          <MenuRow label={t('콘텐츠 출처', 'Content credits')} onClick={() => navigate('/credits', { state: { appParent: '/settings' } })} />
         </div>
-
-        <h2>{t('알림 설정', 'Notifications')}</h2>
-        <Toggle label={t('서울 행사 소식', 'Seoul event updates')} checked={eventNotice} onChange={changeEventNotice} />
-        <p className="small">
-          {t(
-            '알림은 위쪽 종 모양에서 확인해요. 휴대폰 푸시 알림은 준비 중이에요.',
-            'Check notifications from the bell at the top. Phone push notifications are coming soon.',
-          )}
-        </p>
-
-        <h2>{t('해치봇', 'Haechi')}</h2>
-        <Toggle
-          label={t('해치봇 표시', 'Show Haechi')}
-          checked={haechiOn}
-          onChange={setHaechiVisible}
-        />
-
-        <h2>{t('선택 동의', 'Optional consents')}</h2>
-        <Toggle label={t('위치 정보 이용', 'Use my location')} checked={consents.location} onChange={(v) => setConsent('location', v)} />
-        <Toggle
-          label={t('카메라·사진 접근', 'Camera and photo access')}
-          checked={consents.camera}
-          onChange={(v) => setConsent('camera', v)}
-        />
-        <Toggle
-          label={t('사진을 인식 개선에 활용', 'Use my photos to improve recognition')}
-          checked={consents.photo_training}
-          disabled={!consents.camera}
-          onChange={(v) => setConsent('photo_training', v)}
-        />
-        <p className="small">
-          {user
-            ? t(
-                '이 기기와 계정에 함께 저장해요. 필수 동의(이용약관·개인정보)는 계정 탈퇴로 철회할 수 있어요.',
-                'Saved on this device and your account. Required consents can be withdrawn by deleting your account.',
-              )
-            : t('이 기기에 저장해요. 로그인하면 계정에도 저장돼요.', 'Saved on this device. Sign in to save them to your account too.')}
-        </p>
-
-        <MenuRow
-          label={t('언어 선택', 'Language')}
-          sub={lang === 'ko' ? '한국어' : 'English'}
-          onClick={() => navigate('/language', { state: { fromMenu: true, appParent: '/settings' } })}
-        />
-        <MenuRow
-          label={t('온보딩 다시 보기', 'Replay tutorial')}
-          onClick={() => {
-            replayCoach()
-            navigate('/')
-          }}
-        />
-        <MenuRow label={t('사진·학습 동의 다시 설정', 'Reset photo and training choices')} onClick={resetPhotoConsent} />
-        <MenuRow label={t('내 계정 관리', 'Manage my account')} onClick={() => navigate('/account')} />
-        <MenuRow label={t('콘텐츠 출처', 'Content credits')} onClick={() => navigate('/credits', { state: { appParent: '/settings' } })} />
       </main>
     </>
   )
