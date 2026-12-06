@@ -2066,13 +2066,13 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 }
 .sw-bell-badge {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  width: 8px;
-  height: 8px;
+  inset-block-start: -1px;
+  inset-inline-end: -1px;
+  width: 10px;
+  height: 10px;
   border: 1px solid var(--paper);
   border-radius: 50%;
-  background: #dc3348;
+  background: var(--seal);
   pointer-events: none;
 }
 #screen .pad.sw-notifications-page:has(> .sw-notice-read-all) {
