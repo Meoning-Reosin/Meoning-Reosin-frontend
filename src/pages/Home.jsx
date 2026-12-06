@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { listCourseFeed } from '../api/courseFeed.js'
-import { listPlaces } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import CardRail from '../components/CardRail.jsx'
-import CourseFeedMeta, { CourseFeedLink } from '../components/CourseFeedMeta.jsx'
+import { CourseFeedLink } from '../components/CourseFeedMeta.jsx'
 import EventMeta from '../components/EventMeta.jsx'
 import Footer from '../components/Footer.jsx'
 import Header, { BRAND_LOGO } from '../components/Header.jsx'
@@ -12,37 +11,39 @@ import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import OnboardingCoach from '../components/OnboardingCoach.jsx'
 import Photo from '../components/Photo.jsx'
+import PlaceActions from '../components/PlaceActions.jsx'
 import PublicCourseCopyButton from '../components/PublicCourseCopyButton.jsx'
 import { CULTURE_CALENDAR_URL } from '../data/events.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { coachPending, finishCoach } from '../lib/entryFlow.js'
+import { placeDirectoryUrl } from '../lib/placeCatalog.js'
+import useCourseBookmark from '../lib/useCourseBookmark.js'
 import useEvents from '../lib/useEvents.js'
+import usePlaceCatalog from '../lib/usePlaceCatalog.js'
 
 const CARD_COUNT = 5
 const RANKING_COUNT = 10
 const ALL_COURSES_PATH = '/courses?view=all'
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-const storyCopy = {
-  Hwangudan: {
-    headline: ['고종이 황제가 된 날', 'The day Gojong became emperor'],
-    lead: ['1897년, 고종이 황제 즉위를 하늘에 알린 곳이에요.', 'In 1897, Gojong announced his enthronement to the heavens here.'],
-  },
-  Gwanghwamun: {
-    headline: ['조선의 중심 거리와 마주하다', 'Looking out onto the heart of Joseon'],
-    lead: ['경복궁의 정문 너머로 조선의 육조거리가 펼쳐졌어요.', 'The main gate of Gyeongbokgung once looked out onto Joseon’s main street.'],
-  },
-  'Ujeongchongguk (Post Office)': {
-    headline: ['편지가 오가기 시작한 곳', 'Where the modern post began'],
-    lead: ['1884년, 근대 우편 업무가 시작되고 갑신정변이 일어났어요.', 'Korea’s modern postal service opened here in 1884, the year of the Gapsin Coup.'],
-  },
-  'Tapgol Park Palgakjeong': {
-    headline: ['이곳에서 만세가 시작됐어요', 'Where the cry for independence began'],
-    lead: ['1919년 3월 1일, 이곳에서 독립선언서를 낭독했어요.', 'The Declaration of Independence was read here on March 1, 1919.'],
-  },
-  'Daehan Uiwon': {
-    headline: ['시계탑에 남은 대한제국의 시간', 'The Korean Empire’s clock tower'],
-    lead: ['대한제국이 세운 근대식 국립병원의 시계탑이 남아 있어요.', 'The clock tower still stands at the site of the Korean Empire’s modern national hospital.'],
-  },
+const RECENT_POOL_SIZE = 15
+const SLIDE_INTERVAL_MS = 3000
+const ALL_POPULAR_PLACES_PATH = placeDirectoryUrl({ rank: 'saved' })
+
+function pickRecentPlaces(places) {
+  if (!places?.length) return []
+  // The list API currently omits creation dates. Use the highest IDs as a proxy.
+  const hasDates = places.every((place) => Number.isFinite(Date.parse(place.created_at)))
+  const pool = places.toSorted((a, b) =>
+    (hasDates ? Date.parse(b.created_at) - Date.parse(a.created_at) : 0) || b.place_id - a.place_id,
+  ).slice(0, RECENT_POOL_SIZE)
+  const count = Math.min(CARD_COUNT, pool.length)
+  for (let index = 0; index < count; index++) {
+    const next = index + Math.floor(Math.random() * (pool.length - index))
+    const place = pool[index]
+    pool[index] = pool[next]
+    pool[next] = place
+  }
+  return pool.slice(0, count)
 }
 
 function useList(load, deps) {
@@ -73,26 +74,20 @@ function StoryBanner({ places }) {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const timer = useRef(null)
-  const stories = places.map((place) => {
-    const name = t(place.name, place.name_en)
-    const copy = storyCopy[place.name_en]
-    return {
-      key: place.place_id,
-      name,
-      caption: copy ? [place.area, name].filter(Boolean).join(' · ') : place.area,
-      headline: copy ? t(...copy.headline) : name,
-      lead: copy ? t(...copy.lead) : null,
-      image: place.thumbnail_url,
-      to: '/places/' + place.place_id,
-    }
-  })
+  const stories = places.map((place) => ({
+    key: place.place_id,
+    name: t(place.name, place.name_en),
+    caption: place.area,
+    image: place.thumbnail_url,
+    to: '/places/' + place.place_id,
+  }))
   const active = Math.min(index, Math.max(0, stories.length - 1))
 
   useEffect(() => {
     if (paused || stories.length < 2) return
     timer.current = window.setInterval(() => {
       if (!document.hidden) moveStory(track.current, 1, stories.length)
-    }, 6500)
+    }, SLIDE_INTERVAL_MS)
     return () => window.clearInterval(timer.current)
   }, [active, paused, stories.length])
 
@@ -107,15 +102,14 @@ function StoryBanner({ places }) {
   }
 
   return (
-    <section className="s25-home-hero" aria-label={t('인기 여행지', 'Popular destinations')}>
+    <section className="s25-home-hero" aria-label={t('최근 추가 장소', 'Recently added places')}>
       <div className="s25-home-track" ref={track} onScroll={synchronize}>
         {stories.length ? stories.map((story, position) => (
           <article key={story.key} className="s25-home-story" aria-hidden={position !== active}>
             <Photo key={story.image ?? story.key} src={story.image} label={story.name} />
             <div className="s25-home-story-copy">
               <small>{story.caption}</small>
-              {position === 0 ? <h1>{story.headline}</h1> : <h2>{story.headline}</h2>}
-              {story.lead && <p>{story.lead}</p>}
+              {position === 0 ? <h1>{story.name}</h1> : <h2>{story.name}</h2>}
             </div>
           </article>
         )) : (
@@ -129,7 +123,7 @@ function StoryBanner({ places }) {
       </div>
       <div className="s25-home-hero-controls">
         <Link to={stories[active]?.to ?? '/places'}>
-          {stories.length ? t('이야기 읽기', 'Read the story') : t('역사 명소 둘러보기', 'Explore historic places')}
+          {stories.length ? t('장소 보기', 'View place') : t('역사 명소 둘러보기', 'Explore historic places')}
           <Icon name="arrow" />
         </Link>
         {stories.length > 1 && (
@@ -175,10 +169,33 @@ function ListStatus({ list, empty }) {
   return <p className="s25-home-list-status" role="status">{text}</p>
 }
 
+function PopularPlaceCard({ place, onBookmarkChange }) {
+  const { t } = useLanguage()
+  const name = t(place.name, place.name_en)
+
+  return (
+    <article className="sw-card s25-home-card s25-home-course-card s25-home-place-card">
+      <Link to={`/places/${place.place_id}`} className="s25-home-course-link">
+        <Photo src={place.thumbnail_url} label={name} />
+        <div className="s25-home-course-copy">
+          <h3>{name}</h3>
+          {place.area && <p>{place.area}</p>}
+        </div>
+      </Link>
+      <PlaceActions place={place} className="s25-home-place-actions places-card-actions" onBookmarkChange={onBookmarkChange} />
+    </article>
+  )
+}
+
 function CourseCard({ course, onAdd }) {
   const { t } = useLanguage()
   const { user } = useAuth()
+  const isPublic = course.type === 'public'
   const isMine = course.author.user_id != null && course.author.user_id === user?.id
+  const bookmark = useCourseBookmark(isPublic ? course : null, { next: '/' })
+  const courseType = isPublic ? t('공개 코스', 'Public walk') : t('공식 코스', 'Official walk')
+  const visitMinutes = course.total_visit_minutes
+  const added = course.itinerary_count
 
   return (
     <article className="sw-card s25-home-card s25-home-course-card">
@@ -186,12 +203,33 @@ function CourseCard({ course, onAdd }) {
         <Photo src={course.thumbnail_url} />
         <div className="s25-home-course-copy">
           <h3>{course.title}</h3>
-          {course.subtitle && <p>{course.subtitle}</p>}
-          <CourseFeedMeta course={course} />
+          <p>
+            {courseType}
+            {Number.isFinite(visitMinutes) && (
+              <> · {t(`관람시간 약 ${visitMinutes}분`, `About ${visitMinutes} min to visit`)}</>
+            )}
+          </p>
+          {Number.isSafeInteger(added) && added >= 0 && (
+            <p>{t(`${added}명이 담았어요`, `${added} ${added === 1 ? 'person' : 'people'} added this walk`)}</p>
+          )}
         </div>
       </CourseFeedLink>
-      {course.type === 'public' ? (
-        <PublicCourseCopyButton course={{ ...course, is_mine: isMine }} next="/" className="s25-home-card-action" iconOnly />
+      {isPublic ? (
+        <>
+          <button
+            type="button"
+            className="s25-home-card-action s25-home-course-heart"
+            aria-label={bookmark.saved
+              ? t(`${course.title} 찜 해제`, `Remove ${course.title} from saves`)
+              : t(`${course.title} 찜하기`, `Save ${course.title}`)}
+            aria-pressed={bookmark.saved}
+            disabled={bookmark.busy}
+            onClick={bookmark.toggle}
+          >
+            <Icon name="heart" />
+          </button>
+          <PublicCourseCopyButton course={{ ...course, is_mine: isMine }} next="/" className="s25-home-card-action" iconOnly />
+        </>
       ) : (
         <button
           type="button"
@@ -213,7 +251,7 @@ function SuwonBanner() {
     <Link to="/places/suwon" className="s25-home-feature">
       <Photo src="/assets/suwon-janganmun.jpg" />
       <div className="s25-home-feature-copy">
-        <small lang="en">NEW PLACE</small>
+        <small>{t('새로 추가된 지역', 'New region')}</small>
         <h2>{t('새로 만나는 수원', 'Discover Suwon')}</h2>
         <p>{t('수원화성에서 정조의 도시를 걸어보세요.', 'Walk through King Jeongjo’s city at Suwon Hwaseong.')}</p>
       </div>
@@ -229,7 +267,10 @@ export default function Home() {
   const [pickingCourse, setPickingCourse] = useState(null)
   const [showCoach, setShowCoach] = useState(coachPending)
   const { events } = useEvents()
-  const popularPlaces = useList(() => listPlaces({ sort: 'bookmarks', size: CARD_COUNT }), [lang, user?.id])
+  const catalog = usePlaceCatalog({ sort: 'bookmarks' })
+  const places = catalog.data?.items
+  const recentPlaces = useMemo(() => pickRecentPlaces(places), [places])
+  const popularPlaces = places?.slice(0, RANKING_COUNT) ?? []
   const courses = useList(() => listCourseFeed({ size: RANKING_COUNT }), [lang, user?.id])
 
   return (
@@ -252,7 +293,22 @@ export default function Home() {
         }
       />
       <main className="s25-home">
-        <StoryBanner places={popularPlaces.items} />
+        <StoryBanner places={recentPlaces} />
+
+        <section className="s25-home-section" aria-labelledby="home-places-title">
+          <SectionHead id="home-places-title" title={t('인기 여행 장소 TOP 10', 'Top 10 places')} to={ALL_POPULAR_PLACES_PATH} />
+          <ListStatus
+            list={{ items: popularPlaces, loading: !catalog.data && !catalog.error, error: catalog.error }}
+            empty={t('표시할 여행 장소가 없어요.', 'No places to show.')}
+          />
+          {popularPlaces.length > 0 && (
+            <CardRail onMore={() => navigate(ALL_POPULAR_PLACES_PATH)}>
+              {popularPlaces.map((place) => (
+                <PopularPlaceCard key={place.place_id} place={place} onBookmarkChange={catalog.refresh} />
+              ))}
+            </CardRail>
+          )}
+        </section>
 
         <section className="s25-home-section" aria-labelledby="home-courses-title">
           <SectionHead id="home-courses-title" title={t('인기 여행 코스 TOP 10', 'Top 10 walks')} to={ALL_COURSES_PATH} />

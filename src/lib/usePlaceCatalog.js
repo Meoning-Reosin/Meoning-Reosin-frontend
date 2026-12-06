@@ -5,7 +5,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx'
 
 const PAGE_SIZE = 100
 
-export default function usePlaceCatalog({ lat, lng } = {}) {
+export default function usePlaceCatalog({ lat, lng, sort = lat != null && lng != null ? 'distance' : 'name' } = {}) {
   const { lang } = useLanguage()
   const { user } = useAuth()
   const key = [lang, user?.id].join('|')
@@ -16,7 +16,6 @@ export default function usePlaceCatalog({ lat, lng } = {}) {
     let cancelled = false
 
     async function load() {
-      const sort = lat != null && lng != null ? 'distance' : 'name'
       const filters = { sort, lat, lng, size: PAGE_SIZE }
       const first = await listPlaces(filters)
       const items = [...first.items]
@@ -39,7 +38,7 @@ export default function usePlaceCatalog({ lat, lng } = {}) {
     return () => {
       cancelled = true
     }
-  }, [key, lat, lng, revision])
+  }, [key, lat, lng, sort, revision])
 
   function refresh() {
     setState((previous) => previous.error ? { ...previous, error: false } : previous)
