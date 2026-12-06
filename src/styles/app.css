@@ -26,6 +26,7 @@
   --type-section: clamp(1.1875rem, calc(.75rem + 2vw), 1.375rem);
   --type-item: 1rem;
   --type-list-title: 17px;
+  --type-header-title: 17px;
   --type-body: .9375rem;
   --type-label: .875rem;
   --type-caption: .8125rem;
@@ -795,6 +796,53 @@ button.itinerary-add-action {
 .sw-event-card p{margin:0}
 .profile-cover{background:#eee7db;padding:31px 20px 25px}
 .sw-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;border-bottom:1px solid var(--line);font-size:14px}
+
+.sw-settings-page {
+  --settings-divider-space: 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sw-settings-page > * + * {
+  margin-block-start: 6px;
+  padding-block-start: var(--settings-divider-space);
+  border-block-start: 1px solid color-mix(in srgb, var(--line) 75%, var(--paper));
+}
+
+.sw-settings-page > section:has(> .sw-segments) + section {
+  margin-block-start: var(--settings-divider-space);
+}
+
+.sw-settings-page > .sw-settings-links {
+  padding-block-start: 6px;
+}
+
+.sw-settings-page section > h2 {
+  margin: 0;
+  font-size: calc(var(--type-header-title) + 2px);
+  font-weight: 700;
+}
+
+.sw-settings-page h2 + :is(.sw-toggle, .sw-segments) {
+  margin-block-start: 4px;
+}
+
+.sw-settings-page h2 + .sw-segments {
+  margin: 12px 0 0;
+}
+
+.sw-settings-page :is(.sw-toggle, .listbutton, .sw-segments button),
+.sw-settings-page .sw-segments button.active {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.sw-settings-page :is(.sw-toggle, .listbutton) {
+  min-height: 40px;
+  padding-block: 6px;
+  border-bottom: 0;
+}
+
 .film-controls .film-sound{display:grid;place-items:center;padding:0;width:40px;height:40px;border-radius:50%}
 .film-controls .film-sound svg{width:19px;height:19px}
 .sw-bot-head{width:63px;height:63px;border-radius:50%;display:block;margin:4px 0}
@@ -909,7 +957,7 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 #screen .bar .header-title,
 #screen .places-header h1 {
   margin: 0;
-  font: var(--weight-title) 17px/1.3 var(--app-font-family);
+  font: var(--weight-title) var(--type-header-title)/1.3 var(--app-font-family);
   letter-spacing: -.018em;
   text-align: center;
   text-wrap: balance;
