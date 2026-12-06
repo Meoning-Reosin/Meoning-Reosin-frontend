@@ -1,16 +1,16 @@
 /**
  * S22-A 공개 코스 상세. 주소: /community/3
- *   큰 사진 → 제목 + '지도에서 보기' → 예상 시간 요약 → 작성자 · 찜 → 장소 순서 → 따라 걷기
+ *   큰 사진 → 제목 → 작성자 · 찜 → 총 관람시간과 동선 지도 → 장소 순서 → 따라 걷기
  * 데이터: GET /public-courses/{id} (API 54). 찜은 55·56, 따라 걷기는 58 (내 새 일정으로 복사 → 그 일정 화면).
  * 내가 공개한 코스면 '따라 걷기' 대신 '내 일정에서 고치기'를 보여 준다.
  */
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import CourseVisitSummary from '../components/CourseVisitSummary.jsx'
 import Header from '../components/Header.jsx'
 import Photo from '../components/Photo.jsx'
 import Icon from '../components/icons.jsx'
 import PublicCourseCopyButton from '../components/PublicCourseCopyButton.jsx'
 import RouteStops from '../components/RouteStops.jsx'
-import RouteSummary from '../components/RouteSummary.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import useCourseBookmark from '../lib/useCourseBookmark.js'
 import usePublicCourse from '../lib/usePublicCourse.js'
@@ -19,6 +19,7 @@ export default function PublicCourseDetail() {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const { courseId } = useParams()
+  const [search] = useSearchParams()
   const { course, route, error, loading } = usePublicCourse(courseId)
   const here = `/community/${courseId}`
   const bookmark = useCourseBookmark(course, { next: here })
@@ -44,13 +45,7 @@ export default function PublicCourseDetail() {
           <>
             <Photo src={course.thumbnail_url ?? course.places[0]?.thumbnail_url} label={course.title} className="wide" />
             <div className="pad">
-              <div className="sw-route-head">
-                <h1>{course.title}</h1>
-                <button className="route-show-map" type="button" onClick={() => navigate(`${here}/route`)}>
-                  {t('지도에서 보기', 'View on map')}
-                </button>
-              </div>
-              <RouteSummary detail={route} />
+              <h1>{course.title}</h1>
               <div className="sw-public-meta">
                 <p className="small">
                   {course.author.nickname}
@@ -64,6 +59,11 @@ export default function PublicCourseDetail() {
                   </button>
                 </div>
               </div>
+              <CourseVisitSummary
+                key={course.course_id}
+                route={route}
+                initiallyOpen={search.get('map') === 'open'}
+              />
               <div className="public-route">
                 <RouteStops items={route.items} />
               </div>

@@ -1270,11 +1270,11 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 #screen .tabs+section.pad{padding-top:13px}
 #screen .tabs+section.pad>h2{margin-bottom:7px}
 .sw-title h1{margin:0}
-.sw-public-meta{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 8px;margin:0 0 9px;}
+.sw-public-meta{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 8px;margin:0}
 .sw-public-meta>p{margin:0 auto 0 0;min-width:100px}
 .sw-public-votes{display:flex;align-items:center;gap:4px;margin-left:auto}
-#app .sw-public-votes .chip{border:0;min-height:36px;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
-.sw-public-votes button[aria-pressed=true]{color:var(--seal);background:#f0e7dc}
+#app .sw-public-votes .chip{border:0;background:transparent;min-height:26px;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+.sw-public-votes button[aria-pressed=true]{color:var(--seal)}
 .sw-public-votes svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.55}
 #screen .public-route{margin-top:8px}
 #screen .profile-cover{padding:26px 20px 21px}
@@ -1582,10 +1582,19 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 .public-card-actions .sw-like{color:var(--green)}
 .public-card-actions button[aria-pressed="true"]{font-weight:700;color:var(--seal)}
 
-.sw-route-head{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
-.sw-route-head h1{min-width:0;overflow-wrap:anywhere}
 .route-show-map{margin-top:1px;flex:none;min-height:38px;padding:4px 0 4px 6px;
  border:0;background:none;color:var(--green);font-size:12px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.course-visit-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 3px;
+}
+.course-visit-summary strong { color: #171717; font-weight: 700; }
+.course-visit-summary .route-show-map { margin: 0; min-height: 25px; padding: 0; font-size: inherit; }
+.center > .course-visit-summary { justify-content: center; }
+#screen .pad > h1 + .course-official-meta { margin-bottom: 0; }
+
 .sw-route-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0 4px;padding:10px 0;
  border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .sw-route-summary div{min-width:0;padding:0 6px;border-right:1px solid var(--line)}
@@ -1598,7 +1607,7 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 #walkRouteMap [hidden]{display:none!important}
 .route-map-pin{display:grid;place-items:center;border-radius:50%;background:var(--green);border:2px solid var(--paper);
  color:white;font-size:12px;font-weight:700;box-shadow:0 1px 3px #29251f55}
-.public-card-actions .sw-save,.sw-public-votes .chip{display:inline-flex;align-items:center;gap:4px}
+.public-card-actions .sw-save{display:inline-flex;align-items:center;gap:4px}
 .public-card-actions .sw-save svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.55}
 .public-card-actions .sw-save[aria-pressed=true] svg,.sw-public-votes [aria-pressed=true] svg{fill:currentColor}
 
