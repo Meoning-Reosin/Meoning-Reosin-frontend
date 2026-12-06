@@ -18,13 +18,13 @@
   --green: var(--app-accent);
   --gold: #91724e;
   --seal: #962d25;
-  --gutter: 22px;
-  --type-page: clamp(25px, 6.8vw, 30px);
-  --type-section: clamp(19px, 5.2vw, 22px);
-  --type-item: 16px;
-  --type-body: 15px;
-  --type-label: 14px;
-  --type-caption: 13px;
+  --gutter: clamp(16px, calc(20vw - 56px), 22px);
+  --type-page: clamp(1.5625rem, calc(1rem + 2.7vw), 1.875rem);
+  --type-section: clamp(1.1875rem, calc(.75rem + 2vw), 1.375rem);
+  --type-item: 1rem;
+  --type-body: .9375rem;
+  --type-label: .875rem;
+  --type-caption: .8125rem;
   --weight-body: 430;
   --weight-label: 550;
   --weight-title: 650;
@@ -796,7 +796,6 @@ button.itinerary-add-action {
 .sw-qna{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 15px}
 .sw-qna button{font-size:13px}
 .media-launch{display:none}
-@media(max-width:360px){:root{--gutter:16px}}
 .sw-community-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
 .sw-savers{max-width:75px;text-align:right}
 .sw-route-actions{display:grid;gap:2px;min-width:31px;text-align:center}.sw-route-actions button{padding:0 4px}
@@ -833,7 +832,7 @@ h1 { font-size: var(--type-page); }
 h2 { font-size: var(--type-section); }
 h3 { font-size: var(--type-item); }
 
-:lang(ko) :where(h1, h2, h3, p, .header-title, .listbutton, .haechi-dialog) {
+:lang(ko) :where(h1, h2, h3, p, .header-title, .listbutton, .haechi-dialog, .toast, .course-visit-summary) {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -1606,6 +1605,22 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 
 .route-show-map{margin-top:1px;flex:none;min-height:38px;padding:4px 0 4px 6px;
  border:0;background:none;color:var(--green);font-size:12px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.course-detail-page .sw-route .item > .text {
+  min-width: 0;
+}
+
+.course-detail-stop-count {
+  white-space: nowrap;
+}
+
+.course-detail-page .sw-route .item {
+  gap: calc(var(--gutter) - 7px);
+}
+
+.course-detail-page .sw-route .item > .photo {
+  width: clamp(clamp(54px, 19vw, 68px), calc(68px + (100vw - 360px) * 28 / 30), 96px);
+}
+
 .course-visit-summary {
   display: flex;
   flex-wrap: wrap;
@@ -3198,6 +3213,13 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   line-height: 1;
 }
 
+.toast {
+  width: max-content;
+  max-width: min(380px, calc(100% - 32px));
+  font-size: var(--type-caption);
+  overflow-wrap: anywhere;
+}
+
 .toast.toast-with-action {
   top: 50%;
   bottom: auto;
@@ -3205,8 +3227,6 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: max-content;
-  max-width: min(380px, calc(100% - 32px));
   padding: 12px 18px 2px;
   border-radius: 12px;
   background: rgb(233 237 245 / 86%);
