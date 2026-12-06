@@ -260,7 +260,7 @@ function DetailTabs({ tab, onTabChange }) {
   )
 }
 
-export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, previewReturnTo, onBookmarkChange }) {
+export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, previewReturnTo, onBookmarkChange, isBookmarked }) {
   const { t, lang } = useLanguage()
   const { user, requireLogin } = useAuth()
   const [picking, setPicking] = useState(false)
@@ -268,12 +268,13 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
   const returnTo = previewReturnTo ?? (tab === 'info' ? path : `${path}?tab=${tab}`)
   const fullDetail = !previewReturnTo
 
-  const detail = useLazy(() => getPlace(placeId), true, [placeId, lang, user?.id ?? 'guest'])
-  const bookmark = useBookmark(detail.data, { next: returnTo, onChange: onBookmarkChange })
+  const detail = useLazy(() => getPlace(placeId, { anonymous: !fullDetail }), true, [placeId, lang, fullDetail, fullDetail ? user?.id : null])
+  const place = detail.data
+  const bookmarkPlace = place && !fullDetail ? { ...place, is_bookmarked: isBookmarked } : place
+  const bookmark = useBookmark(bookmarkPlace, { next: returnTo, onChange: onBookmarkChange })
   const operating = useLazy(() => getOperatingInfo(placeId), fullDetail && tab === 'info', [placeId, lang])
   const crowd = useLazy(() => getCongestion(placeId), fullDetail && tab === 'route', [placeId, lang])
   const script = useLazy(() => getScript(placeId), fullDetail, [placeId, lang])
-  const place = detail.data
   const failed = t('정보를 불러오지 못했어요.', 'Could not load the information.')
   const loading = <p className="small" role="status">{t('불러오는 중…', 'Loading…')}</p>
 

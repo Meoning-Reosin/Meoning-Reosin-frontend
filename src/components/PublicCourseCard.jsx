@@ -11,11 +11,17 @@ import Icon from './icons.jsx'
 import Photo from './Photo.jsx'
 import PublicCourseCopyButton from './PublicCourseCopyButton.jsx'
 
-export default function PublicCourseCard({ course, rank, next, onUnsaved }) {
+export default function PublicCourseCard({ course, rank, next, onUnsaved, onBookmarkChange }) {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const [copying, setCopying] = useState(false)
-  const bookmark = useCourseBookmark(course, { next, onChange: (saved) => !saved && onUnsaved?.(course.course_id) })
+  const bookmark = useCourseBookmark(course, {
+    next,
+    onChange: (saved, id, count) => {
+      onBookmarkChange?.(saved, id, count)
+      if (!saved) onUnsaved?.(id)
+    },
+  })
   const copyButton = (
     <PublicCourseCopyButton
       course={course}

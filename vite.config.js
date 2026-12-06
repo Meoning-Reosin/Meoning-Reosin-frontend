@@ -1,9 +1,24 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { naverMapScriptUrl } from './src/lib/naverMapScriptUrl.js'
+
+function preloadNaverMaps() {
+  let url
+  return {
+    name: 'preload-naver-maps',
+    configResolved({ env }) {
+      url = naverMapScriptUrl(env.VITE_NAVER_MAP_KEY_ID)
+    },
+    transformIndexHtml() {
+      if (!url) return []
+      return [{ tag: 'link', attrs: { rel: 'preload', as: 'script', href: url }, injectTo: 'head-prepend' }]
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), preloadNaverMaps()],
   server: {
     // localhost 가 아니라 127.0.0.1 로 연다. 백엔드 Google 로그인 주소가 127.0.0.1 이라서
     // 로그인 쿠키도 127.0.0.1 에 붙는다. localhost 로 열면 브라우저가 다른 주소로 보고 쿠키를 안 보낸다.

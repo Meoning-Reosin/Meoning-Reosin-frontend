@@ -50,7 +50,7 @@ export default function Credits() {
       // 사진 출처는 장소 상세에만 있어서 상세 요청을 제한된 묶음으로 보낸다.
       for (let index = 0; index < items.length && !signal.aborted; index += CREDIT_BATCH_SIZE) {
         const batch = items.slice(index, index + CREDIT_BATCH_SIZE)
-        const details = await Promise.allSettled(batch.map((place) => getPlace(place.place_id, { signal })))
+        const details = await Promise.allSettled(batch.map((place) => getPlace(place.place_id, { signal, anonymous: true })))
         if (signal.aborted) return
 
         const credits = details

@@ -150,6 +150,7 @@ export default function Places() {
       <PlaceDetailContent
         key={selection.place_id}
         placeId={selection.place_id}
+        isBookmarked={selection.is_bookmarked}
         previewReturnTo={searchReturnTo}
         onBookmarkChange={updateBookmark}
       />

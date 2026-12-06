@@ -20,6 +20,7 @@ import { coachPending, finishCoach } from '../lib/entryFlow.js'
 import { placeDirectoryUrl } from '../lib/placeCatalog.js'
 import useCourseBookmark from '../lib/useCourseBookmark.js'
 import useEvents from '../lib/useEvents.js'
+import useListBookmarks from '../lib/useListBookmarks.js'
 
 const CARD_COUNT = 5
 const RANKING_COUNT = 10
@@ -29,10 +30,9 @@ const SLIDE_INTERVAL_MS = 3000
 const ALL_POPULAR_PLACES_PATH = placeDirectoryUrl({ rank: 'saved' })
 const LOADING_LIST = { items: [], error: null, loading: true }
 
-function useList(load, key, enabled) {
+function useList(load, key) {
   const [list, setList] = useState(null)
   useEffect(() => {
-    if (!enabled) return
     let cancelled = false
     load()
       .then((data) => !cancelled && setList({ key, items: data.items ?? [], error: null, loading: false }))
@@ -41,7 +41,7 @@ function useList(load, key, enabled) {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, enabled])
+  }, [key])
   return list?.key === key ? list : LOADING_LIST
 }
 
@@ -158,7 +158,7 @@ function ListStatus({ list, empty }) {
   return <p className="s25-home-list-status" role="status">{text}</p>
 }
 
-function PopularPlaceCard({ place }) {
+function PopularPlaceCard({ place, onBookmarkChange }) {
   const { t } = useLanguage()
   const name = t(place.name, place.name_en)
 
@@ -171,17 +171,17 @@ function PopularPlaceCard({ place }) {
           {place.area && <p>{place.area}</p>}
         </div>
       </Link>
-      <PlaceActions place={place} className="s25-home-place-actions places-card-actions" />
+      <PlaceActions place={place} className="s25-home-place-actions places-card-actions" onBookmarkChange={onBookmarkChange} />
     </article>
   )
 }
 
-function CourseCard({ course, onAdd }) {
+function CourseCard({ course, onAdd, onBookmarkChange }) {
   const { t } = useLanguage()
   const { user } = useAuth()
   const isPublic = course.type === 'public'
   const isMine = course.author.user_id != null && course.author.user_id === user?.id
-  const bookmark = useCourseBookmark(isPublic ? course : null, { next: '/' })
+  const bookmark = useCourseBookmark(isPublic ? course : null, { next: '/', onChange: onBookmarkChange })
   const courseType = isPublic ? t('공개 코스', 'Public walk') : t('공식 코스', 'Official walk')
   const visitMinutes = course.total_visit_minutes
   const added = course.itinerary_count
@@ -251,14 +251,15 @@ function SuwonBanner() {
 
 export default function Home() {
   const { lang, t } = useLanguage()
-  const { user, loading, requireLogin } = useAuth()
+  const { requireLogin } = useAuth()
   const navigate = useNavigate()
   const [pickingCourse, setPickingCourse] = useState(null)
   const [showCoach, setShowCoach] = useState(coachPending)
   const { events } = useEvents()
-  const key = `${lang}|${user?.id ?? ''}`
-  const popularPlaces = useList(() => listPlaces({ sort: 'bookmarks', size: RANKING_COUNT }), key, !loading)
-  const courses = useList(() => listCourseFeed({ size: RANKING_COUNT }), key, !loading)
+  const popularPlaces = useList(() => listPlaces({ sort: 'bookmarks', size: RANKING_COUNT }), lang)
+  const courses = useList(() => listCourseFeed({ size: RANKING_COUNT }), lang)
+  const placeBookmarks = useListBookmarks(popularPlaces.items, 'places')
+  const courseBookmarks = useListBookmarks(courses.items, 'courses')
 
   return (
     <>
@@ -290,8 +291,8 @@ export default function Home() {
           />
           {popularPlaces.items.length > 0 && (
             <CardRail onMore={() => navigate(ALL_POPULAR_PLACES_PATH)}>
-              {popularPlaces.items.map((place) => (
-                <PopularPlaceCard key={place.place_id} place={place} />
+              {placeBookmarks.items.map((place) => (
+                <PopularPlaceCard key={place.place_id} place={place} onBookmarkChange={placeBookmarks.updateBookmark} />
               ))}
             </CardRail>
           )}
@@ -302,10 +303,11 @@ export default function Home() {
           <ListStatus list={courses} empty={t('표시할 여행 코스가 없어요.', 'No walks to show.')} />
           {courses.items.length > 0 && (
             <CardRail onMore={() => navigate(ALL_COURSES_PATH)}>
-              {courses.items.map((course) => (
+              {courseBookmarks.items.map((course) => (
                 <CourseCard
                   key={`${course.type}:${course.course_id}`}
                   course={course}
+                  onBookmarkChange={courseBookmarks.updateBookmark}
                   onAdd={(selected) => requireLogin('/') && setPickingCourse(selected)}
                 />
               ))}

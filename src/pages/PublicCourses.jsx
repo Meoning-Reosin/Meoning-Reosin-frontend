@@ -8,29 +8,28 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
 import PublicCourseCard from '../components/PublicCourseCard.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import useListBookmarks from '../lib/useListBookmarks.js'
 
 export default function PublicCourses() {
   const { lang, t } = useLanguage()
   const navigate = useNavigate()
-  const { user, loading } = useAuth()
+  const { user } = useAuth()
   const [state, setState] = useState({ key: null, items: [], error: null })
-  // user?.id: 로그인·로그아웃하면 찜 여부를 다시 받는다.
-  const key = `${user?.id}|${lang}`
+  const { items, updateBookmark } = useListBookmarks(state.key === lang ? state.items : null, 'courses')
 
   useEffect(() => {
-    if (loading) return
     let cancelled = false
     listPublicCourses({ size: 100 })
-      .then((data) => !cancelled && setState({ key, items: data.items ?? [], error: null }))
-      .catch((error) => !cancelled && setState({ key, items: [], error }))
+      .then((data) => !cancelled && setState({ key: lang, items: data.items ?? [], error: null }))
+      .catch((error) => !cancelled && setState({ key: lang, items: [], error }))
     return () => {
       cancelled = true
     }
-  }, [loading, key])
+  }, [lang])
 
-  const ready = state.key === key
+  const ready = state.key === lang
   let body
-  if (loading || !ready) body = <p className="small">{t('불러오는 중…', 'Loading…')}</p>
+  if (!ready) body = <p className="small">{t('불러오는 중…', 'Loading…')}</p>
   else if (state.error) body = <p>{t('목록을 불러오지 못했어요.', 'Could not load the list.')}</p>
   else if (!state.items.length)
     body = (
@@ -44,12 +43,13 @@ export default function PublicCourses() {
   else
     body = (
       <div className="sw-community-grid">
-        {state.items.map((course, index) => (
+        {items.map((course, index) => (
           <PublicCourseCard
             key={course.course_id}
-            course={course}
+            course={{ ...course, is_mine: user != null && course.author.user_id === user.id }}
             rank={index + 1}
             next="/community"
+            onBookmarkChange={updateBookmark}
           />
         ))}
       </div>
