@@ -68,11 +68,11 @@ function arrangePins(places, bounds, size, shiftX, shiftY) {
   return pins
 }
 
-function drawStreetGrid(context, width, height) {
+function drawStreetGrid(context, width, height, colors) {
   context.save()
   context.translate(width * 0.48, height * 0.47)
   context.rotate(-0.24)
-  context.strokeStyle = '#fff'
+  context.strokeStyle = colors.getPropertyValue('--sketch-street')
   context.lineWidth = 5
 
   context.beginPath()
@@ -87,13 +87,13 @@ function drawStreetGrid(context, width, height) {
   context.stroke()
 
   context.lineWidth = 13
-  context.strokeStyle = '#f6df9f'
+  context.strokeStyle = colors.getPropertyValue('--sketch-road')
   context.beginPath()
   context.moveTo(-width, height * 0.23)
   context.bezierCurveTo(-width * 0.26, height * 0.05, width * 0.33, height * 0.33, width, height * 0.16)
   context.stroke()
 
-  context.strokeStyle = '#b7dce6'
+  context.strokeStyle = colors.getPropertyValue('--sketch-water')
   context.lineWidth = 8
   context.beginPath()
   context.moveTo(-width, -height * 0.2)
@@ -109,22 +109,23 @@ function paintSketch(canvas, region, offset, outside, labels) {
   const context = canvas.getContext('2d')
   if (!context || !width || !height) return
 
+  const colors = getComputedStyle(canvas)
   canvas.width = Math.round(width * scale)
   canvas.height = Math.round(height * scale)
   context.scale(scale, scale)
-  context.fillStyle = '#eef1e7'
+  context.fillStyle = colors.getPropertyValue('--sketch-land')
   context.fillRect(0, 0, width, height)
   if (outside) return
 
   context.translate(width * offset.x / 100, height * offset.y / 100)
-  context.fillStyle = '#d7e6cd'
+  context.fillStyle = colors.getPropertyValue('--sketch-park')
   context.beginPath()
   context.roundRect(width * 0.52, height * 0.08, width * 0.42, height * 0.23, 23)
   context.roundRect(width * 0.07, height * 0.32, width * 0.29, height * 0.21, 17)
   context.fill()
-  drawStreetGrid(context, width, height)
+  drawStreetGrid(context, width, height, colors)
 
-  context.fillStyle = '#6a756e'
+  context.fillStyle = colors.getPropertyValue('--sketch-label')
   context.font = '11px "Pretendard Variable", sans-serif'
   context.fillText(labels[0], width * 0.7, height * (region === 'all' ? 0.2 : 0.43))
   if (labels[1]) context.fillText(labels[1], width * (region === 'all' ? 0.72 : 0.29), height * 0.82)

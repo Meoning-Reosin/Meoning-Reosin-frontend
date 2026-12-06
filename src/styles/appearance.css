@@ -1,0 +1,196 @@
+/* 공통 화면 색상과 여러 화면에서 사용하는 구성 요소의 다크 모드 스타일 */
+:root[data-appearance='dark'] {
+  color-scheme: dark;
+  --paper: #191e28;
+  --ink: #f2f4f8;
+  --soft: #b7c0cf;
+  --line: #424c5e;
+  --app-accent: #adc1ff;
+  --gold: #dfbd91;
+  --seal: #ff9e95;
+  --dark-canvas: #11151d;
+  --dark-surface: #232a37;
+  --dark-raised: #2b3444;
+  --dark-accent-fill: #344f8a;
+  --dark-accent-surface: #2b3a59;
+  --dark-danger-fill: #8b342f;
+  --dark-danger-surface: #472d31;
+  --dark-on-fill: #f8faff;
+  background: var(--dark-canvas);
+}
+
+[data-appearance='dark'] body {
+  background: var(--dark-canvas);
+  color: var(--ink);
+}
+
+[data-appearance='dark'] #app {
+  background: var(--paper);
+}
+
+[data-appearance='dark'] :is(input, textarea)::placeholder {
+  color: var(--soft);
+}
+
+[data-appearance='dark'] :is(
+  .nav.sw-tabs,
+  .s25-home-course-card,
+  .storywalk-footer,
+  .account-details,
+  .itinerary-calendar,
+  .saved-section,
+  .places-sheet,
+  .walk-dialog,
+  .sw-policy-dialog,
+  .explore-filter-options
+) {
+  background: var(--dark-surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+[data-appearance='dark'] :is(
+  .sw-search,
+  .places-search-box,
+  .places-chips button,
+  .sw-share-dialog input,
+  .search,
+  .s25-home-chips button,
+  .sw-more-card button
+) {
+  background: var(--dark-raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+[data-appearance='dark'] .sw-segments.sw-segments--filled,
+[data-appearance='dark'] .places-detail-tabs {
+  background: var(--dark-surface);
+}
+
+[data-appearance='dark'] .sw-segments.sw-segments--filled .active,
+[data-appearance='dark'] .places-detail-tabs button[aria-selected='true'] {
+  background: var(--dark-accent-surface);
+  color: var(--app-accent);
+}
+
+[data-appearance='dark'] :is(.places-chips, .s25-home-chips) button[aria-pressed='true'],
+[data-appearance='dark'] :is(
+  .sw-tabs .cam-tab,
+  .sw-stop-number,
+  .route-map-pin,
+  .places-detail-actions button:first-child,
+  .coach-next[data-final='true'],
+  .itinerary-calendar-day time[aria-current='date']
+),
+[data-appearance='dark'] #screen .profile-page .profile-login,
+[data-appearance='dark'] #app :is(
+  .primary,
+  .chip.active
+) {
+  background: var(--dark-accent-fill);
+  border-color: var(--dark-accent-fill);
+  color: var(--dark-on-fill);
+}
+
+[data-appearance='dark'] .sw-tabs .cam-tab {
+  outline-color: var(--dark-surface);
+}
+
+[data-appearance='dark'] :is(.sw-account-dialog .account-delete, .sw-confirm-dialog .primary.danger) {
+  background: var(--dark-danger-fill);
+  border-color: var(--dark-danger-fill);
+  color: var(--dark-on-fill);
+}
+
+[data-appearance='dark'] :is(
+  .profile-avatar,
+  .profile-photo-actions button,
+  .public-course-copy,
+  .itinerary-companion-trigger,
+  .itinerary-leg,
+  .itinerary-number,
+  .itinerary-calendar-more[aria-expanded='true'],
+  .itinerary-calendar-day[data-selected='true'],
+  .itinerary-calendar-day button[aria-expanded='true'],
+  .route-stop-recommendation,
+  .sw-location-consent .geo-symbol,
+  .sw-search button.located,
+  .coach-next:not([data-final='true']),
+  .explore-filter-options button[aria-pressed='true']
+),
+[data-appearance='dark'] #screen .profile-page .profile-edit {
+  background: var(--dark-accent-surface);
+  color: var(--app-accent);
+}
+
+[data-appearance='dark'] :is(.auth-message, .itinerary-calendar-holiday-card) {
+  background: var(--dark-danger-surface);
+  color: var(--seal);
+}
+
+[data-appearance='dark'] .profile-edit-error {
+  color: var(--seal);
+}
+
+[data-appearance='dark'] :is(.course-visit-time, .places-search-box input, .sw-share-dialog input) {
+  color: var(--ink);
+}
+
+[data-appearance='dark'] :is(.itinerary-calendar-event .itinerary-number, .coach-visual[data-step='plan']) {
+  background: var(--dark-raised);
+  color: var(--ink);
+}
+
+[data-appearance='dark'] :is(.s25-home-section-head a, .places-rank-all, .itinerary-list-heading > button) {
+  color: var(--app-accent);
+}
+
+[data-appearance='dark'] :is(.places-card-photo .photo, .photo) {
+  background-color: var(--dark-raised);
+}
+
+[data-appearance='dark'] .photo-fallback {
+  background: var(--dark-raised) !important;
+  color: var(--soft) !important;
+}
+
+[data-appearance='dark'] :is(.places-topic-group > h3, .itinerary-list-heading > h2) {
+  color: var(--ink);
+}
+
+[data-appearance='dark'] :is(.eyebrow, .journal-arrow) {
+  color: var(--gold);
+}
+
+[data-appearance='dark'] :is(
+  .itinerary-calendar-weekdays > :first-child,
+  .itinerary-calendar-day:first-child,
+  .itinerary-calendar-day[data-holiday='true']
+) {
+  color: var(--seal);
+}
+
+[data-appearance='dark'] :is(.itinerary-calendar-weekdays > :last-child, .itinerary-calendar-day:nth-child(7)) {
+  color: var(--app-accent);
+}
+
+[data-appearance='dark'] :is(.sw-card-rail, .s25-home .sw-card-rail, .places-topics) .sw-side-arrow {
+  background: rgb(35 42 55 / 94%);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+[data-appearance='dark'] .coach-dialog::backdrop {
+  background: var(--dark-canvas);
+}
+
+[data-appearance='dark'] .toast {
+  background: var(--dark-raised);
+  color: var(--ink);
+}
+
+[data-appearance='dark'] .toast.toast-with-action {
+  background: rgb(43 58 89 / 92%);
+  color: var(--ink);
+}
