@@ -158,7 +158,7 @@ function ListStatus({ list, empty }) {
   return <p className="s25-home-list-status" role="status">{text}</p>
 }
 
-function PopularPlaceCard({ place, onBookmarkChange }) {
+function PopularPlaceCard({ place, rank, onBookmarkChange }) {
   const { t } = useLanguage()
   const name = t(place.name, place.name_en)
 
@@ -166,6 +166,7 @@ function PopularPlaceCard({ place, onBookmarkChange }) {
     <article className="sw-card s25-home-card s25-home-course-card s25-home-place-card">
       <Link to={`/places/${place.place_id}`} className="s25-home-course-link">
         <Photo src={place.thumbnail_url} label={name} />
+        <span className="sw-rank">{rank}</span>
         <div className="s25-home-course-copy">
           <h3>{name}</h3>
           {place.area && <p>{place.area}</p>}
@@ -176,7 +177,7 @@ function PopularPlaceCard({ place, onBookmarkChange }) {
   )
 }
 
-function CourseCard({ course, onAdd, onBookmarkChange }) {
+function CourseCard({ course, rank, onAdd, onBookmarkChange }) {
   const { t } = useLanguage()
   const { user } = useAuth()
   const isPublic = course.type === 'public'
@@ -190,6 +191,7 @@ function CourseCard({ course, onAdd, onBookmarkChange }) {
     <article className="sw-card s25-home-card s25-home-course-card">
       <CourseFeedLink course={course} className="s25-home-course-link">
         <Photo src={course.thumbnail_url} />
+        <span className="sw-rank">{rank}</span>
         <div className="s25-home-course-copy">
           <h3>{course.title}</h3>
           <p>
@@ -291,8 +293,13 @@ export default function Home() {
           />
           {popularPlaces.items.length > 0 && (
             <CardRail onMore={() => navigate(ALL_POPULAR_PLACES_PATH)}>
-              {placeBookmarks.items.map((place) => (
-                <PopularPlaceCard key={place.place_id} place={place} onBookmarkChange={placeBookmarks.updateBookmark} />
+              {placeBookmarks.items.map((place, index) => (
+                <PopularPlaceCard
+                  key={place.place_id}
+                  place={place}
+                  rank={index + 1}
+                  onBookmarkChange={placeBookmarks.updateBookmark}
+                />
               ))}
             </CardRail>
           )}
@@ -303,10 +310,11 @@ export default function Home() {
           <ListStatus list={courses} empty={t('표시할 여행 코스가 없어요.', 'No walks to show.')} />
           {courses.items.length > 0 && (
             <CardRail onMore={() => navigate(ALL_COURSES_PATH)}>
-              {courseBookmarks.items.map((course) => (
+              {courseBookmarks.items.map((course, index) => (
                 <CourseCard
                   key={`${course.type}:${course.course_id}`}
                   course={course}
+                  rank={index + 1}
                   onBookmarkChange={courseBookmarks.updateBookmark}
                   onAdd={(selected) => requireLogin('/') && setPickingCourse(selected)}
                 />

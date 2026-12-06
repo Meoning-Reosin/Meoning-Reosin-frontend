@@ -1986,6 +1986,13 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   color: var(--home-ink);
 }
 
+.s25-home-course-link .sw-rank {
+  z-index: 1;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  color: var(--ink);
+}
+
 .s25-home-course-card .photo {
   width: 100%;
   margin: 0;
