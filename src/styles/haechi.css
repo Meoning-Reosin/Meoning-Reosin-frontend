@@ -262,10 +262,6 @@ html:has(.haechi-dialog[open]) {
   overscroll-behavior: contain;
 }
 
-.haechi-log > :first-child {
-  margin-top: auto;
-}
-
 .haechi-turn {
   display: flex;
   flex-direction: column;
