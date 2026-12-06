@@ -35,7 +35,6 @@ import Explore, { LegacyPlacesDirectory } from './pages/Explore.jsx'
 import PrivacyConsent from './pages/PrivacyConsent.jsx'
 import Profile from './pages/Profile.jsx'
 import PublicCourseDetail from './pages/PublicCourseDetail.jsx'
-import PublicCourseRoute from './pages/PublicCourseRoute.jsx'
 import PublicCourses from './pages/PublicCourses.jsx'
 import RecognitionFailed from './pages/RecognitionFailed.jsx'
 import RelatedPlaces from './pages/RelatedPlaces.jsx'
@@ -84,7 +83,7 @@ export default function App() {
           <Route path="/courses/:courseId" element={<CourseDetail />} />
           <Route path="/community" element={<PublicCourses />} />
           <Route path="/community/:courseId" element={<PublicCourseDetail />} />
-          <Route path="/community/:courseId/route" element={<PublicCourseRoute />} />
+          <Route path="/community/:courseId/route" element={<Navigate to="..?map=open" relative="path" replace />} />
 
           {/* 계정과 저장 목록 */}
           <Route path="/account" element={<Account />} />

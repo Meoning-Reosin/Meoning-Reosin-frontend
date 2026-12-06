@@ -8,12 +8,12 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { getCourse } from '../api/places.js'
 import { useAuth } from '../auth/AuthContext.jsx'
+import CourseVisitSummary from '../components/CourseVisitSummary.jsx'
 import Header from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import ItineraryPicker from '../components/ItineraryPicker.jsx'
 import Photo from '../components/Photo.jsx'
 import RouteStops from '../components/RouteStops.jsx'
-import RouteSummary from '../components/RouteSummary.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { toCourseRoute } from '../lib/courseRoute.js'
 
@@ -55,9 +55,12 @@ export default function CourseDetail() {
             <div className="pad center">
               <div className="eyebrow">CURATED JOURNEY</div>
               <h1>{t(course.title, course.title_en)}</h1>
+              <p className="course-official-meta small">
+                {t('공식 코스', 'Official walk')} · {t(`${route.items.length}곳`, `${route.items.length} stops`)}
+              </p>
+              <CourseVisitSummary key={course.course_id} route={route} />
               <p>{course.subtitle}</p>
               <p>{course.description}</p>
-              <RouteSummary detail={route} />
               <button className="primary itinerary-add-action" onClick={() => requireLogin(`/courses/${courseId}`) && setPicking(true)}>
                 <Icon name="calendarPlus" />
                 {t('이 코스 일정에 담기', 'Add this course to a walk')}
