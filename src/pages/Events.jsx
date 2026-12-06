@@ -15,7 +15,7 @@ export default function Events() {
 
   return (
     <>
-      <Header title={title} />
+      <Header title={title} menu bell={false} />
       <main className="pad bottomspace sw-events-page" aria-label={title}>
         <div className="sw-event-list">
           {events.length ? (
