@@ -25,8 +25,10 @@ function NotificationBell() {
 
   return (
     <button type="button" className="icon sw-bell" onClick={openNotifications} aria-label={label}>
-      <Icon name="bell" />
-      {unreadCount > 0 && <span className="sw-bell-badge" aria-hidden="true" />}
+      <span className="sw-bell-icon">
+        <Icon name="bell" />
+        {unreadCount > 0 && <span className="sw-bell-badge" aria-hidden="true" />}
+      </span>
     </button>
   )
 }

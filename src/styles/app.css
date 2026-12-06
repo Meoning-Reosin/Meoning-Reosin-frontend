@@ -2060,13 +2060,17 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 .s25-home-events .sw-event-meta .event-field { color: #fff; font-size: 13px; line-height: 1.4; }
 
 /* 알림: 위쪽 종 + 알림 목록 */
-.bar .sw-bell{position:relative}
+.sw-bell-icon {
+  position: relative;
+  display: inline-flex;
+}
 .sw-bell-badge {
   position: absolute;
-  inset-block-start: 5px;
-  inset-inline-end: 5px;
-  width: 8px;
-  height: 8px;
+  inset-block-start: -1px;
+  inset-inline-end: -1px;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--paper);
   border-radius: 50%;
   background: var(--seal);
   pointer-events: none;
