@@ -2168,6 +2168,11 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   background-color: #eaece2;
 }
 
+/* The SDK positions the logo at the tile edge, below the visible map area. */
+.places-map-surface .naver-map-canvas a:has(> img[alt="NAVER"]) {
+  translate: 0 calc(-1 * var(--places-sheet-radius));
+}
+
 .places-sketch-stage,
 .places-sketch-scene,
 .places-sketch-scene canvas {
@@ -2231,7 +2236,7 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   position: absolute;
   z-index: 550;
   right: 12px;
-  bottom: 12px;
+  bottom: calc(12px + var(--places-sheet-radius));
   width: 42px;
   height: 42px;
   border: 1px solid var(--places-line);
@@ -2256,11 +2261,11 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 }
 
 .places-map-credit {
-  bottom: 12px;
+  bottom: calc(12px + var(--places-sheet-radius));
 }
 
 .places-map-area .location-status {
-  bottom: 36px;
+  bottom: calc(36px + var(--places-sheet-radius));
 }
 
 .places-sheet {
@@ -2269,13 +2274,15 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   grid-template-rows: auto minmax(0, 1fr);
   --sheet-closed: 26px;
   flex: 0 0 var(--sheet-drag-height, var(--sheet-stop-height));
+  /* Paint the map behind the rounded corners without changing any sheet stops. */
+  margin-top: calc(-1 * var(--places-sheet-radius));
   transition: flex-basis 240ms cubic-bezier(.2,.75,.25,1);
   min-height: var(--sheet-closed);
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--places-line);
   border-bottom: 0;
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--places-sheet-radius) var(--places-sheet-radius) 0 0;
   background: white;
   box-shadow: 0 -4px 14px #1b253518;
 }

@@ -130,7 +130,7 @@ function paintSketch(canvas, region, offset, outside, labels) {
   if (labels[1]) context.fillText(labels[1], width * (region === 'all' ? 0.72 : 0.29), height * 0.82)
 }
 
-function SketchMap({ places, coords, region, selectedId, focus, onSelect }) {
+function SketchMap({ places, coords, region, selectedId, focus, onSelect, bottomInset }) {
   const { t } = useLanguage()
   const bounds = BOUNDS[region]
   const canvas = useRef(null)
@@ -140,7 +140,8 @@ function SketchMap({ places, coords, region, selectedId, focus, onSelect }) {
   const focusPosition = focus ? plotPosition(focus, bounds) : null
   const myPosition = coords ? plotPosition(coords, bounds) : null
   const shiftX = focusPosition ? 50 - focusPosition.x : 0
-  const shiftY = focusPosition ? 50 - focusPosition.y : 0
+  const visibleCenterY = size?.height > bottomInset ? 50 * (1 - bottomInset / size.height) : 50
+  const shiftY = focusPosition ? visibleCenterY - focusPosition.y : 0
   const outside = Boolean(focus && !inBounds(focus, bounds))
 
   useEffect(() => {
@@ -228,7 +229,7 @@ function SketchMap({ places, coords, region, selectedId, focus, onSelect }) {
   )
 }
 
-export default function PlaceMap({ places, region, selectedId, locateRequest, coords, followLocation, onSelect }) {
+export default function PlaceMap({ places, region, selectedId, locateRequest, coords, followLocation, onSelect, bottomInset = 0 }) {
   const { t } = useLanguage()
   const pins = places.filter(({ lat, lng }) => Number.isFinite(lat) && Number.isFinite(lng))
   const selection = pins.find((place) => place.place_id === selectedId)
@@ -287,6 +288,7 @@ export default function PlaceMap({ places, region, selectedId, locateRequest, co
       viewKey={viewKey}
       markers={markers}
       zoomControl={false}
+      padding={{ bottom: bottomInset }}
       fallback={
         <>
           <SketchMap
@@ -297,6 +299,7 @@ export default function PlaceMap({ places, region, selectedId, locateRequest, co
             selectedId={selectedId}
             focus={focus}
             onSelect={onSelect}
+            bottomInset={bottomInset}
           />
           <a className="places-map-credit" href={externalMap} target="_blank" rel="noopener noreferrer">
             {t('네이버 지도 미연결 · 위치 약도', 'Illustrated map · Open in Naver Maps')}
