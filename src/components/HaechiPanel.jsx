@@ -113,8 +113,8 @@ export default function HaechiPanel({ chat, onClose }) {
 
   useLayoutEffect(() => {
     const output = log.current
-    output.scrollTop = output.scrollHeight
-  }, [greeting, messages, busy])
+    output.scrollTop = messages.length || busy ? output.scrollHeight : 0
+  }, [messages, busy])
 
   function dismiss(next) {
     if (!dialog.current.open) return
