@@ -18,7 +18,6 @@ import Events from './pages/Events.jsx'
 import Favorites from './pages/Favorites.jsx'
 import Home from './pages/Home.jsx'
 import Itineraries from './pages/Itineraries.jsx'
-import ItineraryDetail from './pages/ItineraryDetail.jsx'
 import Invite from './pages/Invite.jsx'
 import Journey from './pages/Journey.jsx'
 import Language from './pages/Language.jsx'
@@ -47,6 +46,7 @@ import Suwon from './pages/Suwon.jsx'
 import Notifications from './pages/Notifications.jsx'
 
 const Announcements = lazy(() => import('./pages/Announcements.jsx'))
+const ItineraryDetail = lazy(() => import('./pages/ItineraryDetail.jsx'))
 const SupportInquiry = lazy(() => import('./pages/SupportInquiry.jsx'))
 
 /** 첫 진입을 마친 뒤에만 홈을 보여 준다. */
@@ -93,8 +93,22 @@ export default function App() {
           <Route path="/favorites/walks" element={<Navigate to="/favorites?section=courses" replace />} />
 
           {/* 일정 상세와 동선, 초대, 알림 */}
-          <Route path="/itineraries/:itineraryId" element={<ItineraryDetail />} />
-          <Route path="/itineraries/:itineraryId/route" element={<ItineraryDetail initiallyOpen />} />
+          <Route
+            path="/itineraries/:itineraryId"
+            element={
+              <Suspense fallback={null}>
+                <ItineraryDetail />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/itineraries/:itineraryId/route"
+            element={
+              <Suspense fallback={null}>
+                <ItineraryDetail initiallyOpen />
+              </Suspense>
+            }
+          />
           <Route path="/itineraries/:itineraryId/journey" element={<Journey />} />
           <Route path="/itineraries/:itineraryId/chat" element={<Navigate to=".." relative="path" replace />} />
           <Route path="/invites/:token" element={<Invite />} />
