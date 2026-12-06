@@ -63,7 +63,7 @@ export function CourseList({ allCourses = false, sortControl }) {
           </div>
           <div className="journal-caption">
             <h3>{course.title}</h3>
-            <CourseFeedMeta course={course} showPlaces />
+            <CourseFeedMeta course={course} showPlaces showTravelMetrics={!allCourses} />
             <span className="journal-arrow">↗</span>
           </div>
         </CourseFeedLink>

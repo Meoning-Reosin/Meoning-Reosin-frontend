@@ -6,20 +6,29 @@ export function CourseFeedLink({ course, className, children, state }) {
   return <Link to={`${base}/${course.course_id}`} className={className} state={state}>{children}</Link>
 }
 
-export default function CourseFeedMeta({ course, showPlaces = false }) {
+export default function CourseFeedMeta({ course, showPlaces = false, showTravelMetrics = true }) {
   const { t } = useLanguage()
-  const { author, total_minutes, total_walk_minutes, total_distance_m } = course
+  const { author, total_minutes, total_walk_minutes, total_distance_m, total_visit_minutes } = course
   const badge = author.is_official ? t('공식', 'Official') : t('공개 코스', 'Public walk')
   const count = course.itinerary_count
+  const visitTime = Number.isFinite(total_visit_minutes) && total_visit_minutes >= 0
+    ? t(`관람시간 ${total_visit_minutes}분`, `Visit time ${total_visit_minutes} min`)
+    : ''
+  const duration = showTravelMetrics
+    ? t(
+      `총 ${total_minutes}분 · 도보 ${total_walk_minutes}분 · ${total_distance_m}m`,
+      `${total_minutes} min total · ${total_walk_minutes} min walk · ${total_distance_m}m`,
+    )
+    : visitTime
+  const added = Number.isSafeInteger(count) && count >= 0
+    ? t(`${count}명이 담았어요`, `${count} ${count === 1 ? 'person' : 'people'} added this walk`)
+    : ''
+  const metrics = [duration, added].filter(Boolean).join(' · ')
 
   return (
     <>
       <p className="course-feed-author">{badge} · {author.name}</p>
-      <p className="course-feed-metrics">
-        {t(`총 ${total_minutes}분 · 도보 ${total_walk_minutes}분`, `${total_minutes} min total · ${total_walk_minutes} min walk`)}
-        {' · '}{total_distance_m}m
-        {Number.isSafeInteger(count) && count >= 0 && ` · ${t(`${count}명이 담았어요`, `${count} people added this walk`)}`}
-      </p>
+      {metrics && <p className="course-feed-metrics">{metrics}</p>}
       {showPlaces && course.place_count > 0 && (
         <p className="course-feed-stops">
           {t(`${course.place_count}곳`, `${course.place_count} stops`)}
