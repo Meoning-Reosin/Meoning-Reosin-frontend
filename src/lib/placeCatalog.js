@@ -12,6 +12,8 @@ export const PLACE_RANKS = [
   { key: 'courses', title: ['코스 저장 수 많은', 'Most saved in walks'], count: 'saved_course_count' },
 ]
 
+export const PLACE_SORTS = [...PLACE_RANKS, { key: 'name', title: ['이름순', 'By name'] }]
+
 // 운영 장소 API의 category_id를 화면의 주제와 세부 그룹에 연결한다.
 export const PLACE_THEMES = [
   {
@@ -98,6 +100,5 @@ export function orderPlaces(places, sort, lang) {
 }
 
 export function placeDirectoryUrl(filters = {}) {
-  const query = new URLSearchParams(filters).toString()
-  return query ? '/places/popular?' + query : '/places/popular'
+  return '/explore?' + new URLSearchParams({ tab: 'places', ...filters }).toString()
 }

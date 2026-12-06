@@ -23,7 +23,7 @@ import usePlaceCatalog from '../lib/usePlaceCatalog.js'
 
 const CARD_COUNT = 5
 const RANKING_COUNT = 10
-const ALL_COURSES_PATH = '/courses?view=all'
+const ALL_COURSES_PATH = '/explore'
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const RECENT_POOL_SIZE = 15
 const SLIDE_INTERVAL_MS = 3000

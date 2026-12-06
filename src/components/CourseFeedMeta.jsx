@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
-export function CourseFeedLink({ course, className, children }) {
+export function CourseFeedLink({ course, className, children, state }) {
   const base = course.type === 'public' ? '/community' : '/courses'
-  return <Link to={`${base}/${course.course_id}`} className={className}>{children}</Link>
+  return <Link to={`${base}/${course.course_id}`} className={className} state={state}>{children}</Link>
 }
 
 export default function CourseFeedMeta({ course, showPlaces = false }) {
