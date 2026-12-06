@@ -353,7 +353,7 @@ html:has(.sw-category-panel[open]) {
 .sw-plan-item{display:block;width:100%;text-align:left;border-bottom:1px solid var(--line);padding:15px 0}
 .sw-plan-item .small,.sw-route .small{margin:1px 0}
 
-.itinerary-list-page .sw-segments {
+.sw-segments.sw-segments--filled {
   gap: 4px;
   margin-top: 0;
   padding: 4px;
@@ -362,14 +362,14 @@ html:has(.sw-category-panel[open]) {
   background: color-mix(in srgb, var(--app-accent) 7%, white);
 }
 
-.itinerary-list-page .sw-segments button {
+.sw-segments.sw-segments--filled button {
   min-height: 42px;
   padding: 6px;
   border: 0;
   border-radius: 8px;
 }
 
-.itinerary-list-page .sw-segments .active {
+.sw-segments.sw-segments--filled .active {
   background: white;
 }
 
@@ -2642,11 +2642,6 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 
 .places-directory-tabs {
   margin: 0 0 14px;
-}
-
-.places-directory-tabs button {
-  min-height: 44px;
-  font-size: 14px;
 }
 
 .places-directory .places-chips button {
