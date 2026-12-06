@@ -39,16 +39,21 @@ function CourseMap({ items }) {
   return <div className="sw-map-wrap"><RouteMap items={stops} walk={walk} /></div>
 }
 
+export function CourseVisitTime({ minutes }) {
+  const { t } = useLanguage()
+  if (minutes == null) return null
+  return <strong className="course-visit-time small">{t(`총 관람시간 ${minutes}분`, `Total visit time ${minutes} min`)}</strong>
+}
+
 export default function CourseVisitSummary({ route, initiallyOpen = false }) {
   const { t } = useLanguage()
   const [expanded, setExpanded] = useState(initiallyOpen)
   const mapId = useId()
-  const minutes = route.total_visit_minutes
 
   return (
     <>
       <div className="course-visit-summary small">
-        <strong>{t(`총 관람시간 ${minutes}분`, `Total visit time ${minutes} min`)}</strong>
+        <CourseVisitTime minutes={route.total_visit_minutes} />
         {route.items.length > 0 && (
           <button
             type="button"
