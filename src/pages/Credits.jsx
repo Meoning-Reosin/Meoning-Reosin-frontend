@@ -6,6 +6,7 @@ import policies from '../data/policies.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
 const CREDIT_BATCH_SIZE = 16
+const CREW_SOURCE_PLACE_IDS = new Set([18, 25, 29])
 
 const GUIDE_SOURCES = [
   ['서울문화포털 행사 일정', 'Seoul culture calendar', CULTURE_CALENDAR_URL],
@@ -54,7 +55,15 @@ export default function Credits() {
 
         const credits = details
           .filter((detail) => detail.status === 'fulfilled')
-          .flatMap(({ value: place }) => place.images.map((image) => ({ place, image })))
+          .flatMap(({ value: place }) => {
+            const images = place.images ?? []
+            const image = images.find(({ source }) => source?.trim())
+              ?? images.find(({ author, license }) => author?.trim() || license?.trim())
+              ?? images[0]
+            if (!image) return []
+            const source = image.source?.trim() || (CREW_SOURCE_PLACE_IDS.has(place.place_id) ? 'Walk Creator Crew' : '')
+            return [{ place, image, source }]
+          })
         entries = entries.concat(credits)
         error ||= details.some((detail) => detail.status === 'rejected')
         const loading = index + CREDIT_BATCH_SIZE < items.length
@@ -84,14 +93,14 @@ export default function Credits() {
           {current && !current.loading && !current.error && !current.entries.length && (
             <p>{t('아직 등록된 장소 사진이 없어요.', 'No place photos have been added yet.')}</p>
           )}
-          {current?.entries.map(({ place, image }) => (
-            <div key={`${place.place_id}-${image.image_id}`} className="item">
+          {current?.entries.map(({ place, image, source }) => (
+            <div key={place.place_id} className="item">
               <div className="text">
                 <a href={image.url} target="_blank" rel="noopener noreferrer">
                   {t(place.name, place.name_en)}
                 </a>
                 <div className="small">
-                  {[image.author, image.source].filter(Boolean).join(' · ')}
+                  {[image.author?.trim(), source].filter(Boolean).join(' · ')}
                   {image.license && (
                     <>
                       {' · '}
