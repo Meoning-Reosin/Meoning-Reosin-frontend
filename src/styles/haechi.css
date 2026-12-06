@@ -251,14 +251,6 @@ html:has(.haechi-dialog[open]) {
   background: currentColor;
 }
 
-.haechi-hide {
-  min-height: 38px;
-  padding: 0;
-  color: #5b5361;
-  font-family: inherit;
-  font-size: 11px;
-}
-
 .haechi-log {
   display: flex;
   flex-direction: column;
