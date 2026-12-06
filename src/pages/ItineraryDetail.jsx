@@ -19,7 +19,7 @@ import ItineraryMap from '../components/ItineraryMap.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import Photo from '../components/Photo.jsx'
 import RouteStops from '../components/RouteStops.jsx'
-import RouteSummary from '../components/RouteSummary.jsx'
+import { CourseVisitTime } from '../components/CourseVisitSummary.jsx'
 import ShareDialog from '../components/ShareDialog.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { itineraryEndDateKey, readLegacyEndDate } from '../lib/itineraryDates.js'
@@ -262,47 +262,44 @@ function Plan({ itineraryId, initiallyOpen }) {
       </div>
       {(isOwner || hasItems) && (
         <div className="itinerary-summary-actions">
-          {(isOwner || canSharePublicCourse) && (
-            <button
-              type="button"
-              className="itinerary-share-button"
-              aria-haspopup="dialog"
-              disabled={busy}
-              onClick={shareWalk}
-            >
-              {t('링크 공유', 'Share link')}
-            </button>
-          )}
-          {isOwner && (
-            <button
-              type="button"
-              className="itinerary-visibility-button"
-              aria-label={t('코스 공개', 'Public walk')}
-              aria-pressed={detail.is_public}
-              disabled={busy || (!hasItems && !detail.is_public)}
-              onClick={toggleVisibility}
-            >
-              {detail.is_public ? t('공개 중', 'Public') : t('비공개', 'Private')}
-            </button>
-          )}
-          {hasItems && (
-            <button
-              className="route-show-map"
-              type="button"
-              aria-expanded={mapOpen}
-              onClick={() => setMapOpen((open) => !open)}
-            >
-              {mapOpen ? t('지도 접기', 'Collapse map') : t('지도 펼치기', 'Expand map')}
-            </button>
-          )}
+          {hasItems && <CourseVisitTime minutes={detail.total_visit_minutes} />}
+          <div className="itinerary-action-buttons">
+            {(isOwner || canSharePublicCourse) && (
+              <button
+                type="button"
+                className="itinerary-share-button"
+                aria-haspopup="dialog"
+                disabled={busy}
+                onClick={shareWalk}
+              >
+                {t('링크 공유', 'Share link')}
+              </button>
+            )}
+            {isOwner && (
+              <button
+                type="button"
+                className="itinerary-visibility-button"
+                aria-label={t('코스 공개', 'Public walk')}
+                aria-pressed={detail.is_public}
+                disabled={busy || (!hasItems && !detail.is_public)}
+                onClick={toggleVisibility}
+              >
+                {detail.is_public ? t('공개 중', 'Public') : t('비공개', 'Private')}
+              </button>
+            )}
+            {hasItems && (
+              <button
+                className="route-show-map"
+                type="button"
+                aria-expanded={mapOpen}
+                onClick={() => setMapOpen((open) => !open)}
+              >
+                {mapOpen ? t('지도 접기', 'Collapse map') : t('지도 펼치기', 'Expand map')}
+              </button>
+            )}
+          </div>
         </div>
       )}
-      {hasItems && (
-        <div aria-live="polite">
-          <RouteSummary detail={detail} />
-        </div>
-      )}
-
       {thumbnail && <Photo key={thumbnail} src={thumbnail} label={t('일정 대표 사진', 'Walk cover photo')} className="wide" />}
       {isOwner && hasItems && (
         <label className="itinerary-cover-picker">

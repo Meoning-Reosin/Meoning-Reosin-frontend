@@ -2,7 +2,7 @@
  * 공개 코스 상세 받기 (S22-A 상세, 공개 코스 동선 지도).
  *
  *   const { course, route, error, loading } = usePublicCourse(courseId)
- *   route: 일정 화면 부품(RouteSummary, RouteStops, RouteMap)에 그대로 넣을 수 있게 바꾼 모양
+ *   route: 일정 화면 부품(CourseVisitSummary, RouteStops)에 그대로 넣을 수 있게 바꾼 모양
  *          {items: [{item_id, place, walk_minutes_from_previous, distance_m_from_previous}], total_*_minutes}
  * 로그인·로그아웃하면 찜 여부(is_bookmarked)를 다시 받는다.
  */
