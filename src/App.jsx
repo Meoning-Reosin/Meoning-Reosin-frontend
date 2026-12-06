@@ -93,8 +93,22 @@ export default function App() {
           <Route path="/favorites/walks" element={<Navigate to="/favorites?section=courses" replace />} />
 
           {/* 일정 상세와 동선, 초대, 알림 */}
-          <Route path="/itineraries/:itineraryId" element={<Suspense fallback={null}><ItineraryDetail /></Suspense>} />
-          <Route path="/itineraries/:itineraryId/route" element={<Suspense fallback={null}><ItineraryDetail initiallyOpen /></Suspense>} />
+          <Route
+            path="/itineraries/:itineraryId"
+            element={
+              <Suspense fallback={null}>
+                <ItineraryDetail />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/itineraries/:itineraryId/route"
+            element={
+              <Suspense fallback={null}>
+                <ItineraryDetail initiallyOpen />
+              </Suspense>
+            }
+          />
           <Route path="/itineraries/:itineraryId/journey" element={<Journey />} />
           <Route path="/itineraries/:itineraryId/chat" element={<Navigate to=".." relative="path" replace />} />
           <Route path="/invites/:token" element={<Invite />} />
