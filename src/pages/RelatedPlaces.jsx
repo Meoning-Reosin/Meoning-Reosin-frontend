@@ -103,7 +103,7 @@ export default function RelatedPlaces() {
                   <span>{t('1단계', 'Step 1')}</span>
                   {t('연관 해시태그', 'Related hashtags')}
                 </h2>
-                <div className="relation-filters" role="group" aria-labelledby="related-tag-step">
+                <RelationFilters labelId="related-tag-step">
                   <button type="button" aria-pressed={filter === null} onClick={() => setFilter(null)}>
                     {t('전체', 'All')}
                   </button>
@@ -117,14 +117,14 @@ export default function RelatedPlaces() {
                       #{c.name}
                     </button>
                   ))}
-                </div>
+                </RelationFilters>
               </section>
               <section className="related-filter-step" aria-labelledby="related-time-step">
                 <h2 id="related-time-step" className="related-step-heading">
                   <span>{t('2단계', 'Step 2')}</span>
                   {t('남은 여행 시간', 'Remaining time')}
                 </h2>
-                <div className="relation-filters" role="group" aria-labelledby="related-time-step">
+                <RelationFilters labelId="related-time-step">
                   <button type="button" aria-pressed={minutes === ''} onClick={() => setMinutes('')}>
                     {t('상관없음', 'Any')}
                   </button>
@@ -133,7 +133,7 @@ export default function RelatedPlaces() {
                       {t(`${m}분`, `${m} min`)}
                     </button>
                   ))}
-                </div>
+                </RelationFilters>
               </section>
             </div>
             {ready && data.items.map((item) => (
@@ -152,6 +152,49 @@ export default function RelatedPlaces() {
         )}
       </main>
     </>
+  )
+}
+
+function RelationFilters({ labelId, children }) {
+  const drag = useRef(null)
+
+  function startDrag(event) {
+    drag.current = null
+    const strip = event.currentTarget
+    if (event.pointerType !== 'mouse' || event.button !== 0 || strip.scrollWidth <= strip.clientWidth) return
+    drag.current = { id: event.pointerId, x: event.clientX, left: strip.scrollLeft, moved: false }
+  }
+
+  function moveDrag(event) {
+    const gesture = drag.current
+    if (!gesture || gesture.id !== event.pointerId || !(event.buttons & 1)) return
+    const distance = event.clientX - gesture.x
+    if (!gesture.moved && Math.abs(distance) < 5) return
+    const strip = event.currentTarget
+    if (!gesture.moved) strip.setPointerCapture(event.pointerId)
+    gesture.moved = true
+    strip.scrollLeft = gesture.left - distance
+    event.preventDefault()
+  }
+
+  function suppressDragClick(event) {
+    if (!drag.current?.moved || event.detail === 0) return
+    drag.current = null
+    event.stopPropagation()
+  }
+
+  return (
+    <div
+      className="relation-filters"
+      role="group"
+      aria-labelledby={labelId}
+      onPointerDown={startDrag}
+      onPointerMove={moveDrag}
+      onPointerCancel={() => { drag.current = null }}
+      onClickCapture={suppressDragClick}
+    >
+      {children}
+    </div>
   )
 }
 
