@@ -48,13 +48,13 @@ export default function Language() {
           {options.map(({ code, name, available }) => (
             <button
               key={code}
-              className={`listbutton language-option ${lang === code ? 'selected' : ''}`}
+              className="listbutton language-option"
               aria-pressed={lang === code}
               disabled={!available}
               onClick={() => setLang(code)}
             >
               <span lang={code}>{name}</span>
-              <span className={available ? undefined : 'small'}>
+              <span className={available ? undefined : 'small'} aria-hidden={available || undefined}>
                 {available ? (lang === code ? '●' : '○') : t('준비 중', 'Coming soon')}
               </span>
             </button>
