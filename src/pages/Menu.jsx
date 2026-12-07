@@ -38,7 +38,7 @@ const GROUPS = [
     icon: 'headset',
     items: [
       { title: ['공지사항', 'Announcements'], to: '/announcements' },
-      { title: ['1:1 문의', '1:1 inquiry'], to: '/support/inquiry' },
+      { title: ['1:1 문의', '1:1 inquiry'], to: '/support/inquiry', requiresLogin: true },
       { title: ['챗봇문의', 'Chat support'] },
     ],
   },
@@ -97,14 +97,16 @@ function CategoryList({ onOpenChat, onClose }) {
             <Icon name={icon} />
             {title}
           </h2>
-          {items.map((item) => (
-            <CategoryRow
-              key={item.title[0]}
-              label={t(...item.title)}
-              detail={item.to === '/language' ? t('한국어', 'English') : undefined}
-              onClick={() => selectItem(item)}
-            />
-          ))}
+          {items
+            .filter((item) => user || !item.requiresLogin)
+            .map((item) => (
+              <CategoryRow
+                key={item.title[0]}
+                label={t(...item.title)}
+                detail={item.to === '/language' ? t('한국어', 'English') : undefined}
+                onClick={() => selectItem(item)}
+              />
+            ))}
         </section>
       ))}
       {user && (
