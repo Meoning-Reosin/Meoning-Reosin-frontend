@@ -7,16 +7,20 @@ import '../styles/announcements.css'
 
 const LIST_PATH = '/announcements'
 
-function PublishedDate({ publishedAt }) {
-  const date = publishedAt.slice(0, 10)
-  return <time dateTime={publishedAt}>{date.replaceAll('-', '.')}</time>
+function PublishedDate({ publishedAt, lang }) {
+  const date = lang === 'en'
+    ? new Date(publishedAt).toLocaleDateString('en-US', {
+      timeZone: 'Asia/Seoul', year: 'numeric', month: 'short', day: 'numeric',
+    })
+    : publishedAt.slice(0, 10).replaceAll('-', '.')
+  return <time dateTime={publishedAt}>{date}</time>
 }
 
 export default function Announcements() {
   const { noticeId } = useParams()
   const { state } = useLocation()
   const navigate = useNavigate()
-  const { t } = useLanguage()
+  const { lang, t } = useLanguage()
   const pageTitle = t('공지사항', 'Announcements')
   const notice = ANNOUNCEMENTS.find(({ id }) => id === noticeId)
 
@@ -38,8 +42,8 @@ export default function Announcements() {
               <li key={id}>
                 <Link className="announcement-row" to={`${LIST_PATH}/${id}`} state={{ appParent: LIST_PATH }}>
                   <span className="announcement-row-text">
-                    <span className="announcement-row-title" lang="ko">{title}</span>
-                    <PublishedDate publishedAt={publishedAt} />
+                    <span className="announcement-row-title">{t(...title)}</span>
+                    <PublishedDate publishedAt={publishedAt} lang={lang} />
                   </span>
                   <Icon name="chevron" />
                 </Link>
@@ -49,14 +53,14 @@ export default function Announcements() {
         ) : (
           <div className="announcement-detail">
             {notice ? (
-              <article lang="ko">
+              <article>
                 <header className="announcement-heading">
-                  <h1>{notice.title}</h1>
-                  <PublishedDate publishedAt={notice.publishedAt} />
+                  <h1>{t(...notice.title)}</h1>
+                  <PublishedDate publishedAt={notice.publishedAt} lang={lang} />
                 </header>
                 <div className="announcement-copy">
-                  <p className="announcement-greeting">안녕하세요, Walk Creator Crew 팀 입니다.</p>
-                  {notice.content}
+                  <p className="announcement-greeting">{t('안녕하세요, Walk Creator Crew 팀 입니다.', 'Hello from the Walk Creator Crew team.')}</p>
+                  {notice.content(t)}
                 </div>
               </article>
             ) : (
