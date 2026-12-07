@@ -399,7 +399,8 @@ html:has(.sw-category-panel[open]) {
   font-weight: var(--weight-title);
 }
 
-.itinerary-list-heading > h2::before {
+.itinerary-list-heading > h2::before,
+.related-page > h1::before {
   flex: none;
   width: 3px;
   height: 14px;
@@ -3646,4 +3647,217 @@ button.sw-notice-status {
 :root[data-pointer-focus] .itinerary-date-edit:focus-within,
 :root[data-pointer-focus] .places-grab:focus::before {
   outline-style: none;
+}
+
+.related-page .origin-card :is(.eyebrow, .plain-tags) {
+  font-size: var(--type-caption);
+}
+
+.related-page > h1 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: calc(var(--type-list-title) + 1px);
+  font-weight: var(--weight-title);
+  line-height: 1.4;
+}
+
+.related-page .related-place-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.related-page .origin-card {
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-block: 14px 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--paper) 97%, var(--ink));
+}
+
+.related-page .related-place-preview > .photo {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.related-page .origin-card > .photo {
+  aspect-ratio: 1;
+}
+
+.related-page .related-place-preview :is(h2, h3) {
+  margin: 0;
+  font-size: var(--type-list-title);
+  line-height: 1.32;
+}
+
+.related-page .origin-card .eyebrow {
+  display: block;
+  margin: 0 0 2px;
+  color: var(--soft);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.related-page .related-area {
+  margin: 2px 0 0;
+  color: var(--soft);
+}
+
+.related-filters-panel {
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--app-accent) 10%, var(--paper));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--app-accent) 4%, var(--paper));
+}
+
+.related-filter-step + .related-filter-step {
+  margin-block-start: 6px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--line);
+}
+
+.related-step-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: var(--type-label);
+  font-weight: var(--weight-title);
+  line-height: 1.4;
+}
+
+.related-step-heading > span {
+  flex: none;
+  padding-inline-end: 7px;
+  border-inline-end: 1px solid var(--line);
+  color: var(--app-accent);
+  font-size: var(--type-caption);
+}
+
+.relation-filters {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-block-start: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.relation-filters button {
+  flex: none;
+  min-height: 34px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-label);
+}
+
+.relation-filters button[aria-pressed='true'] {
+  border-color: var(--app-accent);
+  background: var(--app-accent);
+  color: var(--paper);
+  font-weight: var(--weight-title);
+}
+
+.related-heading {
+  position: relative;
+  padding-inline-end: 35px;
+}
+
+.related-heading .place-quick-actions {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: -9px;
+}
+
+.related-page .related-card {
+  overflow: hidden;
+  margin-block: 16px 0;
+  padding-block-end: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--paper) 98%, var(--ink));
+}
+
+.related-page .related-card .related-place-preview > .photo {
+  aspect-ratio: 2 / 1;
+  border-radius: 0;
+}
+
+.related-place-info {
+  padding: 8px 14px 2px;
+}
+
+.related-page .related-place-info .related-area {
+  margin-block-start: 4px;
+  font-size: 12px;
+}
+
+.related-visit-meta {
+  margin-block-start: 8px;
+  font-size: var(--type-caption);
+  line-height: 1.45;
+}
+
+.related-page .related-place-preview .plain-tags {
+  gap: 3px 8px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.related-page .related-place-info .plain-tags {
+  margin-block-start: 5px;
+}
+
+.related-connection {
+  margin: 12px 14px 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--app-accent) 4%, var(--paper));
+  color: var(--ink);
+}
+
+.related-connection h3 {
+  margin: 0;
+  font-size: var(--type-label);
+  font-weight: 700;
+}
+
+.related-connection p {
+  margin: 4px 0 0;
+  white-space: pre-line;
+  font-size: var(--type-label);
+}
+
+.related-card-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 14px 0;
+}
+
+#app .related-card-links > :is(a, button) {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  margin: 0;
+  padding: 6px;
+  border-radius: 999px;
+  font-size: var(--type-label);
+  font-weight: var(--weight-title);
+  text-decoration: none;
+}
+
+#app .related-card-links > .itinerary-add-action {
+  display: inline-flex;
 }
