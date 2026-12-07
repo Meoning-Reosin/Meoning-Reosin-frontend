@@ -18,8 +18,8 @@ import { setUnreadCount } from '../lib/useUnreadCount.js'
 const PAGE_SIZE = 30
 
 function sentence(n, t) {
-  const who = n.actor.nickname
-  const walk = n.itinerary_title
+  const who = n.actor?.nickname || t('다른 참여자', 'Someone')
+  const walk = n.itinerary_title || t('제목 없는 일정', 'Untitled walk')
   switch (n.type) {
     case 'member_joined':
       return t(`${who}님이 '${walk}' 일정에 함께하기 시작했어요.`, `${who} joined '${walk}'.`)
@@ -32,7 +32,7 @@ function sentence(n, t) {
     case 'itinerary_deleted':
       return t(`${who}님이 '${walk}' 일정을 삭제했어요.`, `${who} deleted '${walk}'.`)
     default:
-      return walk
+      return t(`'${walk}' 일정에 새 알림`, `New notification for '${walk}'`)
   }
 }
 
@@ -63,7 +63,7 @@ function NotificationList({ data, error, pending, onOpen, onRead }) {
             <span className="sw-notice-title">{sentence(n, t)}</span>
             {n.type === 'message' && n.preview && (
               <span className="small sw-notice-preview">
-                {n.actor.nickname}: {n.preview}
+                {n.actor?.nickname && `${n.actor.nickname}: `}{n.preview}
               </span>
             )}
           </button>
@@ -143,8 +143,8 @@ export default function Notifications() {
   async function read(id) {
     try {
       await markOneRead(id)
-    } catch (error) {
-      notify(error.message)
+    } catch {
+      notify(t('알림을 읽음으로 표시하지 못했어요.', 'Could not mark the notification as read.'))
     }
   }
 
@@ -165,8 +165,8 @@ export default function Notifications() {
     try {
       const res = await readAllNotifications()
       markRead(null, res.unread_count)
-    } catch (error) {
-      notify(error.message)
+    } catch {
+      notify(t('알림을 모두 읽음으로 표시하지 못했어요.', 'Could not mark all notifications as read.'))
     } finally {
       setPending(false)
     }
@@ -176,7 +176,7 @@ export default function Notifications() {
     <>
       <Header title={title} bell={false} />
       <main className="pad bottomspace sw-notifications-page" aria-label={title}>
-        <LoginGate next="/notifications">
+        <LoginGate next="/notifications" message={t('로그인하면 알림을 확인할 수 있어요.', 'Sign in to view your notifications.')}>
           <button
             type="button"
             className="sw-notice-read-all"
