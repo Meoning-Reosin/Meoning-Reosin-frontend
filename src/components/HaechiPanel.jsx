@@ -1,3 +1,4 @@
+import { placeName } from '../lib/placeEnglish.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useMatch, useNavigate } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
@@ -12,7 +13,7 @@ function HaechiMessage({ message, onNavigate }) {
     <div className="haechi-turn" data-mine={message.mine || undefined}>
       <div className="haechi-bubble">{message.text}</div>
       {message.places?.map((place) => {
-        const name = t(place.name, place.name_en)
+        const name = placeName(place, t)
         return (
           <button
             key={place.place_id}

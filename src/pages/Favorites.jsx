@@ -1,3 +1,4 @@
+import { placeName, placeAddress } from '../lib/placeEnglish.js'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listBookmarks } from '../api/bookmarks.js'
@@ -15,9 +16,9 @@ const PAGE_SIZE = 100
 
 function SavedPlace({ place, returnTo, onRemoved }) {
   const { t } = useLanguage()
-  const name = t(place.name, place.name_en)
+  const name = placeName(place, t)
   const categories = place.categories ?? []
-  const address = place.address?.trim()
+  const address = placeAddress(place, t)
 
   return (
     <div className="item saved-place-row">

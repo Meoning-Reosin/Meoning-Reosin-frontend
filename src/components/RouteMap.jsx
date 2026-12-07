@@ -3,6 +3,7 @@
  *   <RouteMap items={detail.items} walk={walk} />
  * walk(useWalkRoute 결과)가 있으면 구간마다 실제 걷는 길(TMAP)을 그린다. 없으면 장소끼리 직선(점선)으로 순서만 보여 준다.
  */
+import { placeName } from '../lib/placeEnglish.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import NaverMap from './NaverMap.jsx'
 
@@ -21,7 +22,7 @@ export default function RouteMap({ items, walk = null }) {
       : []
 
   const markers = items.map((item, index) => {
-    const name = t(item.place.name, item.place.name_en)
+    const name = placeName(item.place, t)
     return {
       key: item.item_id,
       position: points[index],

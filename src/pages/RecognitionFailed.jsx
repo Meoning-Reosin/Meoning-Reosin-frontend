@@ -1,3 +1,4 @@
+import { placeName, placeArea } from '../lib/placeEnglish.js'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { listPlaces } from '../api/places.js'
@@ -13,7 +14,7 @@ import usePhotoPicker from '../lib/usePhotoPicker.js'
 
 function PlaceRow({ place, onClick }) {
   const { t } = useLanguage()
-  const name = t(place.name, place.name_en)
+  const name = placeName(place, t)
   const mapParams = new URLSearchParams({ focus: place.place_id })
   return (
     <div className="places-search-row">
@@ -21,7 +22,7 @@ function PlaceRow({ place, onClick }) {
         <Photo src={place.thumbnail_url} label={name} />
         <span>
           <strong>{name}</strong>
-          <small>{formatMeters(place.distance_m) || place.area || t('이 장소 보기', 'View this place')}</small>
+          <small>{formatMeters(place.distance_m) || placeArea(place, t) || t('이 장소 보기', 'View this place')}</small>
         </span>
       </Link>
       <Link

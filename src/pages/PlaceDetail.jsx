@@ -1,3 +1,4 @@
+import { placeName, placeAddress } from '../lib/placeEnglish.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { getCongestion, getOperatingInfo, getPlace, getScript } from '../api/places.js'
@@ -288,8 +289,8 @@ export function PlaceDetailContent({ placeId, tab = 'info', onTabChange, preview
   }
   if (!place) return <div className="pad">{loading}</div>
 
-  const name = t(place.name, place.name_en)
-  const address = place.address?.trim()
+  const name = placeName(place, t)
+  const address = placeAddress(place, t)
   const image = place.images[0]
   const Heading = fullDetail ? 'h1' : 'h2'
   const Container = fullDetail ? 'main' : 'article'

@@ -3,6 +3,7 @@
  *   <RouteStops items={detail.items} actions={(item, index) => <button>...</button>} />
  * edit는 순서 변경과 삭제를, actions는 화면별 버튼을 표시한다.
  */
+import { placeName } from '../lib/placeEnglish.js'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import Photo from './Photo.jsx'
@@ -33,7 +34,7 @@ export default function RouteStops({ items, actions, edit }) {
     <ol className="sw-route">
       {items.map((item, index) => {
         const place = item.place
-        const name = t(place.name, place.name_en)
+        const name = placeName(place, t)
         const next = items[index + 1]
         return (
           <li key={item.item_id}>

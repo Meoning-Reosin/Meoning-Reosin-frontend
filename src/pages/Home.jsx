@@ -1,3 +1,4 @@
+import { placeName, placeArea } from '../lib/placeEnglish.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { listCourseFeed } from '../api/courseFeed.js'
@@ -60,8 +61,8 @@ function StoryBanner({ places }) {
   const timer = useRef(null)
   const stories = places.map((place) => ({
     key: place.place_id,
-    name: t(place.name, place.name_en),
-    caption: place.area,
+    name: placeName(place, t),
+    caption: placeArea(place, t),
     image: place.thumbnail_url,
     to: '/places/' + place.place_id,
   }))
@@ -160,7 +161,7 @@ function ListStatus({ list, empty }) {
 
 function PopularPlaceCard({ place, rank, onBookmarkChange }) {
   const { t } = useLanguage()
-  const name = t(place.name, place.name_en)
+  const name = placeName(place, t)
 
   return (
     <article className="sw-card s25-home-card s25-home-course-card s25-home-place-card">
@@ -169,7 +170,7 @@ function PopularPlaceCard({ place, rank, onBookmarkChange }) {
         <span className="sw-rank">{rank}</span>
         <div className="s25-home-course-copy">
           <h3>{name}</h3>
-          {place.area && <p>{place.area}</p>}
+          {placeArea(place, t) && <p>{placeArea(place, t)}</p>}
         </div>
       </Link>
       <PlaceActions place={place} className="s25-home-place-actions places-card-actions" onBookmarkChange={onBookmarkChange} />

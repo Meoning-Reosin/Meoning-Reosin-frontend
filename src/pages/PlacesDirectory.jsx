@@ -1,3 +1,4 @@
+import { placeName, placeArea } from '../lib/placeEnglish.js'
 import { Link, useLocation } from 'react-router-dom'
 import PlaceActions from '../components/PlaceActions.jsx'
 import { PlaceCatalogStatus } from '../components/PlaceDiscovery.jsx'
@@ -8,7 +9,7 @@ import usePlaceCatalog from '../lib/usePlaceCatalog.js'
 
 function DirectoryRow({ place, returnTo, onBookmarkChange }) {
   const { t } = useLanguage()
-  const name = t(place.name, place.name_en || place.name)
+  const name = placeName(place, t)
   const categories = place.categories?.map(({ name }) => name).join(' · ')
 
   return (
@@ -17,7 +18,7 @@ function DirectoryRow({ place, returnTo, onBookmarkChange }) {
         <Photo src={place.thumbnail_url} label={name} loading="lazy" />
         <span>
           <strong>{name}</strong>
-          <small>{place.area}</small>
+          <small>{placeArea(place, t)}</small>
           {categories && <small>{categories}</small>}
         </span>
       </Link>

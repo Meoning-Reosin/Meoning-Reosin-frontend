@@ -1,3 +1,4 @@
+import { placeName } from '../lib/placeEnglish.js'
 import { useEffect, useState } from 'react'
 import { getPlace, listAllPlaces } from '../api/places.js'
 import Header from '../components/Header.jsx'
@@ -97,7 +98,7 @@ export default function Credits() {
             <div key={place.place_id} className="item">
               <div className="text">
                 <a href={image.url} target="_blank" rel="noopener noreferrer">
-                  {t(place.name, place.name_en)}
+                  {placeName(place, t)}
                 </a>
                 <div className="small">
                   {[image.author?.trim(), source].filter(Boolean).join(' · ')}
