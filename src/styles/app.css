@@ -1700,8 +1700,6 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
 .public-card-actions .sw-save svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.55}
 .public-card-actions .sw-save[aria-pressed=true] svg,.sw-public-votes [aria-pressed=true] svg{fill:currentColor}
 
-/* 장소 상세 '가는 길' (API 14) */
-.sw-directions{margin:22px 0 6px}
 .route-stop-recommendation {
   display: inline-block;
   margin-inline-start: .5em;
@@ -1714,13 +1712,13 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   vertical-align: middle;
 }
 
-.sw-directions-sum{margin:4px 0 0}
+/* 장소 상세 '가는 길' (API 14) */
+.place-detail-section.sw-directions{margin-block-start:12px}
+.place-detail-section.sw-directions > h2{margin-bottom:4px}
+.sw-directions-sum{margin:0}
+.sw-directions .sw-map-wrap{margin-block:6px 10px}
 .sw-directions-map{height:210px;isolation:isolate;background:#e9e5d9}
-.sw-directions-links{display:flex;gap:12px;align-items:center;margin-top:4px}
-#app .sw-directions-links .outline{flex:1;width:auto;text-align:center;text-decoration:none;border-radius:9px}
-.directions-map-apps{margin-top:12px}
-.directions-map-apps summary{cursor:pointer;color:var(--app-accent);font-weight:700}
-.directions-map-apps .sw-directions-links{flex-wrap:wrap;gap:8px}
+.sw-directions-link{text-decoration:none}
 
 /* S25 home. Shared components keep their existing styles on other routes. */
 .s25-home {
