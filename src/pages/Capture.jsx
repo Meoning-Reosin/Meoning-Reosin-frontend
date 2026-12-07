@@ -38,8 +38,8 @@ export default function Capture() {
         <h1>{t('카메라·사진 접근', 'Camera and photo access')}</h1>
         <p className="small">
           {t(
-            '사진은 장소를 찾는 데만 쓰고 저장하지 않아요.',
-            'Your photo is only used to find the place and is not stored.',
+            '장소를 찾을 때 촬영하거나 선택한 사진을 서버로 보내 처리해요. 사진 학습에 동의하지 않아도 장소를 찾을 수 있어요.',
+            'To find a place, we send the photo you take or select to the server for processing. You can use photo recognition without agreeing to photo training.',
           )}
         </p>
 
@@ -56,8 +56,8 @@ export default function Capture() {
           <input type="checkbox" checked={training} onChange={(event) => setTraining(event.target.checked)} />
           <span>
             {t(
-              '향후 사진이 장소 인식 모델 학습에 사용되는 것에 동의합니다. (선택)',
-              'I agree to future use of photos for landmark model training. (Optional)',
+              '장소를 찾기 위해 제출한 사진을 향후 장소 인식 모델 학습에 사용하는 데 동의합니다. (선택)',
+              'I agree to future use of the photos I submit for place recognition to train the recognition model. (Optional)',
             )}
           </span>
         </label>

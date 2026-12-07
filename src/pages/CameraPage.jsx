@@ -19,7 +19,7 @@ export default function CameraPage() {
   const [attempt, setAttempt] = useState(0)
   const [encoding, setEncoding] = useState(false)
   const busy = encoding || recognizing
-  const canUseDeviceCamera = status !== 'live' && window.matchMedia('(pointer: coarse)').matches
+  const canUseDeviceCamera = window.matchMedia('(pointer: coarse)').matches
 
   useEffect(() => {
     if (!canStream) return
@@ -30,7 +30,11 @@ export default function CameraPage() {
     async function start() {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+          },
           audio: false,
         })
         if (cancelled) {
@@ -57,6 +61,15 @@ export default function CameraPage() {
   function retryCamera() {
     setStatus('starting')
     setAttempt((value) => value + 1)
+  }
+
+  function shootWithDeviceCamera() {
+    const wasLive = status === 'live'
+    if (wasLive) {
+      videoRef.current.srcObject?.getTracks().forEach((track) => track.stop())
+      setStatus('starting')
+    }
+    pickWithCameraApp(wasLive ? retryCamera : undefined)
   }
 
   function shoot() {
@@ -115,7 +128,7 @@ export default function CameraPage() {
           />
           <div className="capture-camera-options">
             {canUseDeviceCamera && (
-              <button type="button" onClick={pickWithCameraApp} disabled={busy}>{t('기기 카메라', 'Device camera')}</button>
+              <button type="button" onClick={shootWithDeviceCamera} disabled={busy || status === 'starting'}>{t('기기 카메라', 'Device camera')}</button>
             )}
             {status === 'denied' && (
               <button type="button" onClick={retryCamera} disabled={busy}>{t('카메라 다시 연결', 'Reconnect camera')}</button>
@@ -123,10 +136,9 @@ export default function CameraPage() {
           </div>
         </div>
         <p className="small">
-          {t(
-            '갤러리는 기기의 사진 선택창을 엽니다. 선택한 파일만 읽습니다.',
-            'Gallery opens the system picker. Only the selected file is read.',
-          )}
+          {canUseDeviceCamera
+            ? t('기기 카메라로 다시 찍거나 갤러리에서 사진을 고를 수 있어요.', 'Retake the photo with your device camera or choose one from the gallery.')
+            : t('갤러리는 기기의 사진 선택창을 엽니다. 선택한 파일만 읽습니다.', 'Gallery opens the system picker. Only the selected file is read.')}
         </p>
       </div>
     </>

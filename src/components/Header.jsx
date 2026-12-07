@@ -20,7 +20,7 @@ function NotificationBell() {
     : t('알림', 'Notifications')
 
   function openNotifications() {
-    if (requireLogin('/notifications')) navigate('/notifications')
+    if (requireLogin('/notifications', 'notifications')) navigate('/notifications')
   }
 
   return (

@@ -11,17 +11,22 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { getInvite, joinInvite } from '../api/invites.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
+import InviteShareDialog from '../components/InviteShareDialog.jsx'
 import Photo from '../components/Photo.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { useOpenHomeSection } from '../lib/appNavigation.js'
+import { invitePath, rememberMemberInvite } from '../lib/memberInvite.js'
 import notify from '../lib/notify.js'
 
 export default function Invite() {
   const { lang, t } = useLanguage()
   const navigate = useNavigate()
+  const openHomeSection = useOpenHomeSection()
   const { token } = useParams()
   const { user, requireLogin } = useAuth()
   const [state, setState] = useState({ key: null, data: null, error: null })
   const [joining, setJoining] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const key = `${token}|${lang}|${user?.id}`
 
   useEffect(() => {
@@ -36,7 +41,18 @@ export default function Invite() {
 
   const ready = state.key === key
   const data = ready ? state.data : null
-  const here = `/invites/${token}`
+  const error = ready ? state.error : null
+  const invalid = error?.status === 404 || error?.status === 410
+  const here = invitePath(token)
+  const heading = data ? t('일정에 초대받았어요', 'You’re invited')
+    : invalid ? t('초대 링크를 열 수 없어요', 'This invite link is unavailable')
+    : error ? t('초대 정보를 불러오지 못했어요', 'Could not load the invitation')
+    : t('일정 초대', 'Walk invitation')
+
+  function viewWalk(itineraryId, replace = false) {
+    if (user && data?.my_role !== 'owner') rememberMemberInvite(user.id, itineraryId, token)
+    navigate(`/itineraries/${itineraryId}`, { replace })
+  }
 
   async function join() {
     if (!requireLogin(here)) return
@@ -44,7 +60,7 @@ export default function Invite() {
     try {
       const result = await joinInvite(token)
       notify(result.joined ? t('일정에 참여했어요.', 'You joined the walk.') : t('이미 함께하는 일정이에요.', 'You are already in this walk.'))
-      navigate(`/itineraries/${result.itinerary_id}`, { replace: true })
+      viewWalk(result.itinerary_id, true)
     } catch (error) {
       notify(error.message)
       setJoining(false)
@@ -55,13 +71,13 @@ export default function Invite() {
     <>
       <Header title={t('일정 초대', 'Walk invitation')} />
       <main className="pad bottomspace invite-page">
-        <h1>{t('일정에 초대받았어요', 'You’re invited')}</h1>
+        <h1>{heading}</h1>
         {!ready && <p aria-live="polite">{t('초대 정보를 불러오고 있어요.', 'Loading the invitation.')}</p>}
-        {ready && state.error && (
+        {error && (
           <p aria-live="polite">
-            {state.error.status === 404
-              ? t('이 초대 링크를 열 수 없어요. 보낸 사람에게 새 링크를 요청해 주세요.', 'This invite is unavailable. Ask for a new link.')
-              : t('초대 정보를 불러오지 못했어요.', 'Could not load the invitation.')}
+            {invalid
+              ? t('보낸 사람에게 새 링크를 요청해 주세요.', 'Ask the sender for a new link.')
+              : t('연결 상태를 확인하고 다시 시도해 주세요.', 'Check your connection and try again.')}
           </p>
         )}
         {data && (
@@ -90,9 +106,22 @@ export default function Invite() {
               )}
             </section>
             {data.my_role ? (
-              <button className="primary" onClick={() => navigate(`/itineraries/${data.itinerary_id}`)}>
-                {t('이미 함께하는 일정이에요 · 일정 보기', 'You’re in this walk — view it')}
-              </button>
+              <>
+                <button className="primary" onClick={() => viewWalk(data.itinerary_id)}>
+                  {t('이미 함께하는 일정이에요 · 일정 보기', 'You’re in this walk — view it')}
+                </button>
+                <button type="button" className="outline" aria-haspopup="dialog" onClick={() => setSharing(true)}>
+                  {t('초대 링크 공유', 'Share invite link')}
+                </button>
+                {sharing && (
+                  <InviteShareDialog
+                    title={data.title}
+                    url={new URL(here, window.location.href).href}
+                    expiresAt={data.expires_at}
+                    onClose={() => setSharing(false)}
+                  />
+                )}
+              </>
             ) : data.is_full ? (
               <p>{t(`함께할 수 있는 인원(${data.max_members}명)이 다 찼어요.`, `This walk is full (${data.max_members} people).`)}</p>
             ) : (
@@ -105,7 +134,7 @@ export default function Invite() {
             )}
           </>
         )}
-        <button className="outline" onClick={() => navigate('/')}>
+        <button className="outline" onClick={() => openHomeSection('/')}>
           {t('홈으로', 'Home')}
         </button>
       </main>

@@ -3,7 +3,14 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
-export default function LoginRequiredDialog({ onLogin, onClose }) {
+const LOGIN_NOTICES = {
+  notifications: ['알림을 확인하려면 로그인해 주세요.', 'Sign in to view your notifications.'],
+  bookmark: ['찜하려면 로그인해 주세요.', 'Sign in to save this to your favorites.'],
+  itinerary: ['일정에 담으려면 로그인해 주세요.', 'Sign in to add this to a walk.'],
+  default: ['이 기능을 이용하려면 로그인해 주세요.', 'Sign in to use this feature.'],
+}
+
+export default function LoginRequiredDialog({ onLogin, onClose, purpose }) {
   const { t } = useLanguage()
   const ref = useRef(null)
 
@@ -14,7 +21,7 @@ export default function LoginRequiredDialog({ onLogin, onClose }) {
   return createPortal(
     <dialog ref={ref} className="walk-dialog sw-login-dialog" aria-labelledby="loginRequiredTitle" onClose={onClose}>
       <h2 id="loginRequiredTitle">{t('로그인해 주세요', 'Please sign in')}</h2>
-      <p>{t('찜과 일정 저장 등은 로그인 후 이용할 수 있어요.', 'Sign in to save places, walks, and more.')}</p>
+      <p>{t(...(LOGIN_NOTICES[purpose] ?? LOGIN_NOTICES.default))}</p>
       <button type="button" className="primary" onClick={onLogin}>
         {t('로그인', 'Sign in')}
       </button>

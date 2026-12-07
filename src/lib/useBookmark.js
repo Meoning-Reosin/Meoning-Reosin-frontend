@@ -27,7 +27,7 @@ export default function useBookmark(place, { onChange, next } = {}) {
 
   async function toggle() {
     if (!place || busy || loading) return
-    if (!requireLogin(next ?? `/places/${place.place_id}`)) return
+    if (!requireLogin(next ?? `/places/${place.place_id}`, 'bookmark')) return
 
     const before = current
     const after = { key, saved: !before.saved, count: Math.max(0, before.count + (before.saved ? -1 : 1)) }

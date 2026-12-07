@@ -86,7 +86,7 @@ export default function Relation() {
             <button className="outline" onClick={() => navigate(`/places?focus=${data.to_place.place_id}`)}>
               {t('지도에서 보기', 'View on map')}
             </button>
-            <button className="outline itinerary-add-action" onClick={() => requireLogin(pathname + search) && setPicking(true)}>
+            <button className="outline itinerary-add-action" onClick={() => requireLogin(pathname + search, 'itinerary') && setPicking(true)}>
               <Icon name="calendarPlus" />
               {t('일정에 담기', 'Add to walk')}
             </button>

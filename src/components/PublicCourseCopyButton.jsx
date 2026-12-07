@@ -41,7 +41,7 @@ export default function PublicCourseCopyButton({
   }
 
   async function openWalk() {
-    if (busy || disabled || !requireLogin(next)) return
+    if (busy || disabled || !requireLogin(next, 'itinerary')) return
     if (course.is_mine) {
       navigate(`/itineraries/${course.course_id}`)
       return

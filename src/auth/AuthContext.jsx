@@ -3,7 +3,7 @@
  *
  *   const { user, loading, refreshUser, logout, requireLogin } = useAuth()
  *   user: 로그인했으면 백엔드 내 정보(GET /users/me), 아니면 null
- *   requireLogin(next): 로그인 안 했으면 '로그인해 주세요' 창(S17-P)을 띄우고 false.
+ *   requireLogin(next, purpose): 로그인 안 했으면 '로그인해 주세요' 창(S17-P)을 띄우고 false.
  *                       로그인했으면 true. next 는 로그인 후 돌아올 주소.
  *
  * 로그인은 쿠키로 한다(백엔드가 wcc_access / wcc_refresh 를 심음). 그래서 앱을 열 때 /users/me 로 확인만 하면 된다.
@@ -46,7 +46,7 @@ export function AuthProvider({ children }) {
   const { pathname, search, hash } = useLocation()
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [askNext, setAskNext] = useState(null) // 로그인 안내 창에 넘길 next. null 이면 창 닫힘
+  const [loginRequest, setLoginRequest] = useState(null)
 
   const refreshUser = useCallback(async () => {
     try {
@@ -85,9 +85,9 @@ export function AuthProvider({ children }) {
   }, [])
 
   const requireLogin = useCallback(
-    (next) => {
+    (next, purpose) => {
       if (user) return true
-      setAskNext(internalLoginDestination(next) || pathname + search + hash)
+      setLoginRequest({ next: internalLoginDestination(next) || pathname + search + hash, purpose })
       return false
     },
     [user, pathname, search, hash],
@@ -101,15 +101,16 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={value}>
       {children}
-      {askNext !== null && (
+      {loginRequest && (
         <LoginRequiredDialog
+          purpose={loginRequest.purpose}
           onLogin={() => {
-            const next = askNext
+            const { next } = loginRequest
             saveLoginNext(next)
-            setAskNext(null)
+            setLoginRequest(null)
             navigate('/login', { state: { next } })
           }}
-          onClose={() => setAskNext(null)}
+          onClose={() => setLoginRequest(null)}
         />
       )}
     </AuthContext.Provider>

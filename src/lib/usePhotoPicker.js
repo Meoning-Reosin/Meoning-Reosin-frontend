@@ -52,14 +52,22 @@ export default function usePhotoPicker(coords) {
     }
   }
 
-  function pickPhoto(camera) {
-    if (phase.current === 'idle') openPhotoPicker({ camera, onPick: acceptPhoto })
+  function pickPhoto(camera, onSettled) {
+    if (phase.current !== 'idle') return
+    function finish() {
+      if (phase.current !== 'closed') onSettled?.()
+    }
+    openPhotoPicker({
+      camera,
+      onPick: (file) => acceptPhoto(file).finally(finish),
+      onCancel: finish,
+    })
   }
 
   return {
     acceptPhoto,
     recognizing,
     pickFromGallery: () => pickPhoto(false),
-    pickWithCameraApp: () => pickPhoto(true),
+    pickWithCameraApp: (onSettled) => pickPhoto(true, onSettled),
   }
 }

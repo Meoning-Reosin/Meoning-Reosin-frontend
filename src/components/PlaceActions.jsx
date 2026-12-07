@@ -32,7 +32,7 @@ export default function PlaceActions({ place, onBookmarkChange, className = '' }
         type="button"
         className="icon"
         aria-label={t(`${name} 일정에 추가`, `Add ${name} to a walk`)}
-        onClick={() => requireLogin(returnTo) && setPicking(true)}
+        onClick={() => requireLogin(returnTo, 'itinerary') && setPicking(true)}
       >
         <Icon name="calendarPlus" />
       </button>
