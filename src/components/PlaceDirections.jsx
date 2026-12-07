@@ -3,6 +3,7 @@
  *   <PlaceDirections place={place} />
  * 위치를 모르면 '내 위치 확인' 버튼만 보여 준다. 길은 TMAP 기준이고, 못 받으면 직선거리 어림값(점선)이다.
  */
+import { placeName } from '../lib/placeEnglish.js'
 import { useEffect, useState } from 'react'
 import { getDirections } from '../api/directions.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
@@ -91,7 +92,7 @@ export default function PlaceDirections({ place }) {
                     html: '<div class="route-map-pin" style="width:24px;height:24px">●</div>',
                     size: [24, 24],
                     anchor: [12, 12],
-                    title: t(place.name, place.name_en),
+                    title: placeName(place, t),
                   },
                 ]}
               />

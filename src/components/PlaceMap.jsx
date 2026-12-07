@@ -1,3 +1,4 @@
+import { placeName } from '../lib/placeEnglish.js'
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import Icon from './icons.jsx'
@@ -208,12 +209,12 @@ function SketchMap({ places, coords, region, selectedId, focus, onSelect, bottom
               type="button"
               className={pinClass(place.is_bookmarked, active)}
               style={{ left: x, top: y }}
-              aria-label={t(place.name, place.name_en) + t(' 지도 핀', ' map pin')}
+              aria-label={placeName(place, t) + t(' 지도 핀', ' map pin')}
               aria-pressed={active}
               onClick={() => onSelect(place.place_id)}
             >
               <Icon name={place.is_bookmarked ? 'heart' : 'pin'} />
-              {place.is_bookmarked && <span className="places-map-pin-label">{t(place.name, place.name_en)}</span>}
+              {place.is_bookmarked && <span className="places-map-pin-label">{placeName(place, t)}</span>}
             </button>
           )
         })}
@@ -241,7 +242,7 @@ export default function PlaceMap({ places, region, selectedId, locateRequest, co
     const active = place.place_id === selectedId
     const saved = Boolean(place.is_bookmarked)
     const size = saved ? SAVED_PIN_SIZE : PIN_SIZE
-    const name = t(place.name, place.name_en)
+    const name = placeName(place, t)
     const label = saved ? '<span class="places-map-pin-label">' + escapeHtml(name) + '</span>' : ''
     const className = pinClass(saved, active)
 

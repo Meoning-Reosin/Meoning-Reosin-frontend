@@ -1,3 +1,5 @@
+import { placeName } from './placeEnglish.js'
+
 // 장소 API의 recent_bookmark_count 집계 기간이다.
 const RECENT_BOOKMARK_DAYS = 7
 
@@ -87,7 +89,7 @@ export function orderPlaces(places, sort, lang) {
   ))
   const countField = fallback ? 'bookmark_count' : rank?.count
   const collator = new Intl.Collator(lang)
-  const name = (place) => (lang === 'en' ? place.name_en || place.name : place.name) ?? ''
+  const name = (place) => placeName(place, (ko, en) => lang === 'en' ? en : ko) ?? ''
   const byName = (a, b) => collator.compare(name(a), name(b)) || a.place_id - b.place_id
 
   return {

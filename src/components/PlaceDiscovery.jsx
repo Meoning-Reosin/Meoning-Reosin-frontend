@@ -1,3 +1,4 @@
+import { placeName, placeArea } from '../lib/placeEnglish.js'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
@@ -40,7 +41,7 @@ export function PlaceCatalogStatus({ error, onRetry }) {
 
 function PlaceCard({ place, ranked = false, onBookmarkChange }) {
   const { t } = useLanguage()
-  const name = t(place.name, place.name_en)
+  const name = placeName(place, t)
   const detail = '/places/' + place.place_id
   const categories = (place.categories ?? []).slice(0, 2).map((category) => category.name)
 
@@ -51,7 +52,7 @@ function PlaceCard({ place, ranked = false, onBookmarkChange }) {
       </Link>
       <div className="places-card-caption">
         <Link to={detail}><h3>{name}</h3></Link>
-        <small>{place.area}</small>
+        <small>{placeArea(place, t)}</small>
         {!ranked && categories.length > 0 && <p>{categories.join(' · ')}</p>}
       </div>
       <PlaceActions place={place} className="places-card-actions" onBookmarkChange={onBookmarkChange} />

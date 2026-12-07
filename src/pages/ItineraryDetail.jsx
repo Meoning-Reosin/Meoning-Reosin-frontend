@@ -5,6 +5,7 @@
  * 백엔드: GET/PATCH /itineraries/{id}, PATCH/DELETE /itineraries/{id}/items/{itemId},
  *         POST /itineraries/{id}/invites, GET /itineraries/{id}/members
  */
+import { placeName } from '../lib/placeEnglish.js'
 import { useEffect, useState } from 'react'
 import { useHref, useNavigate, useParams } from 'react-router-dom'
 import { updateItinerary } from '../api/itineraries.js'
@@ -307,7 +308,7 @@ function Plan({ itineraryId, initiallyOpen }) {
           <select value={detail.thumbnail_place_id ?? ''} disabled={busy} onChange={(event) => changeThumbnail(event.target.value)}>
             <option value="">{t('첫 장소 사진', 'First stop photo')}</option>
             {detail.items.map(({ item_id, place }) => (
-              <option key={item_id} value={place.place_id}>{t(place.name, place.name_en)}</option>
+              <option key={item_id} value={place.place_id}>{placeName(place, t)}</option>
             ))}
           </select>
         </label>

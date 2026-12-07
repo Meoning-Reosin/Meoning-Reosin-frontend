@@ -5,6 +5,7 @@
  *   is_fallback 이면 설명을 만들지 못해 다음 장소 대본의 첫 문장을 보낸 것이다.
  *   S14에서 칩을 고른 채 들어오면 주소 뒤에 ?chip_axis=…&chip_tag=… 가 붙고, 그대로 API 19에 넘긴다.
  */
+import { placeName } from '../lib/placeEnglish.js'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getRelation } from '../api/recommendations.js'
@@ -41,7 +42,7 @@ export default function Relation() {
 
   const ready = state.key === key
   const data = ready ? state.data : null
-  const name = (p) => t(p.name, p.name_en)
+  const name = (p) => placeName(p, t)
 
   return (
     <>

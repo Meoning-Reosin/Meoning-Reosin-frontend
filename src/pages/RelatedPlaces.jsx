@@ -8,6 +8,7 @@
  * 카드에서 바로 ♥ 찜, 일정 담기 (11/27 프로토타입 피드백). 연관성 문구를 누르면 S15(/places/3/related/5).
  *   S15로 갈 때 고른 칩을 주소 뒤(?chip_axis=…&chip_tag=…)에 붙여, 그 칩 관점의 설명을 받게 한다.
  */
+import { placeName, placeArea } from '../lib/placeEnglish.js'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getRecommendations } from '../api/recommendations.js'
@@ -76,10 +77,10 @@ export default function RelatedPlaces() {
             <p>{t('같은 시대, 같은 건물, 같은 역사로 이어지는 장소를 만나보세요.', 'Explore places connected by history.')}</p>
 
             <div className="origin-card">
-              <Photo src={base.thumbnail_url} label={t(base.name, base.name_en)} />
+              <Photo src={base.thumbnail_url} label={placeName(base, t)} />
               <div>
                 <span className="eyebrow">{t('기준 장소', 'Starting place')}</span>
-                <h3>{t(base.name, base.name_en)}</h3>
+                <h3>{placeName(base, t)}</h3>
                 <div className="plain-tags">
                   {data.filters.map((c) => (
                     <span key={chipKey(c)}>#{c.name}</span>
@@ -147,14 +148,14 @@ function RecommendationCard({ item, baseId, next, relationSearch, onPick }) {
   const navigate = useNavigate()
   const { requireLogin } = useAuth()
   const bookmark = useBookmark(item, { next })
-  const name = t(item.name, item.name_en)
+  const name = placeName(item, t)
 
   return (
     <article className="rec">
       <Photo src={item.thumbnail_url} label={name} className="wide" />
       <div className="pad">
         <div className="row">
-          <div className="eyebrow">{item.area}</div>
+          <div className="eyebrow">{placeArea(item, t)}</div>
           <button
             className="icon"
             aria-label={bookmark.saved ? t('찜 해제', 'Remove from saves') : t('찜하기', 'Save place')}

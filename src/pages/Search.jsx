@@ -1,6 +1,7 @@
+import { placeName, placeAddress, placeArea } from '../lib/placeEnglish.js'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { listPlaces } from '../api/places.js'
+import { listAllPlaces } from '../api/places.js'
 import { useGoBack } from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
 import PlaceActions from '../components/PlaceActions.jsx'
@@ -20,7 +21,7 @@ const GROUPS = [
 
 function matchesTerms(place, terms) {
   const categories = (place.categories ?? []).map(({ name }) => name)
-  const description = [place.name, place.name_en, place.area, place.address, ...categories].join(' ').toLowerCase()
+  const description = [place.name, place.name_en, place.area, place.address, placeName(place, (_, en) => en), placeAddress(place, (_, en) => en), ...categories].join(' ').toLowerCase()
   return terms.every((term) => description.includes(term))
 }
 
@@ -47,7 +48,7 @@ function SearchHeader({ fromMap, returnTo }) {
 
 function SearchResult({ place, mapReturnTo, onClick, onBookmarkChange }) {
   const { t } = useLanguage()
-  const name = t(place.name, place.name_en)
+  const name = placeName(place, t)
   const mapParams = new URLSearchParams(mapReturnTo?.split('?')[1])
   mapParams.set('focus', String(place.place_id))
   const path = mapReturnTo ? '/places?' + mapParams.toString() : '/places/' + place.place_id
@@ -58,7 +59,7 @@ function SearchResult({ place, mapReturnTo, onClick, onBookmarkChange }) {
         <Photo src={place.thumbnail_url} label={name} />
         <span>
           <strong>{name}</strong>
-          <small>{place.area}</small>
+          <small>{placeArea(place, t)}</small>
         </span>
       </Link>
       <PlaceActions place={place} onBookmarkChange={onBookmarkChange} />
@@ -81,16 +82,16 @@ export default function Search() {
   const { items, updateBookmark } = useListBookmarks(loading ? null : state.items, 'places')
 
   useEffect(() => {
-    let cancelled = false
-    const filters = { sort: 'bookmarks', size: 100 }
+    const controller = new AbortController()
+    const filters = { sort: 'bookmarks' }
     if (group !== 'all') filters.group = group
 
-    listPlaces(filters)
-      .then((data) => !cancelled && setState({ key, items: data.items ?? [], error: false }))
-      .catch(() => !cancelled && setState({ key, items: [], error: true }))
+    listAllPlaces(filters, { signal: controller.signal })
+      .then((data) => !controller.signal.aborted && setState({ key, items: data.items ?? [], error: false }))
+      .catch(() => !controller.signal.aborted && setState({ key, items: [], error: true }))
 
     return () => {
-      cancelled = true
+      controller.abort()
     }
   }, [group, key])
 

@@ -1,3 +1,4 @@
+import { placeName } from '../lib/placeEnglish.js'
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import PlaceDiscovery, { PlaceCatalogStatus } from '../components/PlaceDiscovery.jsx'
@@ -201,7 +202,7 @@ export default function Places() {
             data-stop={sheetStop}
             style={{ '--sheet-stop-height': collapsed ? 'var(--sheet-closed)' : `${stopRatios[sheetStop] * 100}%` }}
             data-selection={Boolean(selection)}
-            aria-label={selection ? t(selection.name, selection.name_en) : t('지도 관광지 목록', 'Places on the map')}
+            aria-label={selection ? placeName(selection, t) : t('지도 관광지 목록', 'Places on the map')}
           >
             <div className="places-sheet-toolbar">
               <button

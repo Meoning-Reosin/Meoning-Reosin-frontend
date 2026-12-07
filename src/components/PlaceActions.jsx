@@ -1,3 +1,4 @@
+import { placeName } from '../lib/placeEnglish.js'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -13,7 +14,7 @@ export default function PlaceActions({ place, onBookmarkChange, className = '' }
   const returnTo = pathname + search
   const [picking, setPicking] = useState(false)
   const bookmark = useBookmark(place, { next: returnTo, onChange: onBookmarkChange })
-  const name = t(place.name, place.name_en)
+  const name = placeName(place, t)
 
   return (
     <div className={`place-quick-actions ${className}`.trim()}>

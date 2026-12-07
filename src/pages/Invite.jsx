@@ -5,6 +5,7 @@
  * - 참여는 로그인 필요: 로그인 안 했으면 로그인 안내 창, 로그인 뒤 이 주소로 돌아온다.
  * - 이미 함께하는 중이면 바로 '일정 보기'.
  */
+import { placeName } from '../lib/placeEnglish.js'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getInvite, joinInvite } from '../api/invites.js'
@@ -76,9 +77,9 @@ export default function Invite() {
                     <li key={p.place_id}>
                       <span className="sw-stop-number">{p.order}</span>
                       <div className="item">
-                        <Photo src={p.thumbnail_url} label={t(p.name, p.name_en)} />
+                        <Photo src={p.thumbnail_url} label={placeName(p, t)} />
                         <div className="text">
-                          <h3>{t(p.name, p.name_en)}</h3>
+                          <h3>{placeName(p, t)}</h3>
                         </div>
                       </div>
                     </li>
