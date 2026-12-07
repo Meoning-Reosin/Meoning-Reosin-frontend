@@ -3655,11 +3655,16 @@ button.sw-notice-status {
 
 .related-page > h1 {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 7px;
   font-size: calc(var(--type-list-title) + 1px);
   font-weight: var(--weight-title);
   line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.related-page > h1::before {
+  margin-block-start: calc((1lh - 14px) / 2);
 }
 
 .related-page .related-place-preview {
@@ -3747,7 +3752,19 @@ button.sw-notice-status {
   margin-block-start: 6px;
   min-width: 0;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
   white-space: nowrap;
+}
+
+.relation-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.relation-filters:active {
+  cursor: grabbing;
 }
 
 .relation-filters button {
