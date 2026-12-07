@@ -987,6 +987,16 @@ input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="pa
 .sw-language {
   min-height: calc(100dvh - var(--app-header-height) - env(safe-area-inset-top, 0px));
 }
+
+.sw-language h1 {
+  font-size: clamp(1.5rem, 7vw, 1.75rem);
+}
+
+.sw-language .language-option[aria-pressed='true'] {
+  background: #e5f2ff;
+  color: #172b5c;
+  font-weight: var(--weight-title);
+}
 .sw-home .sw-section:last-child .sw-title{padding-right:0}
 .sw-section>.sw-title{align-items:center;min-height:36px}
 .sw-section>.sw-title .section-action{font-size:13px;line-height:1.25;color:var(--green);padding:0;min-width:56px;min-height:38px;text-align:right}
