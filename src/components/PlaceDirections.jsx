@@ -1,17 +1,19 @@
 /**
- * 장소 상세 '가는 길' (API 14). 내 위치 → 이 장소 걷는 길을 작은 네이버 지도에 그리고 거리·시간, 지도 앱 링크를 보여 준다.
+ * 장소 상세 '가는 길' (API 14). 내 위치 → 이 장소의 도보 경로와 네이버 지도 길찾기를 보여 준다.
  *   <PlaceDirections place={place} />
  * 위치를 모르면 '내 위치 확인' 버튼만 보여 준다. 길은 TMAP 기준이고, 못 받으면 직선거리 어림값(점선)이다.
  */
-import { placeName } from '../lib/placeEnglish.js'
 import { useEffect, useState } from 'react'
 import { getDirections } from '../api/directions.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { formatMeters, formatMinutes } from '../lib/format.js'
-import { isMobileMapDevice } from '../lib/mapLinks.js'
+import { naverWebDirectionsUrl } from '../lib/mapLinks.js'
+import { placeName } from '../lib/placeEnglish.js'
 import useCurrentPosition from '../lib/useCurrentPosition.js'
 import NaverMap from './NaverMap.jsx'
 import NaverMapLink from './NaverMapLink.jsx'
+
+const LONG_WALK_MINUTES = 20 // 기존 일정 구간의 대중교통 추천 기준과 같다.
 
 export default function PlaceDirections({ place }) {
   const { t, lang } = useLanguage()
@@ -35,9 +37,16 @@ export default function PlaceDirections({ place }) {
   const data = result.key === key ? result.data : null
   const failed = result.key === key && result.error
   const path = data?.path ?? []
-  const mapLinks = data?.map_links
-  const mobile = isMobileMapDevice()
-  const hasAppLinks = mobile && (mapLinks?.naver_app || mapLinks?.naver_transit_app)
+  const origin = coords && [coords.lat, coords.lng]
+  const destination = [place.lat, place.lng]
+  const destinationName = placeName(place, t)
+  const recommendTransit = data?.walk_minutes >= LONG_WALK_MINUTES
+  const webUrl = data && naverWebDirectionsUrl(
+    { ...coords, name: t('내 위치', 'My location') },
+    { lat: place.lat, lng: place.lng, name: destinationName },
+    recommendTransit ? 'transit' : 'walk',
+  )
+  const appUrl = recommendTransit ? data?.map_links?.naver_transit_app : data?.map_links?.naver_app
 
   return (
     <section className="place-detail-section sw-directions" aria-labelledby="directionsTitle">
@@ -61,8 +70,12 @@ export default function PlaceDirections({ place }) {
       {data && (
         <>
           <p className="sw-directions-sum">
-            <strong>{t('걸어서', 'On foot')} {formatMinutes(data.walk_minutes, t)}</strong> · {formatMeters(data.distance_m)}
-            {data.source === 'estimate' && <span className="small"> · {t('추정', 'estimate')}</span>}
+            {recommendTransit ? t('걷기엔 멀어요. 대중교통을 추천해요', 'It’s a long walk. Consider public transit.') : (
+              <>
+                <strong>{t('걸어서', 'On foot')} {formatMinutes(data.walk_minutes, t)}</strong> · {formatMeters(data.distance_m)}
+                {data.source === 'estimate' && <span className="small"> · {t('추정', 'estimate')}</span>}
+              </>
+            )}
           </p>
           {path.length > 1 && (
             <div className="sw-map-wrap">
@@ -70,8 +83,8 @@ export default function PlaceDirections({ place }) {
                 className="sw-directions-map"
                 ariaLabel={t('내 위치에서 이 장소까지 걷는 길', 'Walking route from you to this place')}
                 scrollWheel={false}
-                view={{ fit: path, padding: 22, maxZoom: 17 }}
-                viewKey={JSON.stringify([path[0], path[path.length - 1]])}
+                view={{ fit: [origin, ...path, destination], padding: 22, maxZoom: 17 }}
+                viewKey={JSON.stringify([origin, path[0], path[path.length - 1], destination])}
                 lines={[
                   { path, color: '#fff9ee', weight: 8, opacity: 0.85 },
                   { path, color: '#962d25', weight: 4, dashed: data.source === 'estimate' },
@@ -79,7 +92,7 @@ export default function PlaceDirections({ place }) {
                 markers={[
                   {
                     key: 'me',
-                    position: path[0],
+                    position: origin,
                     html: '<div class="map-current" style="width:14px;height:14px"></div>',
                     size: [14, 14],
                     anchor: [7, 7],
@@ -88,37 +101,24 @@ export default function PlaceDirections({ place }) {
                   },
                   {
                     key: 'place',
-                    position: [place.lat, place.lng],
+                    position: destination,
                     html: '<div class="route-map-pin" style="width:24px;height:24px">●</div>',
                     size: [24, 24],
                     anchor: [12, 12],
-                    title: placeName(place, t),
+                    title: destinationName,
                   },
                 ]}
               />
             </div>
           )}
-        </>
-      )}
-      {(mapLinks?.naver || hasAppLinks) && (
-        <details className="directions-map-apps">
-          <summary>{t('다른 교통수단', 'Other ways to get there')}</summary>
-          <div className="sw-directions-links">
-            {mobile && mapLinks.naver_app && (
-              <NaverMapLink className="outline" appUrl={mapLinks.naver_app} webUrl={mapLinks.naver}>
-                {t('네이버 지도 앱 · 도보', 'NAVER Map app · Walking')}
-              </NaverMapLink>
-            )}
-            {mobile && mapLinks.naver_transit_app && (
-              <NaverMapLink className="outline" appUrl={mapLinks.naver_transit_app} webUrl={mapLinks.naver}>
-                {t('네이버 지도 앱 · 대중교통', 'NAVER Map app · Transit')}
-              </NaverMapLink>
-            )}
-            <NaverMapLink className="outline" webUrl={mapLinks.naver}>
-              {t('네이버 지도 웹', 'NAVER Map web')}
+          {webUrl && (
+            <NaverMapLink className="outline sw-directions-link" appUrl={appUrl} webUrl={webUrl}>
+              {recommendTransit
+                ? t('네이버 지도 대중교통 길찾기 ↗', 'Public transit in NAVER Map ↗')
+                : t('네이버 지도 도보 길찾기 ↗', 'Walking directions in NAVER Map ↗')}
             </NaverMapLink>
-          </div>
-        </details>
+          )}
+        </>
       )}
     </section>
   )
