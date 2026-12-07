@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { useAuth } from '../auth/AuthContext.jsx'
+import { useNavigate } from 'react-router-dom'
+import { saveLoginNext, useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
-import LoginGate from '../components/LoginGate.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import useConfirm from '../lib/useConfirm.jsx'
 import '../styles/inquiries.css'
@@ -26,6 +26,7 @@ const SAMPLES = [
   },
 ]
 const MAX_MESSAGE_LENGTH = 4000
+const INQUIRY_PATH = '/support/inquiry'
 const DATE_FORMAT = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' })
 
 function InquiryStatus({ answered }) {
@@ -180,18 +181,26 @@ function InquiryContent() {
 export default function SupportInquiry() {
   const { user, loading } = useAuth()
   const { t } = useLanguage()
+  const navigate = useNavigate()
 
   if (!loading && user) return <InquiryContent key={user.id} />
+
+  function openLogin() {
+    saveLoginNext(INQUIRY_PATH)
+    navigate('/login', { state: { next: INQUIRY_PATH } })
+  }
 
   const title = t('1:1 문의', '1:1 inquiry')
   return (
     <>
       <Header title={title} menu bell={false} />
       <main className="pad bottomspace inquiry-page" aria-label={title}>
-        <LoginGate
-          next="/support/inquiry"
-          message={t('로그인하면 1:1 문의를 이용할 수 있어요.', 'Sign in to use 1:1 inquiries.')}
-        />
+        {loading ? <p className="small">{t('불러오는 중…', 'Loading…')}</p> : (
+          <>
+            <p>{t('1:1 문의를 확인하거나 작성하려면 로그인해 주세요.', 'Sign in to view or submit a 1:1 inquiry.')}</p>
+            <button className="primary" type="button" onClick={openLogin}>{t('로그인', 'Sign in')}</button>
+          </>
+        )}
       </main>
     </>
   )
