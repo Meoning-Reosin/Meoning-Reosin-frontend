@@ -12,19 +12,6 @@ const TYPES = {
   itinerary: ['일정·공유', 'Itineraries and sharing'],
   other: ['계정·기타', 'Account and other'],
 }
-const SAMPLES = [
-  {
-    id: 1, type: 'itinerary', date: '2026-12-07',
-    title: ['일정 초대 링크가 열리지 않아요', 'My itinerary invite link does not open'],
-    question: ['친구에게 내 일정 초대 링크를 보냈는데 링크를 누르면 홈이 열려요. 새 링크를 보내야 하나요?', 'I shared an itinerary invite with a friend, but it opens the home screen. Should I send a new link?'],
-  },
-  {
-    id: 2, type: 'photo', date: '2026-12-06',
-    title: ['사진을 찍었는데 장소를 찾지 못했어요', 'The app could not recognize my photo'],
-    question: ['혜화문 앞에서 사진을 찍었는데 장소를 찾을 수 없다는 화면이 나왔어요. 해설을 어디서 볼 수 있나요?', 'I took a photo at Hyehwamun Gate, but the app did not recognize the place. Where can I find its guide?'],
-    answer: ['인식 실패 화면의 내 근처 장소에서 혜화문을 선택하거나, 관광지 탭에서 혜화문을 검색해 장소 상세의 해설 탭을 열어주세요.', 'Select Hyehwamun Gate from the nearby places on the recognition screen, or search for it in Places and open its Guide tab.'],
-  },
-]
 const MAX_MESSAGE_LENGTH = 4000
 const INQUIRY_PATH = '/support/inquiry'
 const DATE_FORMAT = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' })
@@ -83,10 +70,10 @@ function InquiryForm({ item, onSave }) {
 
 function InquiryContent() {
   const { t } = useLanguage()
-  const [items, setItems] = useState(SAMPLES)
+  const [items, setItems] = useState([])
   const [view, setView] = useState({ screen: 'list' })
   const [confirm, dialog] = useConfirm()
-  const nextId = useRef(3)
+  const nextId = useRef(1)
   const item = items.find(({ id }) => id === view.id)
   const isDetail = view.screen === 'detail'
   const isForm = view.screen === 'form'
