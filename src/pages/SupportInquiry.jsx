@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
+import { useAuth } from '../auth/AuthContext.jsx'
 import Header from '../components/Header.jsx'
+import LoginGate from '../components/LoginGate.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import useConfirm from '../lib/useConfirm.jsx'
 import '../styles/inquiries.css'
@@ -78,7 +80,7 @@ function InquiryForm({ item, onSave }) {
   )
 }
 
-export default function SupportInquiry() {
+function InquiryContent() {
   const { t } = useLanguage()
   const [items, setItems] = useState(SAMPLES)
   const [view, setView] = useState({ screen: 'list' })
@@ -171,6 +173,26 @@ export default function SupportInquiry() {
         )}
       </main>
       {dialog}
+    </>
+  )
+}
+
+export default function SupportInquiry() {
+  const { user, loading } = useAuth()
+  const { t } = useLanguage()
+
+  if (!loading && user) return <InquiryContent key={user.id} />
+
+  const title = t('1:1 문의', '1:1 inquiry')
+  return (
+    <>
+      <Header title={title} menu bell={false} />
+      <main className="pad bottomspace inquiry-page" aria-label={title}>
+        <LoginGate
+          next="/support/inquiry"
+          message={t('로그인하면 1:1 문의를 이용할 수 있어요.', 'Sign in to use 1:1 inquiries.')}
+        />
+      </main>
     </>
   )
 }
