@@ -12,21 +12,21 @@ const MENU_TITLE = 'MENU'
 
 const GROUPS = [
   {
-    title: 'Language',
+    title: ['언어', 'Language'],
     icon: 'globe',
     items: [
       { title: ['언어', 'Language'], to: '/language' },
     ],
   },
   {
-    title: 'My Page',
+    title: ['마이페이지', 'My Page'],
     icon: 'person',
     items: [
       { title: ['내 일정', 'My walks'], to: '/itineraries' },
     ],
   },
   {
-    title: 'Explore',
+    title: ['둘러보기', 'Explore'],
     icon: 'map',
     items: [
       { title: ['전체 관광지', 'All places'], to: '/explore' },
@@ -34,7 +34,7 @@ const GROUPS = [
     ],
   },
   {
-    title: 'Customer Support',
+    title: ['고객 지원', 'Customer Support'],
     icon: 'headset',
     items: [
       { title: ['공지사항', 'Announcements'], to: '/announcements' },
@@ -43,7 +43,7 @@ const GROUPS = [
     ],
   },
   {
-    title: 'Settings',
+    title: ['설정', 'Settings'],
     icon: 'settings',
     items: [
       { title: ['서비스 설정', 'Service settings'], to: '/settings' },
@@ -92,10 +92,10 @@ function CategoryList({ onOpenChat, onClose }) {
   return (
     <nav className="sw-category-list" aria-label={MENU_TITLE}>
       {GROUPS.map(({ title, icon, items }) => (
-        <section key={title} className="sw-category-group">
-          <h2 lang="en">
+        <section key={icon} className="sw-category-group">
+          <h2>
             <Icon name={icon} />
-            {title}
+            {t(...title)}
           </h2>
           {items.map((item) => (
             <CategoryRow

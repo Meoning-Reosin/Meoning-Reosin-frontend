@@ -321,6 +321,18 @@ html:has(.haechi-dialog[open]) {
   }
 }
 
+.haechi-place-group {
+  display: grid;
+  gap: 5px;
+  width: min(100%, 276px);
+}
+
+.haechi-place-group p {
+  margin: 3px 4px 0;
+  font-size: var(--type-caption);
+  font-weight: var(--weight-label);
+}
+
 .haechi-result {
   width: min(100%, 276px);
   padding: 0;

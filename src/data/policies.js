@@ -125,8 +125,15 @@ const policies = {
       [
         ["사진 사용과 보관", "Photo use and storage"],
         [
-          "장소 인식을 요청하면 고른 사진을 처리하기 위해 서버로 전송합니다. 프로필 사진은 계정에 저장되며 프로필에서 삭제하거나 바꿀 수 있습니다. 사진 학습 이용은 앱에서 별도로 선택합니다.",
-          "When you request place recognition, your selected photo is sent to the server for processing. Your profile photo is stored with your account and can be removed or changed from your profile. Photo training consent is a separate choice in the app.",
+          "장소 인식을 요청하면 촬영하거나 선택한 사진을 서버로 전송해 처리합니다. 프로필 사진은 계정에 저장되며 프로필에서 삭제하거나 바꿀 수 있습니다.",
+          "When you request place recognition, the photo you take or select is sent to the server for processing. Your profile photo is stored with your account and can be removed or changed from your profile.",
+        ],
+      ],
+      [
+        ["사진 학습 이용 (선택)", "Use of photos for training (optional)"],
+        [
+          "인식에 제출한 사진을 향후 장소 인식 모델 학습에 사용하는 데 대한 동의는 별도로 선택합니다. 학습에 동의하지 않아도 장소 인식을 이용할 수 있습니다.",
+          "You can separately choose whether to agree to future use of photos submitted for place recognition to train the recognition model. Photo recognition is available without training consent.",
         ],
       ],
       [

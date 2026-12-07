@@ -17,6 +17,7 @@ import PlaceActions from '../components/PlaceActions.jsx'
 import PublicCourseCopyButton from '../components/PublicCourseCopyButton.jsx'
 import { CULTURE_CALENDAR_URL } from '../data/events.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { courseWalkTime, feedHasTransitLeg } from '../lib/courseRoute.js'
 import { coachPending, finishCoach } from '../lib/entryFlow.js'
 import { placeDirectoryUrl } from '../lib/placeCatalog.js'
 import useCourseBookmark from '../lib/useCourseBookmark.js'
@@ -186,6 +187,8 @@ function CourseCard({ course, rank, onAdd, onBookmarkChange }) {
   const bookmark = useCourseBookmark(isPublic ? course : null, { next: '/', onChange: onBookmarkChange })
   const courseType = isPublic ? t('공개 코스', 'Public walk') : t('공식 코스', 'Official walk')
   const visitMinutes = course.total_visit_minutes
+  const walkTime = isPublic ? courseWalkTime(course, t) : ''
+  const hasTransitLeg = isPublic && feedHasTransitLeg(course)
   const added = course.itinerary_count
 
   return (
@@ -201,6 +204,10 @@ function CourseCard({ course, rank, onAdd, onBookmarkChange }) {
               <> · {t(`관람시간 약 ${visitMinutes}분`, `About ${visitMinutes} min to visit`)}</>
             )}
           </p>
+          {walkTime && <p>{walkTime}</p>}
+          {hasTransitLeg && (
+            <p className="course-transit-note">{t('대중교통 추천 구간 있음', 'Public transit recommended for part of this walk')}</p>
+          )}
           {Number.isSafeInteger(added) && added >= 0 && (
             <p>{t(`${added}명이 담았어요`, `${added} ${added === 1 ? 'person' : 'people'} added this walk`)}</p>
           )}
@@ -317,7 +324,7 @@ export default function Home() {
                   course={course}
                   rank={index + 1}
                   onBookmarkChange={courseBookmarks.updateBookmark}
-                  onAdd={(selected) => requireLogin('/') && setPickingCourse(selected)}
+                  onAdd={(selected) => requireLogin('/', 'itinerary') && setPickingCourse(selected)}
                 />
               ))}
             </CardRail>

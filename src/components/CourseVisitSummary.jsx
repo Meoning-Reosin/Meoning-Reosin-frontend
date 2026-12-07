@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { getPlace } from '../api/places.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import { courseWalkTime } from '../lib/courseRoute.js'
 import useWalkRoute from '../lib/useWalkRoute.js'
 import RouteMap from './RouteMap.jsx'
 
@@ -45,15 +46,20 @@ export function CourseVisitTime({ minutes }) {
   return <strong className="course-visit-time small">{t(`총 관람시간 ${minutes}분`, `Total visit time ${minutes} min`)}</strong>
 }
 
-export default function CourseVisitSummary({ route, initiallyOpen = false }) {
+export default function CourseVisitSummary({ route, initiallyOpen = false, showTravel = false }) {
   const { t } = useLanguage()
   const [expanded, setExpanded] = useState(initiallyOpen)
   const mapId = useId()
+  const walkTime = showTravel ? courseWalkTime(route, t) : ''
+  const hasTransitLeg = showTravel && route.items.some((item) => item.transit_recommended)
 
   return (
     <>
       <div className="course-visit-summary small">
-        <CourseVisitTime minutes={route.total_visit_minutes} />
+        <div className="course-visit-metrics">
+          <CourseVisitTime minutes={route.total_visit_minutes} />
+          {walkTime && <span>{walkTime}</span>}
+        </div>
         {route.items.length > 0 && (
           <button
             type="button"
@@ -66,6 +72,12 @@ export default function CourseVisitSummary({ route, initiallyOpen = false }) {
           </button>
         )}
       </div>
+      {hasTransitLeg && (
+        <p className="course-transit-note small">{t(
+          '대중교통을 추천하는 구간이 있어요.',
+          'Public transit is recommended for part of this walk.',
+        )}</p>
+      )}
       <div id={mapId} hidden={!expanded}>
         {expanded && <CourseMap items={route.items} />}
       </div>

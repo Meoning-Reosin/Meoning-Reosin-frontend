@@ -9,31 +9,48 @@ import Photo from './Photo.jsx'
 
 function HaechiMessage({ message, onNavigate }) {
   const { t } = useLanguage()
+  const answer = message.text.normalize('NFC').toLowerCase()
+  const mentioned = []
+  const alternatives = []
+  for (const place of message.places ?? []) {
+    const name = placeName(place, t)
+    const inAnswer = [name, place.name, place.name_en].some((value) =>
+      value?.trim() && answer.includes(value.trim().normalize('NFC').toLowerCase()))
+    const group = inAnswer ? mentioned : alternatives
+    group.push({ place, name })
+  }
+  const groups = [
+    { title: t('답변에 나온 장소', 'Places mentioned in the answer'), cards: mentioned },
+    { title: t('다른 추천 장소', 'Other suggested places'), cards: alternatives },
+  ]
+
   return (
     <div className="haechi-turn" data-mine={message.mine || undefined}>
       <div className="haechi-bubble">{message.text}</div>
-      {message.places?.map((place) => {
-        const name = placeName(place, t)
-        return (
-          <button
-            key={place.place_id}
-            type="button"
-            className="haechi-result"
-            onClick={() => onNavigate(`/places/${place.place_id}`)}
-          >
-            {place.thumbnail_url && <Photo src={place.thumbnail_url} />}
-            <span className="haechi-result-copy">
-              <span>
-                <strong>{name}</strong>
-                {place.walk_minutes != null && (
-                  <small>{t(`도보 ${place.walk_minutes}분`, `${place.walk_minutes} min walk`)}</small>
-                )}
+      {groups.filter(({ cards }) => cards.length > 0).map(({ title, cards }) => (
+        <div className="haechi-place-group" role="group" aria-label={title} key={title}>
+          <p>{title}</p>
+          {cards.map(({ place, name }) => (
+            <button
+              key={place.place_id}
+              type="button"
+              className="haechi-result"
+              onClick={() => onNavigate(`/places/${place.place_id}`)}
+            >
+              {place.thumbnail_url && <Photo src={place.thumbnail_url} />}
+              <span className="haechi-result-copy">
+                <span>
+                  <strong>{name}</strong>
+                  {place.walk_minutes != null && (
+                    <small>{t(`도보 ${place.walk_minutes}분`, `${place.walk_minutes} min walk`)}</small>
+                  )}
+                </span>
+                <Icon name="arrow" />
               </span>
-              <Icon name="arrow" />
-            </span>
-          </button>
-        )
-      })}
+            </button>
+          ))}
+        </div>
+      ))}
       {message.action && (
         <button type="button" className="haechi-result" onClick={() => onNavigate(message.action.path)}>
           <span className="haechi-result-copy">

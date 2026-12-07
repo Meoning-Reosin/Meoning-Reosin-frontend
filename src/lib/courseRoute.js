@@ -1,3 +1,22 @@
+const TRANSIT_LEG_MINUTES = 20 // 백엔드 directions/legs의 구간별 대중교통 권고 기준
+
+export function feedHasTransitLeg(course) {
+  const count = course.place_count
+  const walk = course.total_walk_minutes
+  // 목록에는 합계만 있으므로, 적어도 한 구간이 기준에 도달한 것이 확실할 때만 표시한다.
+  return Number.isSafeInteger(count) && count > 1
+    && Number.isSafeInteger(walk) && walk > (count - 1) * (TRANSIT_LEG_MINUTES - 1)
+}
+
+export function courseWalkTime(course, t) {
+  const minutes = course.total_walk_minutes
+  if (!Number.isFinite(minutes) || minutes < 0) return ''
+  if (course.route_source === 'estimate') {
+    return t(`도보 이동 약 ${minutes}분`, `About ${minutes} min walking`)
+  }
+  return t(`도보 이동 ${minutes}분`, `${minutes} min walking`)
+}
+
 /** 추천·공개 코스 응답을 일정 화면과 같은 구간 목록으로 바꾼다. */
 export function toCourseRoute(course) {
   const items = course.places.map((place) => ({

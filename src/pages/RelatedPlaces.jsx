@@ -266,7 +266,7 @@ function RecommendationCard({ item, baseId, filter }) {
       </div>
       <div className="related-card-links">
         <Link className="outline" to={`/places/${item.place_id}`}>{t('자세히 보기', 'Details')}</Link>
-        <button type="button" className="primary itinerary-add-action" onClick={() => requireLogin(next) && setPicking(true)}>
+        <button type="button" className="primary itinerary-add-action" onClick={() => requireLogin(next, 'itinerary') && setPicking(true)}>
           <Icon name="calendarPlus" />
           {t('코스에 추가하기', 'Add to a walk')}
         </button>

@@ -62,7 +62,7 @@ export default function CourseDetail() {
               <CourseVisitSummary key={course.course_id} route={route} />
               <p>{course.subtitle}</p>
               <p>{course.description}</p>
-              <button className="primary itinerary-add-action" onClick={() => requireLogin(`/courses/${courseId}`) && setPicking(true)}>
+              <button className="primary itinerary-add-action" onClick={() => requireLogin(`/courses/${courseId}`, 'itinerary') && setPicking(true)}>
                 <Icon name="calendarPlus" />
                 {t('이 코스 일정에 담기', 'Add this course to a walk')}
               </button>

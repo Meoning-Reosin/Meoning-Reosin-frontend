@@ -63,6 +63,7 @@ export default function PublicCourseDetail() {
                 key={course.course_id}
                 route={route}
                 initiallyOpen={search.get('map') === 'open'}
+                showTravel
               />
               <div className="public-route">
                 <RouteStops items={route.items} />

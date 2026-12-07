@@ -25,7 +25,7 @@ export default function useCourseBookmark(course, { next, onChange } = {}) {
 
   async function toggle() {
     if (!course || busy || loading) return
-    if (!requireLogin(next ?? `/community/${course.course_id}`)) return
+    if (!requireLogin(next ?? `/community/${course.course_id}`, 'bookmark')) return
 
     const before = current
     const after = { key, saved: !before.saved, count: Math.max(0, before.count + (before.saved ? -1 : 1)) }

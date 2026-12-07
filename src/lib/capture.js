@@ -31,9 +31,9 @@ export function agreePhotoAccess(training) {
 
 /**
  * 기기의 사진 선택 창(또는 휴대폰 카메라 앱)을 연다. 버튼을 누른 순간에 불러야 브라우저가 막지 않는다.
- * @param {{camera?: boolean, onPick: (file: File) => void}} options
+ * @param {{camera?: boolean, onPick: (file: File) => void, onCancel?: () => void}} options
  */
-export function openPhotoPicker({ camera = false, onPick }) {
+export function openPhotoPicker({ camera = false, onPick, onCancel }) {
   const input = document.createElement('input')
   input.type = 'file'
   input.accept = 'image/*,.heic,.heif'
@@ -41,6 +41,8 @@ export function openPhotoPicker({ camera = false, onPick }) {
   input.onchange = () => {
     const file = input.files?.[0]
     if (file) onPick(file)
+    else onCancel?.()
   }
+  input.oncancel = onCancel ?? null
   input.click()
 }

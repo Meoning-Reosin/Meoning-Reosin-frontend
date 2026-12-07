@@ -9,12 +9,13 @@ import { placeName } from '../lib/placeEnglish.js'
 import { useEffect, useState } from 'react'
 import { useHref, useNavigate, useParams } from 'react-router-dom'
 import { updateItinerary } from '../api/itineraries.js'
-import { createInvite, leaveItinerary, listMembers } from '../api/invites.js'
+import { createInvite, getInvite, leaveItinerary, listMembers } from '../api/invites.js'
 import { publishItinerary, unpublishItinerary } from '../api/publicCourses.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import CompanionDialog from '../components/CompanionDialog.jsx'
 import Header from '../components/Header.jsx'
 import Icon from '../components/icons.jsx'
+import InviteShareDialog from '../components/InviteShareDialog.jsx'
 import ItineraryDateField from '../components/ItineraryDateField.jsx'
 import ItineraryMap from '../components/ItineraryMap.jsx'
 import LoginGate from '../components/LoginGate.jsx'
@@ -24,6 +25,7 @@ import { CourseVisitTime } from '../components/CourseVisitSummary.jsx'
 import ShareDialog from '../components/ShareDialog.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { itineraryEndDateKey, readLegacyEndDate } from '../lib/itineraryDates.js'
+import { forgetMemberInvite, invitePath, readMemberInvite } from '../lib/memberInvite.js'
 import notify from '../lib/notify.js'
 import { local } from '../lib/storage.js'
 import useConfirm from '../lib/useConfirm.jsx'
@@ -114,14 +116,39 @@ function Plan({ itineraryId, initiallyOpen }) {
   })
 
   function shareInvite() {
-    if (!isOwner) return
+    if (!canShareInvite) return
     return run(async () => {
-      const created = await createInvite(itineraryId)
+      if (isOwner) {
+        const created = await createInvite(itineraryId)
+        setCompanionsOpen(false)
+        setShare({
+          kind: 'invite',
+          url: created.url || new URL(created.path, window.location.href).href,
+          expiresAt: created.expires_at,
+        })
+        return
+      }
+
+      const token = readMemberInvite(user.id, itineraryId)
+      const requestLink = () => notify(t(
+        '방장에게 유효한 초대 링크를 요청해 주세요.',
+        'Ask the walk owner for a valid invite link.',
+      ))
+      if (!token) return requestLink()
+
+      const preview = await getInvite(token).catch((error) => {
+        if (error.status === 404 || error.status === 410) return null
+        throw error
+      })
+      if (String(preview?.itinerary_id) !== itineraryId || preview.my_role !== 'member') {
+        forgetMemberInvite(user.id, itineraryId)
+        return requestLink()
+      }
       setCompanionsOpen(false)
       setShare({
         kind: 'invite',
-        url: created.url || new URL(created.path, window.location.href).href,
-        expiresAt: created.expires_at,
+        url: new URL(invitePath(token), window.location.href).href,
+        expiresAt: preview.expires_at,
       })
     })
   }
@@ -172,6 +199,7 @@ function Plan({ itineraryId, initiallyOpen }) {
       })
       if (!confirmed) return
       await leaveItinerary(itineraryId)
+      forgetMemberInvite(user.id, itineraryId)
       notify(t('일정에서 나왔어요.', 'You left the walk.'))
       navigate('/itineraries', { replace: true })
     })
@@ -179,6 +207,7 @@ function Plan({ itineraryId, initiallyOpen }) {
 
   const hasItems = detail.items.length > 0
   const isOwner = detail.my_role === 'owner'
+  const canShareInvite = isOwner || detail.my_role === 'member'
   const canSharePublicCourse = detail.is_public && hasItems
   const sharingInvite = share?.kind === 'invite'
   const ownerName = members?.items.find((member) => member.role === 'owner')?.nickname || (isOwner ? user.nickname : '')
@@ -261,11 +290,11 @@ function Plan({ itineraryId, initiallyOpen }) {
           />
         </div>
       </div>
-      {(isOwner || hasItems) && (
+      {(canShareInvite || hasItems) && (
         <div className="itinerary-summary-actions">
           {hasItems && <CourseVisitTime minutes={detail.total_visit_minutes} />}
           <div className="itinerary-action-buttons">
-            {(isOwner || canSharePublicCourse) && (
+            {(canShareInvite || canSharePublicCourse) && (
               <button
                 type="button"
                 className="itinerary-share-button"
@@ -274,6 +303,11 @@ function Plan({ itineraryId, initiallyOpen }) {
                 onClick={shareWalk}
               >
                 {t('링크 공유', 'Share link')}
+              </button>
+            )}
+            {!isOwner && canShareInvite && canSharePublicCourse && (
+              <button type="button" className="itinerary-share-button" aria-haspopup="dialog" disabled={busy} onClick={shareInvite}>
+                {t('초대 링크 공유', 'Share invite link')}
               </button>
             )}
             {isOwner && (
@@ -347,20 +381,21 @@ function Plan({ itineraryId, initiallyOpen }) {
           onClose={() => setCompanionsOpen(false)}
         />
       )}
-      {share && (
+      {sharingInvite && (
+        <InviteShareDialog
+          title={detail.title}
+          url={share.url}
+          expiresAt={share.expiresAt}
+          onClose={() => setShare(null)}
+        />
+      )}
+      {share?.kind === 'public' && (
         <ShareDialog
           title={detail.title}
           url={share.url}
-          heading={sharingInvite ? t('동행자 초대', 'Invite companions') : t('공개 코스 공유', 'Share public walk')}
-          note={sharingInvite
-            ? t(
-                `링크를 받은 사람은 로그인 후 이 일정에 함께할 수 있어요. ${share.expiresAt.slice(0, 10)}까지 쓸 수 있어요.`,
-                `Anyone with this link can join after signing in. Valid until ${share.expiresAt.slice(0, 10)}.`,
-              )
-            : t('링크를 받은 사람은 공개 코스를 볼 수 있어요.', 'Anyone with the link can view the public walk.')}
-          copied={sharingInvite
-            ? t('초대 링크를 복사했어요.', 'Invite link copied.')
-            : t('공개 코스 링크를 복사했어요.', 'Public walk link copied.')}
+          heading={t('공개 코스 공유', 'Share public walk')}
+          note={t('링크를 받은 사람은 공개 코스를 볼 수 있어요.', 'Anyone with the link can view the public walk.')}
+          copied={t('공개 코스 링크를 복사했어요.', 'Public walk link copied.')}
           copyOnly
           onClose={() => setShare(null)}
         />

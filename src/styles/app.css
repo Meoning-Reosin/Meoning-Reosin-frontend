@@ -1692,6 +1692,17 @@ html:has(.coach-dialog[open]) { overflow: hidden; }
   gap: 0 3px;
 }
 .course-visit-time { color: #171717; font-weight: 700; }
+.course-visit-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+.course-transit-note {
+  margin: 2px 0 8px;
+  color: var(--app-accent);
+  font-weight: var(--weight-label);
+}
 .course-visit-summary .route-show-map {
   margin: 0;
   margin-inline-start: auto;
